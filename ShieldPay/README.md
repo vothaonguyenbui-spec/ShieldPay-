@@ -1,0 +1,67 @@
+# ShieldPay QuickCheck — Chrome Extension Prototype v0.3
+
+**Bản mô phỏng giao diện chạy cục bộ trong Chrome Extension.** Chưa phải công cụ xác minh lừa đảo: chưa có API ngân hàng, OCR, đối chiếu nguồn ảnh/video, AI hay Backend.
+
+## 1. Cài vào Chrome
+
+1. Giải nén `ShieldPay_QuickCheck_v0.3.zip` vào một thư mục cố định.
+2. Mở Chrome trên máy tính → `chrome://extensions`.
+3. Bật **Developer mode** (Chế độ dành cho nhà phát triển).
+4. Nhấn **Load unpacked** → chọn thư mục `ShieldPay_QuickCheck_v0.3` (thư mục có `manifest.json`).
+5. Ghim ShieldPay lên thanh công cụ, nhấn biểu tượng để mở **Side Panel**.
+
+Nếu đang có v0.1 / v0.2: Chrome coi đây là Extension khác, hãy tắt hoặc xóa bản cũ để tránh nhầm. Yêu cầu Chrome 116 trở lên. Không cần Node, server hay API key.
+
+## 2. Thay đổi ở v0.3 (theo góp ý: “nhiều chữ, không biết bắt đầu từ đâu”)
+
+Giữ nguyên bảng màu và font. Giảm chữ, làm rõ điểm bắt đầu.
+
+**Màn hình nhập**
+- Bỏ phần giới thiệu dài, bỏ chữ phụ và cảnh báo trên trang nhập.
+- Chọn loại thông tin bằng **lưới biểu tượng** ngay đầu trang: Tài khoản, SĐT, Link, Tin nhắn, Ảnh/Video, Giá, Nhập nhiều mục.
+- Mỗi lần chỉ hiện **đúng các ô của loại đã chọn**, một nút **Kiểm tra** lớn.
+- **Dữ liệu mẫu A / B / C**: một chạm điền sẵn toàn bộ ô của loại đang chọn (thay cho hàng chục nút “Dữ liệu mẫu” từng ô). Chọn mẫu → bấm Kiểm tra.
+- “Nhập nhiều mục”: các nhóm thu gọn, nhóm nào đã có dữ liệu hiện dấu ✓.
+- Gộp 4 tab thành **3 tab ở dưới**: Kiểm tra · Kết quả · Đã lưu. Bỏ trang “Phương thức” riêng.
+
+**Màn hình kết quả — các hộp thông tin**
+1. **Hộp điểm**: điểm 0–100 + **đèn giao thông** (xanh / vàng cam / đỏ), thanh điểm, một câu kết luận ngắn, các nhóm đã kiểm tra.
+2. **Đáng chú ý nhất**: yếu tố cộng điểm nhiều nhất, làm nổi bật.
+3. **Các yếu tố khác**: gạch đầu dòng ngắn, chấm màu theo mức độ, điểm cộng/trừ.
+4. **Nên làm gì?**: 2 gạch đầu dòng ngắn.
+- Cách tính điểm, đánh giá 1–5 sao và góp ý được **thu gọn**, chỉ mở khi cần.
+- Điểm mẫu giữ nguyên: **A = 12, B = 46, C = 82** khi nhập đủ các nhóm.
+
+**Màn hình Đã lưu**: rút gọn chữ; trạng thái giao dịch chọn bằng 3 nút.
+
+## 3. Demo nhanh
+
+1. Mở **Kiểm tra** → chọn **Nhập nhiều mục**.
+2. Bấm **A**, **B** hoặc **C** → bấm **Kiểm tra**.
+3. Xem đèn giao thông, hộp trọng điểm và hộp “Nên làm gì?”.
+4. Bấm **Lưu hồ sơ** → tab **Đã lưu** → chọn hồ sơ → cập nhật kết quả giao dịch.
+
+Chọn một loại riêng lẻ (ví dụ Tài khoản) rồi bấm A/B/C vẫn chạy được; khi đó chỉ tính các yếu tố của nhóm đó nên điểm khác điểm đầy đủ.
+
+## 4. Quyền riêng tư và giới hạn
+
+- **Không tự động lưu.** Dữ liệu đang nhập chỉ nằm trong phiên; bấm **Lưu hồ sơ** mới ghi vào IndexedDB của Extension **trên máy này**. Không gửi gì lên máy chủ.
+- **Không chấm điểm thông tin thật.** Chỉ dữ liệu khớp hoàn toàn bộ mẫu mới có điểm; thông tin tự nhập hiện **Chưa đủ dữ liệu**. Điểm là phép cộng/trừ trọng số demo trên dữ liệu hư cấu, không dùng để quyết định chuyển tiền.
+- Nút **Dùng link trang đang mở** mới đọc URL tab hiện tại. Extension không đọc tin nhắn, không quét trang nền, không gửi request tự động.
+- Ảnh/video chỉ xem trước trên máy (tối đa 8 MB); chỉ được lưu nếu bạn bấm Lưu hồ sơ. Nên che thông tin cá nhân trước khi đính kèm minh chứng thật.
+- “Giao dịch thành công” và “Nghi bị lừa” là **tự khai**, chưa được kiểm duyệt. “Nghi bị lừa” mở website ShieldPay trong tab mới; cần tự chọn **Giao dịch → Bước 5 Scam SOS**. Chưa nộp báo cáo.
+- Xóa hồ sơ trong tab **Đã lưu** sẽ xóa cả dữ liệu đính kèm. Hồ sơ lưu từ v0.2 (cùng thư mục) vẫn đọc được.
+
+## 5. Cấu trúc file
+
+- `manifest.json` — Manifest V3
+- `background.js` — mở Side Panel khi nhấn biểu tượng
+- `sidepanel.html` — giao diện (3 tab)
+- `styles.css` — bảng màu thương hiệu + màu đèn giao thông
+- `app.js` — điều hướng, dữ liệu mẫu, chấm điểm minh họa, lưu/xóa hồ sơ, đánh giá
+- `assets/` — logo, icon, ảnh/video mẫu hư cấu
+- `preview.html` — bản xem độc lập (không có chức năng lưu đầy đủ; hãy cài Extension để thử lưu hồ sơ)
+
+## 6. Hướng phát triển lên dữ liệu thật
+
+Cần Backend và cơ sở dữ liệu có phân quyền, xin phép người dùng khi đồng bộ, kiểm duyệt và chống báo cáo giả, đo độ chính xác và cảnh báo nhầm trên bộ dữ liệu gán nhãn trước khi dùng Risk Engine thực tế. Điểm và phản hồi tự khai không được mặc định coi là dữ liệu đã xác minh.

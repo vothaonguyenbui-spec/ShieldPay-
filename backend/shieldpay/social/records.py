@@ -1,0 +1,79 @@
+"""Lưu phần chấm điểm khi người mua đồng ý, và đếm lượt theo mã mời.
+
+Bản chạy thử dùng một tệp SQLite. Không có ảnh, tên, link hay câu trích nào ở đây,
+và bản ghi không cho biết mã mời nào đã tạo ra nó.
+"""
+
+from __future__ import annotations
+
+import json
+import secrets
+import sqlite3
+from contextlib import closing
+from datetime import date, timedelta
+
+KEEP_RECORDS_DAYS = 365
+KEEP_COUNTS_DAYS = 30
+OUTCOMES = ("received", "scammed", "not_bought")
+EVERYONE = "*"
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, expires TEXT NOT NULL, data TEXT NOT NULL, outcome TEXT);
+CREATE TABLE IF NOT EXISTS counts (day TEXT, code TEXT, used INTEGER NOT NULL, PRIMARY KEY (day, code));
+"""
+
+
+class Store:
+    def __init__(self, path: str):
+        self.path = path
+        with closing(self._open()) as db:
+            db.executescript(SCHEMA)
+
+    def _open(self) -> sqlite3.Connection:
+        return sqlite3.connect(self.path, timeout=10, isolation_level=None)
+
+    def _clear_old(self, db: sqlite3.Connection, today: date) -> None:
+        db.execute("DELETE FROM records WHERE expires <= ?", (today.isoformat(),))
+        db.execute("DELETE FROM counts WHERE day < ?", ((today - timedelta(days=KEEP_COUNTS_DAYS)).isoformat(),))
+
+    def add(self, check: dict, result: dict, edited: list, today: date) -> str:
+        """check đã qua score_account. Chỉ chép ra những trường được phép lưu."""
+        record_id = secrets.token_urlsafe(24)
+        data = {
+            "account_type": result["account_type"],
+            "read_by": result["read_by"],
+            "rules_version": result["rules_version"],
+            "month": today.strftime("%Y-%m"),
+            "level": result["level"],
+            "score": result["score"],
+            "photos": check["photos"],
+            "signals": {k: s["state"] for k, s in check["signals"].items()},
+            "edited": sorted(set(edited) & set(check["signals"])),
+        }
+        with closing(self._open()) as db:
+            self._clear_old(db, today)
+            db.execute("INSERT INTO records VALUES (?, ?, ?, NULL)",
+                       (record_id, (today + timedelta(days=KEEP_RECORDS_DAYS)).isoformat(), json.dumps(data)))
+        return record_id
+
+    def set_outcome(self, record_id: str, outcome: str) -> bool:
+        with closing(self._open()) as db:
+            return db.execute("UPDATE records SET outcome = ? WHERE id = ?", (outcome, record_id)).rowcount == 1
+
+    def delete(self, record_id: str) -> bool:
+        with closing(self._open()) as db:
+            return db.execute("DELETE FROM records WHERE id = ?", (record_id,)).rowcount == 1
+
+    def take_turn(self, code: str, code_limit: int, total_limit: int, today: date) -> str | None:
+        """Trừ một lượt. Trả về "code" hoặc "total" khi giới hạn đó đã hết, và khi đó không trừ."""
+        day = today.isoformat()
+        with closing(self._open()) as db:
+            self._clear_old(db, today)
+            db.execute("BEGIN IMMEDIATE")  # hai yêu cầu cùng lúc không được dùng chung lượt cuối
+            used = dict(db.execute("SELECT code, used FROM counts WHERE day = ? AND code IN (?, ?)", (day, code, EVERYONE)))
+            full = "code" if used.get(code, 0) >= code_limit else "total" if used.get(EVERYONE, 0) >= total_limit else None
+            if not full:
+                for name in (code, EVERYONE):
+                    db.execute("INSERT INTO counts VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET used = used + 1", (day, name))
+            db.execute("COMMIT")
+        return full

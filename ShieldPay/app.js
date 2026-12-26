@@ -1,8 +1,9 @@
 'use strict';
 
-/* ShieldPay QuickCheck v0.3 — chạy hoàn toàn cục bộ, chỉ lưu khi người dùng chủ động bấm.
+/* ShieldPay QuickCheck v0.4 — chỉ lưu khi người dùng chủ động bấm.
+ * Kiểm tra tài khoản Facebook dùng máy chủ ShieldPay (xem social.js). Các mục khác chạy cục bộ:
+ * điểm chỉ là ví dụ giả lập, và thông tin người dùng tự nhập không được chấm điểm.
  * KHÔNG phải công cụ xác minh tài khoản ngân hàng, phân loại lừa đảo hay phát hiện ảnh AI.
- * Điểm số chỉ là ví dụ giả lập; thông tin người dùng tự nhập không bao giờ được chấm điểm tự động.
  */
 (() => {
 
@@ -21,7 +22,7 @@
   const MODES = {
     bank:   { label: 'Số tài khoản',          placeholder: 'Nhập số tài khoản' },
     phone:  { label: 'Số điện thoại',         placeholder: 'Nhập số điện thoại' },
-    social: { label: 'Link tài khoản seller', placeholder: 'https://facebook.com/...' }
+    social: { label: 'Link Facebook của seller', placeholder: 'https://facebook.com/...' }
   };
 
   const LEVELS = {
@@ -30,6 +31,9 @@
     high:    { name: 'Nhiều dấu hiệu', verdict: 'Nên dừng lại, chưa chuyển tiền.' },
     unknown: { name: 'Chưa đủ dữ liệu', verdict: 'Chưa thể chấm điểm cho thông tin tự nhập.' }
   };
+
+  // Mức do máy chủ trả về, đổi sang màu. Chỉ hai mức có rủi ro mới có màu.
+  const SERVER_COLORS = { high: 'high', caution: 'medium', insufficient: 'unknown', few_signs: 'unknown', none_seen: 'unknown' };
 
   const CAT_SHORT = {
     bank: 'Tài khoản',
@@ -177,6 +181,13 @@
     return score >= 65 ? 'high' : score >= 30 ? 'medium' : 'low';
   }
 
+  function colorOf(result) { return result?.color || levelOf(result?.score); }
+
+  function scoreText(result) {
+    if (result?.score === null || result?.score === undefined) return result?.label || 'Chưa chấm';
+    return result.score + '/100';
+  }
+
   function formatDate(t) {
     return new Intl.DateTimeFormat('vi-VN', {
       day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -212,6 +223,7 @@
       $('singleValue').placeholder = MODES[next].placeholder;
       $('singleBankExtra').hidden = next !== 'bank';
       $('activeTabUrl').hidden = next !== 'social';
+      $('socialPanel').hidden = next !== 'social';
       if (previous !== next) {
         $('singleValue').value = '';
         $('singleBank').value = '';
@@ -514,7 +526,7 @@
   function renderResult() {
     if (!currentResult) return;
     const r = currentResult;
-    const level = levelOf(r.score);
+    const level = colorOf(r);
 
     // Màu đèn giao thông cho toàn trang kết quả
     for (const key of Object.keys(LEVELS)) {
@@ -525,8 +537,16 @@
     $('targetSummary').textContent = r.target;
     $('scoreValue').textContent = r.score === null ? '—' : String(r.score);
     $('barFill').style.width = r.score === null ? '0%' : r.score + '%';
-    $('scoreStatus').textContent = LEVELS[level].name;
-    $('verdict').textContent = LEVELS[level].verdict;
+    $('scoreStatus').textContent = r.label || LEVELS[level].name;
+    $('verdict').textContent = r.notice || (r.demo ? 'Dữ liệu mẫu. ' : '') + LEVELS[level].verdict;
+    $('scoreCard').classList.toggle('server', Boolean(r.label));
+
+    $('resultNote').hidden = !r.notes?.length;
+    $('resultNote').replaceChildren(...(r.notes || []).map(text => {
+      const p = document.createElement('p');
+      p.textContent = text;
+      return p;
+    }));
 
     // Phạm vi đã kiểm tra
     const chips = $('coverageChips');
@@ -547,6 +567,7 @@
     $('focusBox').hidden = !top;
     if (top) {
       $('focusText').textContent = top.short;
+      if (r.label && top.note) $('focusText').append(quoteNode(top.note));
       $('focusPoints').textContent = signed(top.points);
     }
 
@@ -564,6 +585,7 @@
       const text = document.createElement('span');
       text.className = 'txt';
       text.textContent = f.short;
+      if (r.label && f.note) text.append(quoteNode(f.note));
 
       li.append(dot, text);
 
@@ -586,7 +608,9 @@
     }
 
     // Cách tính điểm (thu gọn)
-    if (r.demo) {
+    if (r.formula) {
+      $('scoreFormula').textContent = r.formula;
+    } else if (r.demo) {
       const terms = r.factors.filter(f => f.points).map(f => signed(f.points));
       const sum = r.factors.reduce((a, f) => a + f.points, 0);
       $('scoreFormula').textContent =
@@ -604,8 +628,52 @@
     updateStars();
   }
 
+  function quoteNode(text) {
+    const node = document.createElement('small');
+    node.className = 'quote';
+    node.textContent = text;
+    return node;
+  }
+
+  // Kết quả của kiểm tra tài khoản Facebook, mức và điểm do máy chủ quyết định.
+  function showServerResult(link, result, { retake, unchecked }) {
+    const points = result.signals.map(s => s.points);
+    const enough = result.level !== 'insufficient';
+    const notes = [];
+    if (result.read_by === 'buyer') notes.push('Kết quả này dựa trên câu trả lời của bạn, không phải do AI đọc ảnh.');
+    if (retake.length) notes.push('Cần chụp thêm hoặc chụp lại: ' + retake.join(', ') + '.');
+    if (unchecked.length) notes.push('Chưa kiểm tra được: ' + unchecked.map(t => t.toLowerCase()).join('; ') + '.');
+
+    openResult({
+      mode: 'social',
+      scenario: null,
+      demo: false,
+      level: result.level,
+      label: result.label,
+      color: SERVER_COLORS[result.level] || 'unknown',
+      notice: result.notice,
+      score: enough ? result.score : null,
+      notes,
+      formula: (points.length ? 'Điểm = ' + points.join(' + ') + ' = ' + points.reduce((a, b) => a + b, 0) + '. ' : 'Không có dấu hiệu nào được cộng điểm. ') +
+        'Nhiều dấu hiệu rủi ro: có một dấu hiệu mạnh, hoặc từ 45 điểm với ít nhất hai dấu hiệu vừa. Cần thận trọng: từ 20 điểm.',
+      factors: result.signals.length
+        ? result.signals.map(s => ({ cat: 'social', short: s.label, note: s.quotes.join('\n'), points: s.points, sev: s.strength === 'weak' ? 'warn' : 'bad' }))
+        : [{ short: enough ? 'Không thấy dấu hiệu nào trong các ảnh đã đọc' : 'Chưa đọc được đủ ảnh để kết luận', note: '', points: 0, sev: 'neutral' }],
+      data: { values: { social: link }, attachments: {}, categories: ['social'] },
+      scope: ['social'],
+      createdAt: Date.now(),
+      target: link,
+      advices: result.advice
+    });
+  }
+
   function showResult(data) {
-    currentResult = constructResult(data);
+    ShieldPaySocial.hideShare();
+    openResult(constructResult(data));
+  }
+
+  function openResult(result) {
+    currentResult = result;
     currentSavedId = null;
     $('resultTab').disabled = false;
     renderResult();
@@ -621,7 +689,7 @@
       const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
       const url = tabs?.[0]?.url;
       if (!url || !/^https?:\/\//i.test(url)) {
-        toast('Không lấy được link tab này. Hãy dán link.');
+        toast('Hãy bấm biểu tượng ShieldPay trên thanh công cụ một lần, rồi thử lại.');
         return null;
       }
       return url;
@@ -764,14 +832,13 @@
       const date = document.createElement('span');
       date.textContent = formatDate(r.createdAt);
 
-      const score = r.result?.score ?? null;
-      const level = levelOf(score);
+      const level = colorOf(r.result);
       const pill = document.createElement('span');
       pill.className = 'lvlpill';
       const dot = document.createElement('span');
       dot.className = 'dot ' + ({ low: 'good', medium: 'warn', high: 'bad' }[level] || '');
       const label = document.createElement('span');
-      label.textContent = score === null ? 'Chưa chấm' : score + '/100';
+      label.textContent = scoreText(r.result);
       pill.append(dot, label);
 
       meta.append(date, pill);
@@ -806,7 +873,7 @@
     $('savedDetailView').hidden = false;
     $('detailTitle').textContent = row.result?.target || 'Hồ sơ';
     $('detailDate').textContent = formatDate(row.createdAt);
-    $('detailScore').textContent = row.result?.score === null || row.result?.score === undefined ? 'Chưa chấm' : row.result.score + '/100';
+    $('detailScore').textContent = scoreText(row.result);
     $('detailStatus').textContent = statusName(row.status);
     $('successPanel').hidden = true;
     $('scamPanel').hidden = true;
@@ -967,16 +1034,17 @@
     updateChips();
     setMode('bank');
     syncGroups();
+    ShieldPaySocial.reset();
     nav('home');
   }
 
   async function copyResult() {
     const r = currentResult;
     if (!r) return;
-    const level = LEVELS[levelOf(r.score)].name;
+    const level = r.label || LEVELS[levelOf(r.score)].name;
     const text =
-      `ShieldPay QuickCheck — kết quả mô phỏng\n${r.target}\n` +
-      `Điểm rủi ro: ${r.score ?? 'chưa đủ dữ liệu'}/100 (${level})\n` +
+      `ShieldPay QuickCheck — ${r.label ? 'bản thử nghiệm' : 'kết quả mô phỏng'}\n${r.target}\n` +
+      `Kết quả: ${level}${r.score === null ? '' : `, ${r.score}/100 điểm rủi ro`}\n` +
       r.factors.map(f => '- ' + f.short + (f.points ? ' (' + signed(f.points) + ')' : '')).join('\n') +
       '\nChỉ để tham khảo, không xác minh người bán thật.';
     try {
@@ -1058,6 +1126,10 @@
       showError(error);
       return;
     }
+    if (mode === 'social' && !sampleMatches(data)) {
+      ShieldPaySocial.start(data.values.social);
+      return;
+    }
     showResult(data);
   });
 
@@ -1110,6 +1182,7 @@
   // Khởi động
   // ---------------------------------------------------------------
 
+  ShieldPaySocial.init({ nav, toast, showError, showResult: showServerResult });
   setMode('bank');
   updateChips();
   updateStars();

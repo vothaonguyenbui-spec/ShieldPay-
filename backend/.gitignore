@@ -5,3 +5,4 @@ __pycache__/
 .DS_Store
 tests/screenshots/
 tests/ai_results*/
+*.db

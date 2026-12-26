@@ -1,6 +1,6 @@
 # ShieldPay: kiểm tra tài khoản Facebook của người bán
 
-Back-end hiện có: AI đọc ảnh chụp, các phần phụ kiểm tra lại AI, rồi quy tắc cố định cộng điểm rủi ro. Chưa có máy chủ và chưa nối với extension.
+Back-end hiện có: AI đọc ảnh chụp, các phần phụ kiểm tra lại AI, rồi quy tắc cố định cộng điểm rủi ro. Máy chủ nối phần này với extension trong thư mục `ShieldPay`, hiện chỉ chạy trên máy của bạn.
 
 **Bản thử nghiệm.** Mức điểm chưa được kiểm chứng trên người bán thật. Hồ sơ giả lập chỉ cho biết mã làm đúng quy tắc, không cho biết quy tắc đúng.
 
@@ -17,6 +17,21 @@ python3 -m unittest
 Lệnh thứ hai in kết quả từng hồ sơ cạnh cách tính tay. Lệnh cuối chạy toàn bộ kiểm tra tự động.
 
 Phần đọc lại chữ cần thêm Tesseract, cài bằng `brew install tesseract tesseract-lang`. Không cài thì phần này tự tắt, các phần khác vẫn chạy.
+
+## Chạy máy chủ trên máy
+
+```
+export CLOUDFLARE_ACCOUNT_ID=...
+read -s CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN
+export SHIELDPAY_INVITE_CODES=thu-nghiem
+python3 -m uvicorn shieldpay.server:app --port 8000 --no-access-log
+```
+
+Dòng thứ hai chờ bạn dán khóa rồi nhấn Enter, và không hiện khóa trên màn hình. Mã mời có thể đặt tùy ý, nhiều mã thì cách nhau bằng dấu phẩy. Giữ `--no-access-log`, vì nhật ký mặc định ghi cả địa chỉ mạng của người dùng và mã bản ghi.
+
+Các giới hạn đổi được bằng biến môi trường: `SHIELDPAY_CHECKS_PER_CODE` (20 lượt một mã mỗi ngày) và `SHIELDPAY_CHECKS_PER_DAY` (120 lượt mỗi ngày cho tất cả). Khi hết lượt hoặc AI lỗi, người mua tự chọn dấu hiệu.
+
+Phần chấm điểm được đồng ý lưu nằm trong tệp `shieldpay.db`, không đưa lên GitHub. Khi lên Cloud Run, phần này phải đổi sang Firestore vì tệp trên Cloud Run mất khi máy khởi động lại.
 
 ## Thử AI đọc ảnh
 
@@ -45,6 +60,8 @@ Hai công tắc `USE_SECOND_READING` và `USE_AVATAR_HASH` nằm ở đầu `shi
 
 ## Các tệp
 
+- `shieldpay/server.py`: nhận yêu cầu, kiểm tra mã mời, giới hạn lượt và ảnh.
+- `shieldpay/social/records.py`: lưu phần chấm điểm được đồng ý, và đếm lượt.
 - `shieldpay/social/check.py`: một lượt đọc ảnh từ đầu đến cuối.
 - `shieldpay/social/second_reading.py`: đọc lại chữ bằng Tesseract.
 - `shieldpay/social/avatars.py`: tìm và so ảnh đại diện.
@@ -56,7 +73,7 @@ Hai công tắc `USE_SECOND_READING` và `USE_AVATAR_HASH` nằm ở đầu `shi
 - `compare_ai.py`, `tests/evaluation.py`: so kết quả của AI với đáp án.
 - `tests/render_mocks.py`, `tests/hard_comments.py`, `tests/impersonation_pairs.py`: vẽ ảnh chụp giả lập, bình luận khó và cặp trang mạo danh.
 - `tests/mock_profiles.json`: hồ sơ giả lập và kết quả tính tay. Mọi tên và link đều là bịa.
-- `tests/test_scoring.py`, `tests/test_reading.py`: kiểm tra tự động.
+- `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_server.py`: kiểm tra tự động.
 
 ## Cách chọn kết quả
 

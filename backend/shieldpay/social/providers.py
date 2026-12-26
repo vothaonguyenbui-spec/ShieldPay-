@@ -24,11 +24,17 @@ class BadAnswer(AiError):
     """AI có trả lời nhưng không đúng khuôn JSON."""
 
 
+def _setting(name: str) -> str:
+    if not os.environ.get(name):
+        raise AiError(f"Thiếu biến môi trường {name}")
+    return os.environ[name]
+
+
 def gemma(request: dict, temperature: float = 0) -> tuple:
-    account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+    account = _setting("CLOUDFLARE_ACCOUNT_ID")
     return _chat(
         f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions",
-        os.environ["CLOUDFLARE_API_TOKEN"], "@cf/google/gemma-4-26b-a4b-it", request,
+        _setting("CLOUDFLARE_API_TOKEN"), "@cf/google/gemma-4-26b-a4b-it", request,
         {"chat_template_kwargs": {"enable_thinking": False}}, temperature,
     )
 
@@ -36,7 +42,7 @@ def gemma(request: dict, temperature: float = 0) -> tuple:
 def qwen(request: dict, temperature: float = 0) -> tuple:
     return _chat(
         "https://api.groq.com/openai/v1/chat/completions",
-        os.environ["GROQ_API_KEY"], "qwen/qwen3.8-27b", request, {"reasoning_effort": "none"}, temperature,
+        _setting("GROQ_API_KEY"), "qwen/qwen3.8-27b", request, {"reasoning_effort": "none"}, temperature,
     )
 
 

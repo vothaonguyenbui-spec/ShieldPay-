@@ -1,16 +1,25 @@
-# ShieldPay QuickCheck — Chrome Extension Prototype v0.3
+# ShieldPay QuickCheck — Chrome Extension Prototype v0.4
 
-**Bản mô phỏng giao diện chạy cục bộ trong Chrome Extension.** Chưa phải công cụ xác minh lừa đảo: chưa có API ngân hàng, OCR, đối chiếu nguồn ảnh/video, AI hay Backend.
+**Bản thử nghiệm.** Mục **Link** kiểm tra tài khoản Facebook bằng máy chủ ShieldPay trong thư mục `backend`. Sáu mục còn lại vẫn là mô phỏng chạy trên máy: chưa có API ngân hàng hay đối chiếu nguồn ảnh/video.
+
+## Kiểm tra tài khoản Facebook (mới ở v0.4)
+
+1. Chạy máy chủ theo `backend/README.md`. Địa chỉ máy chủ nằm trong `config.js`.
+2. Mở trang người bán trên Facebook, rồi **bấm biểu tượng ShieldPay ngay trên thẻ đó**. Chrome chỉ cho chụp thẻ sau lần bấm này. Mở thẻ mới hoặc sang web khác thì bấm lại một lần.
+3. Chọn **Link**, chọn hồ sơ cá nhân hay Trang, rồi mở từng phần và bấm **Chụp màn hình này**. Mỗi lần bấm chụp một màn hình, tối đa 12 ảnh. Bấm **Che** để giấu phần riêng tư.
+4. Nhập mã mời, bấm **Kiểm tra**, xác nhận các dấu hiệu, rồi xem kết quả.
+
+Ảnh được gửi tới AI Gemma trên Cloudflare sau khi người dùng đồng ý. Máy chủ không lưu ảnh, tên hay link. Phần chấm điểm chỉ được lưu khi người dùng bấm đồng ý sau kết quả, và xóa được trong tab **Đã lưu**. Mức điểm chưa được kiểm chứng trên người bán thật.
 
 ## 1. Cài vào Chrome
 
-1. Giải nén `ShieldPay_QuickCheck_v0.3.zip` vào một thư mục cố định.
+1. Tải kho mã này về máy.
 2. Mở Chrome trên máy tính → `chrome://extensions`.
 3. Bật **Developer mode** (Chế độ dành cho nhà phát triển).
-4. Nhấn **Load unpacked** → chọn thư mục `ShieldPay_QuickCheck_v0.3` (thư mục có `manifest.json`).
+4. Nhấn **Load unpacked** → chọn thư mục `ShieldPay` (thư mục có `manifest.json`).
 5. Ghim ShieldPay lên thanh công cụ, nhấn biểu tượng để mở **Side Panel**.
 
-Nếu đang có v0.1 / v0.2: Chrome coi đây là Extension khác, hãy tắt hoặc xóa bản cũ để tránh nhầm. Yêu cầu Chrome 116 trở lên. Không cần Node, server hay API key.
+Nếu đang có v0.1 / v0.2: Chrome coi đây là Extension khác, hãy tắt hoặc xóa bản cũ để tránh nhầm. Yêu cầu Chrome 116 trở lên. Chỉ mục Link với tài khoản thật cần máy chủ.
 
 ## 2. Thay đổi ở v0.3 (theo góp ý: “nhiều chữ, không biết bắt đầu từ đâu”)
 
@@ -45,9 +54,9 @@ Chọn một loại riêng lẻ (ví dụ Tài khoản) rồi bấm A/B/C vẫn 
 
 ## 4. Quyền riêng tư và giới hạn
 
-- **Không tự động lưu.** Dữ liệu đang nhập chỉ nằm trong phiên; bấm **Lưu hồ sơ** mới ghi vào IndexedDB của Extension **trên máy này**. Không gửi gì lên máy chủ.
-- **Không chấm điểm thông tin thật.** Chỉ dữ liệu khớp hoàn toàn bộ mẫu mới có điểm; thông tin tự nhập hiện **Chưa đủ dữ liệu**. Điểm là phép cộng/trừ trọng số demo trên dữ liệu hư cấu, không dùng để quyết định chuyển tiền.
-- Nút **Dùng link trang đang mở** mới đọc URL tab hiện tại. Extension không đọc tin nhắn, không quét trang nền, không gửi request tự động.
+- **Không tự động lưu.** Dữ liệu đang nhập chỉ nằm trong phiên; bấm **Lưu hồ sơ** mới ghi vào IndexedDB của Extension **trên máy này**. Chỉ mục Link gửi dữ liệu lên máy chủ, như mô tả ở trên.
+- **Sáu mục mô phỏng không chấm điểm thông tin thật.** Chỉ dữ liệu khớp hoàn toàn bộ mẫu mới có điểm; thông tin tự nhập hiện **Chưa đủ dữ liệu**. Điểm là phép cộng/trừ trọng số demo trên dữ liệu hư cấu, không dùng để quyết định chuyển tiền.
+- Chỉ khi bấm **Dùng link trang đang mở** hoặc **Chụp màn hình này**, extension mới xem link hoặc chụp thẻ hiện tại. Extension không đọc tin nhắn, không quét trang nền, không gửi request tự động.
 - Ảnh/video chỉ xem trước trên máy (tối đa 8 MB); chỉ được lưu nếu bạn bấm Lưu hồ sơ. Nên che thông tin cá nhân trước khi đính kèm minh chứng thật.
 - “Giao dịch thành công” và “Nghi bị lừa” là **tự khai**, chưa được kiểm duyệt. “Nghi bị lừa” mở website ShieldPay trong tab mới; cần tự chọn **Giao dịch → Bước 5 Scam SOS**. Chưa nộp báo cáo.
 - Xóa hồ sơ trong tab **Đã lưu** sẽ xóa cả dữ liệu đính kèm. Hồ sơ lưu từ v0.2 (cùng thư mục) vẫn đọc được.
@@ -56,6 +65,8 @@ Chọn một loại riêng lẻ (ví dụ Tài khoản) rồi bấm A/B/C vẫn 
 
 - `manifest.json` — Manifest V3
 - `background.js` — mở Side Panel khi nhấn biểu tượng
+- `config.js` — địa chỉ máy chủ
+- `social.js` — kiểm tra tài khoản Facebook: chụp, che, xác nhận, xin lưu
 - `sidepanel.html` — giao diện (3 tab)
 - `styles.css` — bảng màu thương hiệu + màu đèn giao thông
 - `app.js` — điều hướng, dữ liệu mẫu, chấm điểm minh họa, lưu/xóa hồ sơ, đánh giá

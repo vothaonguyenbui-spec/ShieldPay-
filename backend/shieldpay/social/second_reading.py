@@ -26,7 +26,15 @@ def available() -> bool:
     return shutil.which("tesseract") is not None
 
 
-def read_text(image: bytes) -> str:
+def read_text(image: bytes) -> str | None:
+    """None khi Tesseract hỏng hoặc quá chậm. Khi đó giữ nguyên câu trả lời của AI."""
+    try:
+        return _run(image)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _run(image: bytes) -> str:
     done = subprocess.run(
         ["tesseract", "-", "-", "-l", "vie", "--psm", "11"],
         input=_enlarge(image), capture_output=True, timeout=TIMEOUT_SECONDS, check=True,
@@ -54,7 +62,7 @@ def cross_check(raw: dict, texts: dict) -> dict:
     checked = copy.deepcopy(raw)
     for name, text in texts.items():
         part = checked.get(name)
-        if not isinstance(part, dict):
+        if text is None or not isinstance(part, dict):
             continue
         found = [supported(quote, text) for quote in _quotes(part)]
         if found and not any(found):

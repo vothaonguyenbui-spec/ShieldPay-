@@ -8,6 +8,8 @@
   <title>ShieldPay QuickCheck</title>
   <link rel="icon" href="assets/icon-32.png">
   <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="social.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 
@@ -28,6 +30,8 @@
 
       <!-- ========== 1. KIỂM TRA ========== -->
       <section class="page" id="page-home">
+
+        <div id="outcomeAsk" class="box outcomeask" hidden></div>
 
         <h1>Kiểm tra người bán</h1>
         <p class="sub">Chọn loại thông tin, nhập, rồi bấm Kiểm tra.</p>
@@ -110,6 +114,27 @@
 
               <button type="button" id="activeTabUrl" class="textbtn" hidden>Dùng link trang đang mở</button>
 
+              <!-- Kiểm tra tài khoản Facebook: ảnh do người mua tự chụp -->
+              <div id="socialPanel" hidden>
+                <span class="label">Đây là</span>
+                <div class="segment" role="group" aria-label="Loại tài khoản">
+                  <button type="button" data-account="personal" aria-pressed="true">Hồ sơ cá nhân</button>
+                  <button type="button" data-account="page" aria-pressed="false">Trang (Page)</button>
+                </div>
+
+                <div class="slothead"><span class="label">Ảnh cần chụp</span><span id="photoCount"></span></div>
+                <p class="microhint">Mở từng phần trên Facebook rồi bấm chụp. Bấm Che để giấu tin nhắn hay tên bạn bè của bạn.</p>
+                <div id="requiredSlots" class="slots"></div>
+
+                <details class="moreslots">
+                  <summary>Thêm ảnh (không bắt buộc)</summary>
+                  <div id="optionalSlots" class="slots"></div>
+                </details>
+
+                <label class="label" for="inviteCode">Mã mời dùng thử</label>
+                <input id="inviteCode" class="field" type="text" autocomplete="off" spellcheck="false">
+              </div>
+
             </div>
 
 
@@ -180,7 +205,7 @@
                   <span class="gcheck" hidden>✓</span>
                 </summary>
                 <div class="groupbody">
-                  <label class="label" for="fullSocial">Link Facebook / Instagram / Threads</label>
+                  <label class="label" for="fullSocial">Link Facebook</label>
                   <input id="fullSocial" class="field" type="text" placeholder="https://...">
                   <button id="fullTabUrl" type="button" class="textbtn">Dùng link trang đang mở</button>
                 </div>
@@ -257,6 +282,30 @@
       </section>
 
 
+      <!-- ========== XÁC NHẬN DẤU HIỆU ========== -->
+      <section class="page" id="page-confirm" hidden>
+
+        <div id="confirmLoading" class="empty" role="status">
+          <div class="spinner" aria-hidden="true"></div>
+          <h3>Đang đọc ảnh</h3>
+          <p>Thường mất 10 đến 30 giây.</p>
+          <button type="button" id="cancelRead" class="secondary">Dừng</button>
+        </div>
+
+        <div id="confirmBody" hidden>
+          <button type="button" id="confirmBack" class="textbtn">← Sửa ảnh</button>
+          <h1>Xem lại trước khi chấm</h1>
+          <p class="sub">Bấm vào ảnh để xem lớn.</p>
+          <p id="confirmProblem" class="error" hidden></p>
+          <div id="confirmGroups"></div>
+          <p id="confirmMissing" class="fine" hidden></p>
+          <p id="confirmError" class="error" role="alert" hidden></p>
+          <button type="button" id="scoreNow" class="primary"><span>Xem kết quả</span></button>
+        </div>
+
+      </section>
+
+
       <!-- ========== 2. KẾT QUẢ ========== -->
       <section class="page" id="page-result" hidden>
 
@@ -314,6 +363,9 @@
         </div>
 
 
+        <div id="resultNote" class="box resultnote" hidden></div>
+
+
         <!-- Hộp 4: nên làm gì -->
         <div class="box todo">
           <div class="boxtitle">Nên làm gì?</div>
@@ -327,6 +379,9 @@
         </details>
 
         <p class="fine">Chỉ để tham khảo, không phải kết luận người bán lừa đảo hay an toàn.</p>
+
+
+        <div id="shareBox" class="box sharebox" hidden></div>
 
 
         <!-- Hành động -->
@@ -382,6 +437,11 @@
             <h3>Chưa có hồ sơ nào</h3>
             <p>Hồ sơ bạn lưu sau khi kiểm tra sẽ nằm ở đây.</p>
             <button type="button" class="secondary" id="emptyBack">Kiểm tra ngay</button>
+          </div>
+
+          <div id="sharedBox" class="box" hidden>
+            <div class="boxtitle">Phần chấm điểm bạn đã cho ShieldPay lưu</div>
+            <div id="sharedList"></div>
           </div>
 
         </div>
@@ -485,6 +545,33 @@
 
 
   <!-- ========== HỘP THOẠI ========== -->
+  <dialog id="consentDialog" class="modal">
+    <div class="modalheading">Gửi ảnh cho AI đọc?</div>
+    <p>ShieldPay gửi ảnh bạn chụp tới AI Gemma chạy trên Cloudflare, có thể ở ngoài Việt Nam. Ảnh có thể có tên người bán và người bình luận.</p>
+    <p>ShieldPay không lưu ảnh. Cloudflare cho biết họ không lưu và không dùng ảnh để huấn luyện AI.</p>
+    <p>Hãy che thông tin không cần thiết trước khi gửi.</p>
+    <div class="modalbuttons">
+      <button type="button" id="consentNo" class="secondary">Quay lại</button>
+      <button type="button" id="consentYes" class="primary"><span>Đồng ý, gửi ảnh</span></button>
+    </div>
+  </dialog>
+
+  <dialog id="coverDialog" class="modal wide">
+    <div class="modalheading">Che bớt ảnh</div>
+    <p>Kéo trên ảnh để che phần không muốn gửi.</p>
+    <canvas id="coverCanvas"></canvas>
+    <button type="button" id="coverUndo" class="textbtn">Bỏ ô vừa che</button>
+    <div class="modalbuttons">
+      <button type="button" id="coverCancel" class="secondary">Hủy</button>
+      <button type="button" id="coverDone" class="primary"><span>Xong</span></button>
+    </div>
+  </dialog>
+
+  <dialog id="viewerDialog" class="modal wide">
+    <div class="viewer"><img id="viewerImage" alt="Ảnh bạn đã chụp"></div>
+    <button type="button" id="viewerClose" class="secondary fullwidth">Đóng</button>
+  </dialog>
+
   <dialog id="saveDialog" class="modal">
     <form method="dialog">
       <div class="modalheading">Lưu hồ sơ này?</div>

@@ -1,1 +1,4 @@
 Pillow>=11
+rapidfuzz>=3
+ImageHash>=4.3
+opencv-python-headless>=4.10

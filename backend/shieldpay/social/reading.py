@@ -9,7 +9,8 @@ from __future__ import annotations
 import re
 import unicodedata
 from datetime import date, timedelta
-from difflib import SequenceMatcher
+
+from rapidfuzz import fuzz
 
 from shieldpay.social.scoring import RULES, InvalidCheck
 
@@ -17,8 +18,11 @@ RECENT_DAYS = 30
 NEW_PAGE_DAYS = 90
 # Lời khen ngắn như "shop uy tín" rất dễ trùng nhau nên không được đem so.
 MIN_PRAISE_LENGTH = 25
-SAME_PRAISE_RATIO = 0.8
+SAME_PRAISE_RATIO = 80
 MIN_SAME_PRAISE_PEOPLE = 3
+SAME_NAME_RATIO = 85
+
+LOOKALIKES = str.maketrans("015@$€|!" + "аеорсхАЕОРСХ", "olsaseli" + "aeopcxAEOPCX")
 
 STATE = {"type": "string", "enum": ["yes", "no", "unreadable"]}
 READABLE = {"type": "string", "enum": ["all", "part", "none"]}
@@ -59,7 +63,9 @@ ASK = {
 - foreign_admin: "yes" nếu có người quản lý ở ngoài Việt Nam, quote là dòng ghi nơi quản lý. Không thấy dòng ghi nơi quản lý thì "unreadable".""",
     "official_account": """ẢNH "official_account" (tài khoản chính thức để đối chiếu):
 - display_name: tên hiển thị.
-- same_picture: ảnh đại diện ở đây có giống ảnh đại diện trong ảnh "profile_top" không.""",
+- picture_here: tả ngắn hình bên trong ảnh đại diện tròn ở ảnh này.
+- picture_in_profile_top: tả ngắn hình bên trong ảnh đại diện tròn ở ảnh "profile_top".
+- same_picture: chỉ so hai hình trong ảnh đại diện, không so tên, ảnh bìa hay số người theo dõi. "yes" nếu là cùng một hình, kể cả khi bị chỉnh sáng, đổi màu, xoay hay thu nhỏ. "no" nếu là hai hình khác nhau.""",
     "recent_posts": """ẢNH "recent_posts" (các bài mới nhất):
 - posts: từng bài, gồm ngày đăng chép nguyên văn và tối đa 12 chữ đầu của bài. Bỏ qua bài ghim.
 - other_shop_image: "yes" nếu trên ảnh sản phẩm có tên, logo hoặc số điện thoại của một shop khác với tên tài khoản này, quote là chữ đó.
@@ -84,7 +90,7 @@ FIELDS = {
     "profile_top": {"display_name": TEXT, "has_profile_picture": STATE, "contact_info": STATE},
     "about": {"info_items": _list(TEXT)},
     "transparency": {"created_date": TEXT, "unrelated_former_name": FOUND, "foreign_admin": FOUND},
-    "official_account": {"display_name": TEXT, "same_picture": STATE},
+    "official_account": {"display_name": TEXT, "picture_here": TEXT, "picture_in_profile_top": TEXT, "same_picture": STATE},
     "recent_posts": {"posts": _list(POST), "other_shop_image": FOUND, "pressure": FOUND},
     "old_posts": {"posts": _list(POST), "end_of_page": STATE, "content_change": FOUND},
     "comments": {
@@ -274,7 +280,7 @@ def _accusers(comments: dict) -> dict:
 def _similar_praise(comments: dict) -> dict:
     quotes = [q for q in _said(comments, "praises") if len(q) >= MIN_PRAISE_LENGTH]
     for quote in quotes:
-        same = [q for q in quotes if SequenceMatcher(None, _words(quote), _words(q)).ratio() >= SAME_PRAISE_RATIO]
+        same = [q for q in quotes if fuzz.ratio(_words(quote), _words(q)) >= SAME_PRAISE_RATIO]
         if len(same) >= MIN_SAME_PRAISE_PEOPLE:
             return _signal("yes", " / ".join(same))
     return _signal("no" if _comments_complete(comments) else "unreadable")
@@ -282,6 +288,8 @@ def _similar_praise(comments: dict) -> dict:
 
 def _content_change(old: dict) -> dict:
     """Không đọc được bài cũ nào thì không thể nói là nội dung không đổi."""
+    if old.get("readable") not in ("all", "part"):
+        return _signal("unreadable")
     posts = old.get("posts") if isinstance(old.get("posts"), list) else []
     if not any(isinstance(p, dict) and str(p.get("text") or "").strip() for p in posts):
         return _signal("unreadable")
@@ -294,11 +302,10 @@ def _restricted(comments: dict) -> dict:
 
 
 def _impersonation(top: dict, official: dict) -> dict:
-    names = [set(_words(p.get("display_name")).split()) for p in (top, official)]
+    names = [_plain_lookalike(p.get("display_name")) for p in (top, official)]
     if not all(names) or official.get("same_picture") not in ("yes", "no"):
         return _signal("unreadable")
-    same_name = names[0] <= names[1] or names[1] <= names[0]
-    if same_name and official["same_picture"] == "yes":
+    if fuzz.token_set_ratio(*names) >= SAME_NAME_RATIO and official["same_picture"] == "yes":
         return _signal("yes", str(official["display_name"]))
     return _signal("no")
 
@@ -348,6 +355,15 @@ def _new_page(created, today: date) -> dict:
 def _words(text) -> str:
     text = unicodedata.normalize("NFC", str(text or "")).lower()
     return " ".join(re.findall(r"\w+", text))
+
+
+def _plain_lookalike(text) -> str:
+    """Như _plain, và đổi các ký tự hay dùng để nhái tên về chữ thường gặp.
+
+    Cách làm theo x-impersonation-guard (giấy phép MIT). Chữ I hoa, l thường và số 1
+    nhìn giống nhau nên được coi là một.
+    """
+    return _plain(str(text or "").translate(LOOKALIKES)).replace("i", "l")
 
 
 def _plain(text) -> str:

@@ -1,6 +1,6 @@
 # ShieldPay: kiểm tra tài khoản Facebook của người bán
 
-Hai bước đầu của back-end: AI đọc ảnh chụp, rồi quy tắc cố định cộng điểm rủi ro. Chưa có máy chủ và chưa nối với extension. Bước đọc ảnh đang được thử.
+Back-end hiện có: AI đọc ảnh chụp, các phần phụ kiểm tra lại AI, rồi quy tắc cố định cộng điểm rủi ro. Chưa có máy chủ và chưa nối với extension.
 
 **Bản thử nghiệm.** Mức điểm chưa được kiểm chứng trên người bán thật. Hồ sơ giả lập chỉ cho biết mã làm đúng quy tắc, không cho biết quy tắc đúng.
 
@@ -16,6 +16,8 @@ python3 -m unittest
 
 Lệnh thứ hai in kết quả từng hồ sơ cạnh cách tính tay. Lệnh cuối chạy toàn bộ kiểm tra tự động.
 
+Phần đọc lại chữ cần thêm Tesseract, cài bằng `brew install tesseract tesseract-lang`. Không cài thì phần này tự tắt, các phần khác vẫn chạy.
+
 ## Thử AI đọc ảnh
 
 Cần Google Chrome để vẽ ảnh giả lập, và khóa API trong biến môi trường: `CLOUDFLARE_ACCOUNT_ID` cùng `CLOUDFLARE_API_TOKEN` cho Gemma, `GROQ_API_KEY` cho Qwen. Không ghi khóa vào mã.
@@ -24,22 +26,35 @@ Cần Google Chrome để vẽ ảnh giả lập, và khóa API trong biến mô
 python3 -m tests.render_mocks
 python3 compare_ai.py gemma
 python3 compare_ai.py qwen P01 G05
+python3 compare_ai.py gemma --xau
 python3 -m tests.hard_comments gemma
+python3 -m tests.impersonation_pairs gemma
 ```
 
-Lệnh cuối thử riêng 12 trang bình luận khó, viết sau khi đã sửa câu hỏi cho AI.
+`--xau` làm ảnh mờ đi trước khi đọc. `hard_comments` thử 12 trang bình luận khó. `impersonation_pairs` thử 20 cặp trang mạo danh và 20 cặp chỉ giống tên.
 
 Một AI đạt khi đọc đúng ít nhất 90% dấu hiệu của cả 35 hồ sơ và không bịa lời tố cáo nào. Ảnh giả lập rõ hơn ảnh thật, nên kết quả thật có thể thấp hơn.
 
+## Các phần phụ
+
+Hai công tắc `USE_SECOND_READING` và `USE_AVATAR_HASH` nằm ở đầu `shieldpay/social/check.py`. Ngưỡng của phần so lời khen là `SAME_PRAISE_RATIO` trong `reading.py`.
+
+- **Đọc lại chữ:** Tesseract đọc cùng ảnh. Ảnh nào không có câu trích nào của AI khớp với chữ trong ảnh thì bị coi là không đọc được.
+- **So lời khen:** đếm các lời khen gần giống nhau, bỏ qua câu quá ngắn. Mới thử trên lời khen tự viết, chưa thử trên bình luận thật.
+- **So mạo danh:** so tên, kể cả chữ thay bằng ký tự trông giống, và so ảnh đại diện bằng mã ảnh. Khi AI và mã ảnh trái ý nhau, người mua tự so.
+
 ## Các tệp
 
+- `shieldpay/social/check.py`: một lượt đọc ảnh từ đầu đến cuối.
+- `shieldpay/social/second_reading.py`: đọc lại chữ bằng Tesseract.
+- `shieldpay/social/avatars.py`: tìm và so ảnh đại diện.
 - `shieldpay/social/rules.json`: bảng điểm, mốc điểm và câu chữ. Đổi điểm thì sửa ở đây và đổi `version`.
 - `shieldpay/social/scoring.py`: cách chấm.
 - `shieldpay/social/reading.py`: câu hỏi cho AI, và cách đổi câu trả lời thành dấu hiệu.
 - `shieldpay/social/providers.py`: gửi ảnh tới Gemma (Cloudflare) hoặc Qwen (Groq).
 - `shieldpay/social/images.py`: xóa thông tin ẩn trong ảnh và cắt ảnh cao.
 - `compare_ai.py`, `tests/evaluation.py`: so kết quả của AI với đáp án.
-- `tests/render_mocks.py`, `tests/hard_comments.py`: vẽ ảnh chụp giả lập và bình luận khó.
+- `tests/render_mocks.py`, `tests/hard_comments.py`, `tests/impersonation_pairs.py`: vẽ ảnh chụp giả lập, bình luận khó và cặp trang mạo danh.
 - `tests/mock_profiles.json`: hồ sơ giả lập và kết quả tính tay. Mọi tên và link đều là bịa.
 - `tests/test_scoring.py`, `tests/test_reading.py`: kiểm tra tự động.
 

@@ -2,13 +2,17 @@ import io
 import unittest
 from datetime import date
 
-from PIL import Image
+from PIL import Image, ImageDraw
+from rapidfuzz import fuzz
 
+from shieldpay.social.avatars import same_picture
+from shieldpay.social.check import decide_picture
 from shieldpay.social.images import BadImage, clean
 from shieldpay.social.reading import (
-    build_requests, drop_unsupported, parse_date, quote_in_text, to_check, username_from_link,
+    SAME_PRAISE_RATIO, build_requests, drop_unsupported, parse_date, quote_in_text, to_check, username_from_link,
 )
 from shieldpay.social.scoring import InvalidCheck, score_account
+from shieldpay.social.second_reading import cross_check
 from tests import render_mocks as mock
 from tests.evaluation import grade
 from tests.mocks import PROFILES
@@ -173,6 +177,87 @@ class DatesAndLinks(unittest.TestCase):
             raw = {"profile_top": {"readable": "all", "display_name": name}}
             check = to_check(raw, "personal", f"https://facebook.com/{username}", ["profile_top"], TODAY)
             self.assertEqual(check["signals"]["link_name_mismatch"]["state"], expected, (username, name))
+
+
+PRAISE = [
+    "Hàng đẹp y hình, giao nhanh, shop tư vấn nhiệt tình", "Mình mua hai lần rồi, lần nào cũng ưng",
+    "Shop đóng gói kỹ, có tặng kèm quà nhỏ xinh", "Áo mặc vừa người, vải mát, sẽ quay lại",
+    "Giao hàng nhanh, đóng gói cẩn thận, cảm ơn shop", "Chất lượng tốt so với giá tiền, rất hài lòng",
+    "Shop nhiệt tình, trả lời tin nhắn nhanh lắm", "Hàng nhận được đúng mô tả, màu đẹp hơn hình",
+    "Mẹ mình rất thích, lần sau sẽ đặt thêm", "Đặt hôm trước hôm sau có hàng, quá nhanh luôn",
+    "Sản phẩm dùng tốt, shop bảo hành đàng hoàng", "Giày êm chân, đi cả ngày không đau, ưng lắm",
+    "Hàng đẹp, giao nhanh, sẽ ủng hộ shop dài dài", "Mua cho con gái, bé thích mê, cảm ơn shop nhiều",
+    "Giá hợp lý, hàng chắc chắn, shop dễ thương",
+]
+
+
+class Praise(unittest.TestCase):
+    def state(self, quotes):
+        items = [{"name": f"Người {i}", "quote": q, "kind": "praises"} for i, q in enumerate(quotes)]
+        raw = {"comments": {"readable": "all", "commenting": "open", "items": items}}
+        check = to_check(raw, "personal", "https://facebook.com/a.b", ["comments"], TODAY)
+        return check["signals"]["similar_praise"]["state"]
+
+    def test_real_sounding_praise_is_not_grouped(self):
+        self.assertEqual(self.state(PRAISE), "no")
+        close = [(a, b) for i, a in enumerate(PRAISE) for b in PRAISE[i + 1:] if fuzz.ratio(a, b) >= SAME_PRAISE_RATIO]
+        self.assertEqual(close, [])  # 105 cặp
+
+    def test_short_praise_is_ignored(self):
+        self.assertEqual(self.state(["Shop uy tín"] * 5), "no")
+
+    def test_copied_praise_with_small_edits_is_grouped(self):
+        for text in PRAISE:
+            self.assertEqual(self.state([text, text + " ạ", text.replace(",", "") + "!!"]), "yes", text)
+
+    def test_two_people_are_not_enough(self):
+        self.assertEqual(self.state([PRAISE[0], PRAISE[0]]), "no")
+
+
+class SecondReading(unittest.TestCase):
+    RAW = {"recent_posts": {"readable": "all", "posts": [{"date": "1 tuần", "text": "Chậu gốm trồng cây"}, {"date": "2 tuần", "text": "Đất trộn sẵn"}]}}
+
+    def test_photo_with_only_invented_text_becomes_unreadable(self):
+        for text in ("", "Thích Bình luận Chia sẻ"):
+            self.assertEqual(cross_check(self.RAW, {"recent_posts": text})["recent_posts"]["readable"], "none")
+        self.assertEqual(self.RAW["recent_posts"]["readable"], "all")
+
+    def test_one_confirmed_quote_keeps_the_photo(self):
+        checked = cross_check(self.RAW, {"recent_posts": "Chau gốm trồng cây"})
+        self.assertEqual(checked, self.RAW)
+
+
+class Pictures(unittest.TestCase):
+    def test_ai_and_hash_must_not_disagree_silently(self):
+        for ai, same, expected in (("no", True, "yes"), ("yes", True, "yes"), ("yes", False, "unreadable"),
+                                   ("yes", None, "unreadable"), ("no", False, "no")):
+            raw = {"official_account": {"same_picture": ai}}
+            decide_picture(raw, same)
+            self.assertEqual(raw["official_account"]["same_picture"], expected)
+
+    def test_same_drawing_at_another_size_and_place(self):
+        def page(size, x, y, mark):
+            # Vẽ gấp bốn rồi thu nhỏ để viền mịn như trình duyệt vẽ.
+            size, x, y = size * 4, x * 4, y * 4
+            image = Image.new("RGB", (3600, 2480), "white")
+            draw = ImageDraw.Draw(image)
+            draw.ellipse((x, y, x + size, y + size), fill="navy")
+            a, b = x + size * 0.3, y + size * 0.3
+            box = (a, b, a + size * 0.4, b + size * 0.4)
+            draw.rectangle(box, fill="gold") if mark == "square" else draw.line(box, fill="white", width=size // 8)
+            out = io.BytesIO()
+            image.resize((900, 620), Image.LANCZOS).save(out, "PNG")
+            return out.getvalue()
+
+        self.assertIs(same_picture(page(170, 80, 90, "square"), page(120, 380, 60, "square")), True)
+        self.assertIs(same_picture(page(170, 80, 90, "square"), page(170, 80, 90, "line")), False)
+
+    def test_lookalike_letters(self):
+        for fake in ("C0ffee Nắng", "Coffee Nắng Official", "Cоffee Nẵng"):
+            raw = {"profile_top": {"readable": "all", "display_name": fake},
+                   "official_account": {"readable": "all", "display_name": "Coffee Nắng", "same_picture": "yes"}}
+            check = to_check(raw, "personal", "https://facebook.com/a.b", list(raw), TODAY)
+            self.assertEqual(check["signals"]["impersonation"]["state"], "yes", fake)
 
 
 class Requests(unittest.TestCase):

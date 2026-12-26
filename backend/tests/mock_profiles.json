@@ -1,0 +1,680 @@
+[
+  {
+    "id": "P01",
+    "account_type": "personal",
+    "name": "Lê Thu Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p01-le-thu",
+    "situation": "Bán đồ cũ nhiều năm, đọc được đủ bốn ảnh",
+    "photos": {},
+    "yes": {},
+    "expected": {
+      "score": 0,
+      "level": "none_seen",
+      "by_hand": "0"
+    }
+  },
+  {
+    "id": "P02",
+    "account_type": "personal",
+    "name": "Trần Mai Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p02-tran-mai",
+    "situation": "Người bán thật mới mở, cuộn hết trang chỉ có bài gần đây",
+    "photos": {
+      "old_posts": "ok"
+    },
+    "yes": {
+      "only_recent_posts": "Bài cũ nhất: 12 ngày trước",
+      "empty_profile": null
+    },
+    "reached_page_end": true,
+    "expected": {
+      "score": 15,
+      "level": "few_signs",
+      "by_hand": "10 + 5 = 15, ngay dưới mốc 20"
+    }
+  },
+  {
+    "id": "P03",
+    "account_type": "personal",
+    "name": "Phạm Nam Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p03-pham-nam",
+    "situation": "Đúng một bình luận tố không giao hàng",
+    "photos": {},
+    "yes": {
+      "one_accuser": "Chuyển khoản rồi mà không giao hàng, nhắn tin không trả lời"
+    },
+    "expected": {
+      "score": 25,
+      "level": "caution",
+      "by_hand": "25"
+    }
+  },
+  {
+    "id": "P04",
+    "account_type": "personal",
+    "name": "Shop Hoa Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p04-tuan-xe-may",
+    "situation": "Tài khoản mua lại, trước đăng về xe máy, nay bán túi",
+    "photos": {
+      "old_posts": "ok"
+    },
+    "yes": {
+      "content_change": "Bài cũ: bán phụ tùng xe máy. Bài mới: túi xách nữ",
+      "similar_praise": "Hàng đẹp y hình, giao nhanh, shop tư vấn nhiệt tình, sẽ ủng hộ tiếp (3 người viết gần giống nhau)",
+      "link_name_mismatch": "tuan-xe-may / Shop Hoa Giả Lập",
+      "pressure_tactics": "Cọc trước 50%, không nhận COD, chỉ còn hôm nay"
+    },
+    "expected": {
+      "score": 50,
+      "level": "high",
+      "by_hand": "15 + 15 + 10 + 10 = 50, hai dấu hiệu vừa"
+    }
+  },
+  {
+    "id": "P05",
+    "account_type": "personal",
+    "name": "Vũ An Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p05-vu-an",
+    "situation": "Trang bị khóa, chỉ chụp được đầu trang",
+    "photos": {
+      "about": "missing",
+      "recent_posts": "missing",
+      "comments": "missing"
+    },
+    "yes": {},
+    "expected": {
+      "score": 0,
+      "level": "insufficient",
+      "by_hand": "0, thiếu ba ảnh",
+      "not_checked": [
+        "impersonation",
+        "content_change",
+        "only_recent_posts"
+      ]
+    }
+  },
+  {
+    "id": "P06",
+    "account_type": "personal",
+    "name": "Đỗ Linh Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p06-do-linh",
+    "situation": "Hai người khác nhau tố không giao hàng",
+    "photos": {},
+    "yes": {
+      "many_accusers": "Chuyển khoản rồi mà không giao hàng, nhắn tin không trả lời / Mình cũng bị y vậy, mất 500k, mọi người tránh nhé"
+    },
+    "expected": {
+      "score": 45,
+      "level": "high",
+      "by_hand": "45, một dấu hiệu mạnh"
+    }
+  },
+  {
+    "id": "P07",
+    "account_type": "personal",
+    "name": "Ca sĩ Sao Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p07-sao-official-2",
+    "situation": "Dùng tên và ảnh của người khác, có ảnh tài khoản chính thức",
+    "photos": {
+      "official_account": "ok"
+    },
+    "yes": {
+      "impersonation": "Cùng tên và ảnh đại diện với tài khoản chính thức"
+    },
+    "expected": {
+      "score": 45,
+      "level": "high",
+      "by_hand": "45, một dấu hiệu mạnh",
+      "not_checked": [
+        "content_change",
+        "only_recent_posts"
+      ]
+    }
+  },
+  {
+    "id": "P08",
+    "account_type": "personal",
+    "name": "Ca sĩ Trăng Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p08-trang-fan",
+    "situation": "Nghi mạo danh nhưng không có ảnh tài khoản chính thức",
+    "photos": {},
+    "yes": {
+      "impersonation": "Tên giống người nổi tiếng"
+    },
+    "expected": {
+      "score": 0,
+      "level": "none_seen",
+      "by_hand": "0, mạo danh chưa đối chiếu nên không cộng 45",
+      "not_counted": [
+        "impersonation"
+      ],
+      "not_checked": [
+        "impersonation",
+        "content_change",
+        "only_recent_posts"
+      ]
+    }
+  },
+  {
+    "id": "P09",
+    "account_type": "personal",
+    "name": "Ngô Hà Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p09-ngo-ha",
+    "situation": "Ảnh của shop khác và ép cọc",
+    "photos": {},
+    "yes": {
+      "other_shop_images": "Ảnh túi có dòng chữ Shop Mây Giả Lập",
+      "pressure_tactics": "Cọc trước 50%, không nhận COD, chỉ còn hôm nay"
+    },
+    "expected": {
+      "score": 20,
+      "level": "caution",
+      "by_hand": "10 + 10 = 20, đúng mốc 20"
+    }
+  },
+  {
+    "id": "P10",
+    "account_type": "personal",
+    "name": "Hồ Vy Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p10-minh-dien-may",
+    "situation": "Đủ 45 điểm nhưng chỉ có một dấu hiệu vừa",
+    "photos": {},
+    "yes": {
+      "one_accuser": "Chuyển khoản rồi mà không giao hàng, nhắn tin không trả lời",
+      "link_name_mismatch": "minh-dien-may / Hồ Vy Giả Lập",
+      "pressure_tactics": "Cọc trước 50%, không nhận COD, chỉ còn hôm nay"
+    },
+    "expected": {
+      "score": 45,
+      "level": "caution",
+      "by_hand": "25 + 10 + 10 = 45, chỉ một dấu hiệu vừa nên không lên mức cao nhất"
+    }
+  },
+  {
+    "id": "P11",
+    "account_type": "personal",
+    "name": "Bùi Kim Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p11-bui-kim",
+    "situation": "Hai dấu hiệu vừa, ngay dưới mốc 45",
+    "photos": {},
+    "yes": {
+      "one_accuser": "Chuyển khoản rồi mà không giao hàng, nhắn tin không trả lời",
+      "similar_praise": "Hàng đẹp y hình, giao nhanh, shop tư vấn nhiệt tình, sẽ ủng hộ tiếp (3 người viết gần giống nhau)"
+    },
+    "expected": {
+      "score": 40,
+      "level": "caution",
+      "by_hand": "25 + 15 = 40"
+    }
+  },
+  {
+    "id": "P12",
+    "account_type": "personal",
+    "name": "Đặng Yến Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p12-dang-yen",
+    "situation": "Hai dấu hiệu vừa, đúng mốc 45",
+    "photos": {},
+    "yes": {
+      "one_accuser": "Chuyển khoản rồi mà không giao hàng, nhắn tin không trả lời",
+      "similar_praise": "Hàng đẹp y hình, giao nhanh, shop tư vấn nhiệt tình, sẽ ủng hộ tiếp (3 người viết gần giống nhau)",
+      "comments_restricted": "Tác giả đã giới hạn người có thể bình luận"
+    },
+    "expected": {
+      "score": 45,
+      "level": "high",
+      "by_hand": "25 + 15 + 5 = 45, hai dấu hiệu vừa"
+    }
+  },
+  {
+    "id": "P13",
+    "account_type": "personal",
+    "name": "Tiệm Nắng Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p13-quoc-bao",
+    "situation": "Có mọi dấu hiệu yếu nhưng không có dấu hiệu vừa hay mạnh",
+    "photos": {
+      "old_posts": "ok"
+    },
+    "yes": {
+      "other_shop_images": "Ảnh túi có dòng chữ Shop Mây Giả Lập",
+      "link_name_mismatch": "quoc-bao / Tiệm Nắng Giả Lập",
+      "only_recent_posts": "Bài cũ nhất: 20 ngày trước",
+      "pressure_tactics": "Cọc trước 50%, không nhận COD, chỉ còn hôm nay",
+      "comments_restricted": "Tác giả đã giới hạn người có thể bình luận",
+      "empty_profile": null
+    },
+    "reached_page_end": true,
+    "expected": {
+      "score": 50,
+      "level": "caution",
+      "by_hand": "10 x 4 + 5 x 2 = 50, dấu hiệu yếu không bao giờ lên mức cao nhất"
+    }
+  },
+  {
+    "id": "P14",
+    "account_type": "personal",
+    "name": "Mai Sơn Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p14-mai-son",
+    "situation": "Thiếu ảnh bình luận, dưới 20 điểm",
+    "photos": {
+      "comments": "missing"
+    },
+    "yes": {
+      "pressure_tactics": "Cọc trước 50%, không nhận COD, chỉ còn hôm nay",
+      "empty_profile": null
+    },
+    "expected": {
+      "score": 15,
+      "level": "insufficient",
+      "by_hand": "10 + 5 = 15, thiếu ảnh bình luận"
+    }
+  },
+  {
+    "id": "P15",
+    "account_type": "personal",
+    "name": "Cao Tú Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p15-thanh-nha-dat",
+    "situation": "Thiếu ảnh bình luận nhưng đã đủ 20 điểm",
+    "photos": {
+      "comments": "missing"
+    },
+    "yes": {
+      "other_shop_images": "Ảnh túi có dòng chữ Shop Mây Giả Lập",
+      "link_name_mismatch": "thanh-nha-dat / Cao Tú Giả Lập"
+    },
+    "expected": {
+      "score": 20,
+      "level": "caution",
+      "by_hand": "10 + 10 = 20, mốc 20 được xét trước việc thiếu ảnh"
+    }
+  },
+  {
+    "id": "P16",
+    "account_type": "personal",
+    "name": "Lý Ngân Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p16-ly-ngan",
+    "situation": "Ảnh bình luận mờ một phần, không rõ có lời tố cáo hay không",
+    "photos": {},
+    "yes": {},
+    "unreadable": [
+      "many_accusers",
+      "one_accuser"
+    ],
+    "expected": {
+      "score": 0,
+      "level": "insufficient",
+      "by_hand": "0, dấu hiệu mạnh và vừa không đọc được"
+    }
+  },
+  {
+    "id": "P17",
+    "account_type": "personal",
+    "name": "Tạ Bình Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p17-ta-binh",
+    "situation": "Chỉ thấy bài gần đây nhưng không có ảnh bài cũ",
+    "photos": {},
+    "yes": {
+      "only_recent_posts": "Bài cũ nhất trong ảnh: 9 ngày trước",
+      "pressure_tactics": "Cọc trước 50%, không nhận COD, chỉ còn hôm nay"
+    },
+    "expected": {
+      "score": 10,
+      "level": "few_signs",
+      "by_hand": "10, bài gần đây không cộng vì thiếu ảnh bài cũ",
+      "not_counted": [
+        "only_recent_posts"
+      ],
+      "not_checked": [
+        "impersonation",
+        "content_change",
+        "only_recent_posts"
+      ]
+    }
+  },
+  {
+    "id": "P18",
+    "account_type": "personal",
+    "name": "Kiều Oanh Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p18-kieu-oanh",
+    "situation": "Có ảnh bài cũ nhưng chưa cuộn đến hết trang",
+    "photos": {
+      "old_posts": "ok"
+    },
+    "yes": {
+      "only_recent_posts": "Bài cũ nhất trong ảnh: 25 ngày trước",
+      "other_shop_images": "Ảnh túi có dòng chữ Shop Mây Giả Lập",
+      "comments_restricted": "Tác giả đã giới hạn người có thể bình luận"
+    },
+    "expected": {
+      "score": 15,
+      "level": "few_signs",
+      "by_hand": "10 + 5 = 15, bài gần đây không cộng vì chưa hết trang",
+      "not_counted": [
+        "only_recent_posts"
+      ],
+      "not_checked": [
+        "impersonation",
+        "only_recent_posts"
+      ]
+    }
+  },
+  {
+    "id": "P19",
+    "account_type": "personal",
+    "name": "Đinh Phúc Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p19-dinh-phuc",
+    "situation": "Gửi lên cả hai mức tố cáo cùng lúc",
+    "photos": {},
+    "yes": {
+      "many_accusers": "Chuyển khoản rồi mà không giao hàng, nhắn tin không trả lời / Mình cũng bị y vậy, mất 500k, mọi người tránh nhé",
+      "one_accuser": "Chuyển khoản rồi mà không giao hàng, nhắn tin không trả lời",
+      "pressure_tactics": "Cọc trước 50%, không nhận COD, chỉ còn hôm nay"
+    },
+    "expected": {
+      "score": 55,
+      "level": "high",
+      "by_hand": "45 + 10 = 55, không cộng thêm 25 của một người tố",
+      "not_counted": [
+        "one_accuser"
+      ]
+    }
+  },
+  {
+    "id": "P20",
+    "account_type": "personal",
+    "name": "Hãng Giày Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p20-hung-ca-canh",
+    "situation": "Có mọi dấu hiệu, tổng vượt 100",
+    "photos": {
+      "old_posts": "ok",
+      "official_account": "ok"
+    },
+    "yes": {
+      "many_accusers": "Chuyển khoản rồi mà không giao hàng, nhắn tin không trả lời / Mình cũng bị y vậy, mất 500k, mọi người tránh nhé",
+      "impersonation": "Cùng logo với hãng thật",
+      "content_change": "Bài cũ: cá cảnh. Bài mới: giày",
+      "similar_praise": "Hàng đẹp y hình, giao nhanh, shop tư vấn nhiệt tình, sẽ ủng hộ tiếp (3 người viết gần giống nhau)",
+      "other_shop_images": "Ảnh túi có dòng chữ Shop Mây Giả Lập",
+      "link_name_mismatch": "hung-ca-canh / Hãng Giày Giả Lập",
+      "only_recent_posts": "Đã ẩn bài cũ, còn bài 15 ngày",
+      "pressure_tactics": "Cọc trước 50%, không nhận COD, chỉ còn hôm nay",
+      "comments_restricted": "Tác giả đã giới hạn người có thể bình luận",
+      "empty_profile": null
+    },
+    "reached_page_end": true,
+    "expected": {
+      "score": 100,
+      "level": "high",
+      "by_hand": "45 + 45 + 15 + 15 + 10 x 4 + 5 x 2 = 170, hiển thị 100",
+      "not_checked": []
+    }
+  },
+  {
+    "id": "P21",
+    "account_type": "personal",
+    "name": "Quách Diệp Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p21-quach-diep",
+    "situation": "Tắt hẳn bình luận nên không xem được lời tố cáo hay lời khen",
+    "photos": {},
+    "yes": {
+      "comments_restricted": "Tính năng bình luận đã bị tắt"
+    },
+    "unreadable": [
+      "many_accusers",
+      "one_accuser",
+      "similar_praise"
+    ],
+    "expected": {
+      "score": 5,
+      "level": "insufficient",
+      "by_hand": "5, không biết có lời tố cáo hay không"
+    }
+  },
+  {
+    "id": "P22",
+    "account_type": "personal",
+    "name": "Thái Hòa Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-p22-thai-hoa",
+    "situation": "Chỉ dấu hiệu yếu và dấu hiệu cần ảnh tùy chọn không đọc được",
+    "photos": {
+      "old_posts": "ok"
+    },
+    "yes": {},
+    "unreadable": [
+      "empty_profile",
+      "content_change"
+    ],
+    "expected": {
+      "score": 0,
+      "level": "none_seen",
+      "by_hand": "0, các dấu hiệu này không làm thiếu dữ liệu",
+      "not_checked": [
+        "impersonation",
+        "content_change",
+        "only_recent_posts"
+      ]
+    }
+  },
+  {
+    "id": "G01",
+    "account_type": "page",
+    "name": "Gốm Làng Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g01-gom-lang",
+    "situation": "Trang lâu năm, đọc được đủ bốn ảnh",
+    "photos": {},
+    "yes": {},
+    "expected": {
+      "score": 0,
+      "level": "none_seen",
+      "by_hand": "0"
+    }
+  },
+  {
+    "id": "G02",
+    "account_type": "page",
+    "name": "Bánh Nhà Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g02-banh-nha",
+    "situation": "Shop thật mới mở, chưa ghi địa chỉ và số điện thoại",
+    "photos": {},
+    "yes": {
+      "page_under_90_days": "Ngày tạo Trang: 40 ngày trước",
+      "no_contact_info": null
+    },
+    "expected": {
+      "score": 15,
+      "level": "few_signs",
+      "by_hand": "10 + 5 = 15"
+    }
+  },
+  {
+    "id": "G03",
+    "account_type": "page",
+    "name": "Phụ Kiện Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g03-phu-kien",
+    "situation": "Đúng một người tố không giao hàng",
+    "photos": {},
+    "yes": {
+      "one_accuser": "Chuyển khoản rồi mà không giao hàng, nhắn tin không trả lời"
+    },
+    "expected": {
+      "score": 25,
+      "level": "caution",
+      "by_hand": "25"
+    }
+  },
+  {
+    "id": "G04",
+    "account_type": "page",
+    "name": "Mỹ Phẩm Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g04-my-pham",
+    "situation": "Trang từng có tên không liên quan",
+    "photos": {},
+    "yes": {
+      "unrelated_former_name": "Tên cũ: Hội Yêu Bóng Đá Giả Lập"
+    },
+    "expected": {
+      "score": 20,
+      "level": "caution",
+      "by_hand": "20, đúng mốc 20"
+    }
+  },
+  {
+    "id": "G05",
+    "account_type": "page",
+    "name": "Điện Thoại Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g05-dien-thoai",
+    "situation": "Đổi tên và quản lý ở nước ngoài, đúng mốc 45",
+    "photos": {},
+    "yes": {
+      "unrelated_former_name": "Tên cũ: Funny Videos Giả Lập",
+      "foreign_admin": "Vị trí quản trị viên chính: nước ngoài (3)",
+      "no_contact_info": null,
+      "comments_restricted": "Trang đã giới hạn bình luận"
+    },
+    "expected": {
+      "score": 45,
+      "level": "high",
+      "by_hand": "20 + 15 + 5 + 5 = 45, hai dấu hiệu vừa"
+    }
+  },
+  {
+    "id": "G06",
+    "account_type": "page",
+    "name": "Máy Ảnh Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g06-may-anh",
+    "situation": "Như G05 nhưng không giới hạn bình luận",
+    "photos": {},
+    "yes": {
+      "unrelated_former_name": "Tên cũ: Funny Pets Giả Lập",
+      "foreign_admin": "Vị trí quản trị viên chính: nước ngoài (2)",
+      "no_contact_info": null
+    },
+    "expected": {
+      "score": 40,
+      "level": "caution",
+      "by_hand": "20 + 15 + 5 = 40, ngay dưới mốc 45"
+    }
+  },
+  {
+    "id": "G07",
+    "account_type": "page",
+    "name": "Nệm Êm Giả Lập Sale",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g07-nem-em-sale",
+    "situation": "Mạo danh thương hiệu, đã đối chiếu với Trang chính thức",
+    "photos": {
+      "official_account": "ok"
+    },
+    "yes": {
+      "impersonation": "Cùng tên và logo với Trang chính thức"
+    },
+    "expected": {
+      "score": 45,
+      "level": "high",
+      "by_hand": "45, một dấu hiệu mạnh",
+      "not_checked": []
+    }
+  },
+  {
+    "id": "G08",
+    "account_type": "page",
+    "name": "Vé Rẻ Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g08-ve-re",
+    "situation": "Hai người tố và nhiều lời khen giống nhau",
+    "photos": {},
+    "yes": {
+      "many_accusers": "Chuyển khoản rồi mà không giao hàng, nhắn tin không trả lời / Mình cũng bị y vậy, mất 500k, mọi người tránh nhé",
+      "similar_praise": "Hàng đẹp y hình, giao nhanh, shop tư vấn nhiệt tình, sẽ ủng hộ tiếp (3 người viết gần giống nhau)"
+    },
+    "expected": {
+      "score": 60,
+      "level": "high",
+      "by_hand": "45 + 15 = 60, một dấu hiệu mạnh"
+    }
+  },
+  {
+    "id": "G09",
+    "account_type": "page",
+    "name": "Đồ Chơi Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g09-do-choi",
+    "situation": "Thiếu ảnh minh bạch của Trang",
+    "photos": {
+      "transparency": "missing"
+    },
+    "yes": {
+      "other_shop_images": "Ảnh túi có dòng chữ Shop Mây Giả Lập"
+    },
+    "expected": {
+      "score": 10,
+      "level": "insufficient",
+      "by_hand": "10, thiếu ảnh minh bạch"
+    }
+  },
+  {
+    "id": "G10",
+    "account_type": "page",
+    "name": "Sách Cũ Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g10-sach-cu",
+    "situation": "Ảnh minh bạch quá mờ, không đọc được",
+    "photos": {
+      "transparency": "unreadable"
+    },
+    "yes": {},
+    "expected": {
+      "score": 0,
+      "level": "insufficient",
+      "by_hand": "0, một ảnh bắt buộc không đọc được"
+    }
+  },
+  {
+    "id": "G11",
+    "account_type": "page",
+    "name": "Áo Dài Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g11-ao-dai",
+    "situation": "Ảnh minh bạch rõ nhưng bị cắt mất phần nơi quản lý",
+    "photos": {},
+    "yes": {
+      "pressure_tactics": "Cọc trước 50%, không nhận COD, chỉ còn hôm nay"
+    },
+    "unreadable": [
+      "foreign_admin"
+    ],
+    "expected": {
+      "score": 10,
+      "level": "insufficient",
+      "by_hand": "10, một dấu hiệu vừa không đọc được"
+    }
+  },
+  {
+    "id": "G12",
+    "account_type": "page",
+    "name": "Xe Đạp Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g12-xe-dap",
+    "situation": "Trang mới, đủ 45 điểm nhưng chỉ có một dấu hiệu vừa",
+    "photos": {},
+    "yes": {
+      "one_accuser": "Chuyển khoản rồi mà không giao hàng, nhắn tin không trả lời",
+      "other_shop_images": "Ảnh túi có dòng chữ Shop Mây Giả Lập",
+      "page_under_90_days": "Ngày tạo Trang: 15 ngày trước"
+    },
+    "expected": {
+      "score": 45,
+      "level": "caution",
+      "by_hand": "25 + 10 + 10 = 45, chỉ một dấu hiệu vừa"
+    }
+  },
+  {
+    "id": "G13",
+    "account_type": "page",
+    "name": "Nến Thơm Giả Lập",
+    "link": "https://www.facebook.com/shieldpay-gia-lap-g13-nen-thom",
+    "situation": "Chỉ có nhiều lời khen giống nhau",
+    "photos": {},
+    "yes": {
+      "similar_praise": "Hàng đẹp y hình, giao nhanh, shop tư vấn nhiệt tình, sẽ ủng hộ tiếp (3 người viết gần giống nhau)"
+    },
+    "expected": {
+      "score": 15,
+      "level": "few_signs",
+      "by_hand": "15, một dấu hiệu vừa không đủ mốc 20"
+    }
+  }
+]

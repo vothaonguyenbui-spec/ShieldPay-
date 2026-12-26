@@ -1,0 +1,113 @@
+import unittest
+
+from shieldpay.social.scoring import RULES, InvalidCheck, score_account
+from tests.mocks import PROFILES, to_check
+
+
+def personal(**changes):
+    check = {
+        "account_type": "personal",
+        "photos": {p: "ok" for p in RULES["required_photos"]["personal"]},
+        "signals": {k: {"state": "no"} for k, r in RULES["signals"].items() if "personal" in r["points"]},
+    }
+    check.update(changes)
+    return check
+
+
+class MockProfiles(unittest.TestCase):
+    def test_results_match_hand_calculation(self):
+        for profile in PROFILES:
+            with self.subTest(profile["id"]):
+                expected = profile["expected"]
+                result = score_account(to_check(profile))
+                self.assertEqual((result["score"], result["level"]), (expected["score"], expected["level"]))
+                counted = set(profile["yes"]) - set(expected.get("not_counted", []))
+                self.assertEqual({s["id"] for s in result["signals"]}, counted)
+                if "not_checked" in expected:
+                    self.assertEqual(result["not_checked"], expected["not_checked"])
+
+    def test_set_covers_the_test_plan(self):
+        kinds = [p["account_type"] for p in PROFILES]
+        self.assertGreaterEqual(kinds.count("personal"), 20)
+        self.assertGreaterEqual(kinds.count("page"), 10)
+        self.assertEqual(len({p["id"] for p in PROFILES}), len(PROFILES))
+        self.assertEqual({p["expected"]["level"] for p in PROFILES}, set(RULES["levels"]))
+        self.assertLessEqual({15, 20, 40, 45}, {p["expected"]["score"] for p in PROFILES})
+        for kind in ("personal", "page"):
+            counted = set()
+            for p in PROFILES:
+                if p["account_type"] == kind:
+                    counted |= set(p["yes"]) - set(p["expected"].get("not_counted", []))
+            self.assertEqual(counted, {k for k, r in RULES["signals"].items() if kind in r["points"]})
+
+
+# Chép tay từ bảng điểm đã duyệt: (độ mạnh, điểm hồ sơ cá nhân, điểm Trang).
+APPROVED = {
+    "many_accusers": ("strong", 45, 45),
+    "impersonation": ("strong", 45, 45),
+    "one_accuser": ("medium", 25, 25),
+    "content_change": ("medium", 15, None),
+    "unrelated_former_name": ("medium", None, 20),
+    "foreign_admin": ("medium", None, 15),
+    "similar_praise": ("medium", 15, 15),
+    "other_shop_images": ("weak", 10, 10),
+    "link_name_mismatch": ("weak", 10, None),
+    "only_recent_posts": ("weak", 10, None),
+    "page_under_90_days": ("weak", None, 10),
+    "pressure_tactics": ("weak", 10, 10),
+    "comments_restricted": ("weak", 5, 5),
+    "empty_profile": ("weak", 5, None),
+    "no_contact_info": ("weak", None, 5),
+}
+
+
+class ApprovedTable(unittest.TestCase):
+    def test_rules_file_matches_approved_table(self):
+        actual = {
+            k: (r["strength"], r["points"].get("personal"), r["points"].get("page"))
+            for k, r in RULES["signals"].items()
+        }
+        self.assertEqual(actual, APPROVED)
+
+
+class SafetyRules(unittest.TestCase):
+    def test_empty_check_is_never_reported_as_no_risk(self):
+        self.assertEqual(score_account({"account_type": "personal"})["level"], "insufficient")
+
+    def test_unanswered_signal_counts_as_unreadable(self):
+        self.assertEqual(score_account(personal(signals={}))["level"], "insufficient")
+
+    def test_accusation_needs_buyer_confirmation(self):
+        with self.assertRaises(InvalidCheck):
+            score_account(personal(signals={"one_accuser": {"state": "yes", "quote": "x"}}))
+
+    def test_yes_without_its_photo_is_rejected(self):
+        check = personal(signals={"one_accuser": {"state": "yes", "confirmed_by_buyer": True}})
+        check["photos"]["comments"] = "missing"
+        with self.assertRaises(InvalidCheck):
+            score_account(check)
+
+    def test_bad_input_is_rejected(self):
+        bad = [
+            {"account_type": "instagram"},
+            personal(signals={"foreign_admin": {"state": "no"}}),
+            personal(signals={"one_accuser": {"state": "maybe"}}),
+            personal(signals={"one_accuser": "yes"}),
+            personal(photos={"transparency": "ok"}),
+            personal(photos={"comments": "blurry"}),
+            personal(read_by="robot"),
+        ]
+        for check in bad:
+            with self.subTest(check=check), self.assertRaises(InvalidCheck):
+                score_account(check)
+
+    def test_result_never_says_safe_and_always_carries_notice(self):
+        for level in RULES["levels"].values():
+            self.assertNotIn("an toàn", level["label"].lower())
+        result = score_account(personal(read_by="buyer"))
+        self.assertIn("Bản thử nghiệm", result["notice"])
+        self.assertEqual(result["read_by"], "buyer")
+
+
+if __name__ == "__main__":
+    unittest.main()

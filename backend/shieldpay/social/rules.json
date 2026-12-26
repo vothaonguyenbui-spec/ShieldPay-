@@ -1,0 +1,118 @@
+{
+  "version": "2026-12-26.2",
+  "thresholds": {"high": 45, "high_min_medium": 2, "caution": 20, "max_shown": 100},
+  "notice": "Bản thử nghiệm. Mức điểm chưa được kiểm chứng trên người bán thật.",
+  "photos": {
+    "profile_top": "Đầu trang",
+    "about": "Phần giới thiệu",
+    "transparency": "Tính minh bạch của Trang",
+    "recent_posts": "Ít nhất bốn bài mới nhất",
+    "comments": "Bình luận dưới một bài bán hàng",
+    "old_posts": "Các bài cũ hơn",
+    "official_account": "Tài khoản chính thức để đối chiếu"
+  },
+  "required_photos": {
+    "personal": ["profile_top", "about", "recent_posts", "comments"],
+    "page": ["profile_top", "transparency", "recent_posts", "comments"]
+  },
+  "optional_photos": ["old_posts", "official_account"],
+  "levels": {
+    "high": {
+      "label": "Nhiều dấu hiệu rủi ro",
+      "advice": ["Không nên chuyển tiền trước.", "Nếu vẫn muốn mua, chỉ trả tiền sau khi nhận và kiểm tra hàng."]
+    },
+    "caution": {
+      "label": "Cần thận trọng",
+      "advice": ["Đọc từng dấu hiệu bên dưới trước khi quyết định.", "Ưu tiên nhận và kiểm tra hàng rồi mới trả tiền."]
+    },
+    "insufficient": {
+      "label": "Chưa đủ dữ liệu",
+      "advice": ["Chụp bổ sung ảnh còn thiếu hoặc chưa đọc được rồi kiểm tra lại.", "Chưa nên dựa vào kết quả này để chuyển tiền."]
+    },
+    "few_signs": {
+      "label": "Ít dấu hiệu rủi ro",
+      "advice": ["Xem các dấu hiệu bên dưới. Ít dấu hiệu không có nghĩa là người bán an toàn.", "Vẫn nên nhận và kiểm tra hàng rồi mới trả tiền."]
+    },
+    "none_seen": {
+      "label": "Chưa thấy dấu hiệu rủi ro",
+      "advice": ["Kết quả này không có nghĩa là người bán an toàn.", "Vẫn nên nhận và kiểm tra hàng rồi mới trả tiền."]
+    }
+  },
+  "signals": {
+    "many_accusers": {
+      "label": "Từ hai người khác nhau trở lên tố lừa đảo hoặc không giao hàng",
+      "strength": "strong", "points": {"personal": 45, "page": 45},
+      "needs_all": ["comments"], "must_confirm": true
+    },
+    "impersonation": {
+      "label": "Dùng tên và ảnh của thương hiệu hoặc người khác",
+      "strength": "strong", "points": {"personal": 45, "page": 45},
+      "needs_all": ["profile_top", "official_account"], "optional": true, "must_confirm": true
+    },
+    "one_accuser": {
+      "label": "Một người tố lừa đảo hoặc không giao hàng",
+      "strength": "medium", "points": {"personal": 25, "page": 25},
+      "needs_all": ["comments"], "must_confirm": true, "replaced_by": "many_accusers"
+    },
+    "content_change": {
+      "label": "Nội dung cũ và mới như của hai người khác nhau, rồi chuyển hẳn sang bán hàng",
+      "strength": "medium", "points": {"personal": 15},
+      "needs_all": ["profile_top", "recent_posts"], "optional": true, "must_confirm": true
+    },
+    "unrelated_former_name": {
+      "label": "Trang từng mang tên không liên quan đến shop hiện tại",
+      "strength": "medium", "points": {"page": 20},
+      "needs_all": ["transparency"], "must_confirm": true
+    },
+    "foreign_admin": {
+      "label": "Tự nhận là shop trong nước nhưng người quản lý ở nước ngoài",
+      "strength": "medium", "points": {"page": 15},
+      "needs_all": ["transparency"], "must_confirm": true
+    },
+    "similar_praise": {
+      "label": "Nhiều bình luận khen giống nhau",
+      "strength": "medium", "points": {"personal": 15, "page": 15},
+      "needs_all": ["comments"]
+    },
+    "other_shop_images": {
+      "label": "Ảnh hàng mang tên, logo hoặc số điện thoại của shop khác",
+      "strength": "weak", "points": {"personal": 10, "page": 10},
+      "needs_all": ["recent_posts"]
+    },
+    "link_name_mismatch": {
+      "label": "Tên trong link khác hẳn tên đang hiển thị",
+      "strength": "weak", "points": {"personal": 10},
+      "needs_all": ["profile_top"]
+    },
+    "only_recent_posts": {
+      "label": "Đã cuộn hết trang mà chỉ thấy bài đăng trong khoảng 30 ngày gần đây",
+      "strength": "weak", "points": {"personal": 10},
+      "needs_all": ["recent_posts", "old_posts"], "optional": true, "needs_page_end": true
+    },
+    "page_under_90_days": {
+      "label": "Trang lập chưa đến 90 ngày",
+      "strength": "weak", "points": {"page": 10},
+      "needs_all": ["transparency"]
+    },
+    "pressure_tactics": {
+      "label": "Bài đăng ép cọc, từ chối COD hoặc thúc giục mua ngay",
+      "strength": "weak", "points": {"personal": 10, "page": 10},
+      "needs_any": ["recent_posts", "comments"]
+    },
+    "comments_restricted": {
+      "label": "Tắt hoặc giới hạn bình luận ở bài bán hàng",
+      "strength": "weak", "points": {"personal": 5, "page": 5},
+      "needs_all": ["comments"]
+    },
+    "empty_profile": {
+      "label": "Không có ảnh đại diện và gần như không có thông tin giới thiệu",
+      "strength": "weak", "points": {"personal": 5},
+      "needs_all": ["profile_top", "about"]
+    },
+    "no_contact_info": {
+      "label": "Không có địa chỉ và số điện thoại",
+      "strength": "weak", "points": {"page": 5},
+      "needs_all": ["profile_top"]
+    }
+  }
+}

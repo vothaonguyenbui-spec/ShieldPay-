@@ -15,8 +15,8 @@ USE_SECOND_READING = True
 USE_AVATAR_HASH = True
 
 # Gemma trên Cloudflare chỉ dùng khoảng 280 token cho mỗi ảnh, nên ảnh cao phải cắt ra.
-# Groq nhận tối đa ba ảnh một lần, nên không cắt.
-TILE_HEIGHT = {"gemma": 520, "qwen": None}
+# Groq nhận tối đa ba ảnh một lần, nên không cắt. Z.ai nhận ảnh lớn, chỉ cắt để mỗi ảnh dưới 5 MB.
+TILE_HEIGHT = {"gemma": 520, "qwen": None, "glm": 1600}
 
 
 def read_account(files: dict, account_type: str, link: str, today: date, provider: str = "gemma") -> dict:

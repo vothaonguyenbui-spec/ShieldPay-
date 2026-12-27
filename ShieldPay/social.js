@@ -312,7 +312,8 @@ globalThis.ShieldPaySocial = (() => {
       missingAccepted = true;
       return app.showError(`Còn thiếu ảnh: ${missing.map(n => PHOTOS[n][0]).join(', ')}. Hãy chụp thêm, hoặc bấm Kiểm tra lần nữa để tiếp tục khi thiếu ảnh.`);
     }
-    if (!stored('sp-consent', false)) {
+    // Đổi nơi nhận ảnh thì đổi số ở đây để hỏi lại người dùng.
+    if (!stored('sp-consent-2', false)) {
       $('consentDialog').dataset.link = link;
       $('consentDialog').showModal();
       return;
@@ -635,7 +636,7 @@ globalThis.ShieldPaySocial = (() => {
     $('viewerClose').addEventListener('click', () => $('viewerDialog').close());
     $('consentNo').addEventListener('click', () => $('consentDialog').close());
     $('consentYes').addEventListener('click', () => {
-      keep('sp-consent', true);
+      keep('sp-consent-2', true);
       $('consentDialog').close();
       read($('consentDialog').dataset.link);
     });

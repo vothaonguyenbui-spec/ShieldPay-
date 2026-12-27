@@ -24,7 +24,7 @@ Phần đọc lại chữ cần thêm Tesseract, cài bằng `brew install tesse
 bash run_server.sh
 ```
 
-Lệnh này tự cài thư viện vào thư mục `.venv`, hỏi Account ID và khóa Cloudflare, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
+Lệnh này tự cài thư viện vào thư mục `.venv`, hỏi muốn dùng AI nào (Z.ai hoặc Cloudflare), hỏi khóa, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
 
 Nếu tự gõ lệnh `uvicorn`, hãy giữ `--no-access-log`, vì nhật ký mặc định ghi cả địa chỉ mạng của người dùng và mã bản ghi.
 
@@ -32,9 +32,11 @@ Các giới hạn đổi được bằng biến môi trường: `SHIELDPAY_CHECK
 
 Phần chấm điểm được đồng ý lưu nằm trong tệp `shieldpay.db`, không đưa lên GitHub. Khi lên Cloud Run, phần này phải đổi sang Firestore vì tệp trên Cloud Run mất khi máy khởi động lại.
 
+Đổi AI thì dừng máy chủ rồi chạy lại lệnh trên. Nếu tự gõ lệnh `uvicorn`, đặt `SHIELDPAY_AI=glm` cho Z.ai hoặc `SHIELDPAY_AI=gemma` cho Cloudflare. GLM trên Z.ai chưa được đo trên bộ ảnh giả lập.
+
 ## Thử AI đọc ảnh
 
-Cần Google Chrome để vẽ ảnh giả lập, và khóa API trong biến môi trường: `CLOUDFLARE_ACCOUNT_ID` cùng `CLOUDFLARE_API_TOKEN` cho Gemma, `GROQ_API_KEY` cho Qwen. Không ghi khóa vào mã.
+Cần Google Chrome để vẽ ảnh giả lập, và khóa API trong biến môi trường: `CLOUDFLARE_ACCOUNT_ID` cùng `CLOUDFLARE_API_TOKEN` cho Gemma, `GROQ_API_KEY` cho Qwen, `ZAI_API_KEY` cho GLM. Không ghi khóa vào mã.
 
 ```
 python3 -m tests.render_mocks
@@ -68,7 +70,7 @@ Hai công tắc `USE_SECOND_READING` và `USE_AVATAR_HASH` nằm ở đầu `shi
 - `shieldpay/social/rules.json`: bảng điểm, mốc điểm và câu chữ. Đổi điểm thì sửa ở đây và đổi `version`.
 - `shieldpay/social/scoring.py`: cách chấm.
 - `shieldpay/social/reading.py`: câu hỏi cho AI, và cách đổi câu trả lời thành dấu hiệu.
-- `shieldpay/social/providers.py`: gửi ảnh tới Gemma (Cloudflare) hoặc Qwen (Groq).
+- `shieldpay/social/providers.py`: gửi ảnh tới GLM (Z.ai), Gemma (Cloudflare) hoặc Qwen (Groq).
 - `shieldpay/social/images.py`: xóa thông tin ẩn trong ảnh và cắt ảnh cao.
 - `compare_ai.py`, `tests/evaluation.py`: so kết quả của AI với đáp án.
 - `tests/render_mocks.py`, `tests/hard_comments.py`, `tests/hard_posts.py`, `tests/impersonation_pairs.py`: vẽ ảnh chụp giả lập, bình luận khó, câu bán hàng khó và cặp trang mạo danh.

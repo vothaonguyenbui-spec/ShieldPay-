@@ -10,7 +10,7 @@
 4. Nhập mã mời rồi bấm **Kiểm tra**. Kết quả hiện ngay, kèm đèn xanh, vàng hoặc đỏ. Chưa đủ dữ liệu thì không sáng đèn.
 5. Xem các dấu hiệu dưới kết quả. Bấm **Sai** nếu AI đọc nhầm, hoặc **Có** nếu AI bỏ sót, điểm và đèn sẽ đổi theo.
 
-Ảnh được gửi tới AI Gemma trên Cloudflare sau khi người dùng đồng ý. Máy chủ không lưu ảnh, tên hay link. Phần chấm điểm chỉ được lưu khi người dùng bấm đồng ý sau kết quả, và xóa được trong tab **Đã lưu**. Mức điểm chưa được kiểm chứng trên người bán thật.
+Ảnh được gửi tới AI của Z.ai hoặc Cloudflare, tùy máy chủ chọn, sau khi người dùng đồng ý. Máy chủ không lưu ảnh, tên hay link. Phần chấm điểm chỉ được lưu khi người dùng bấm đồng ý sau kết quả, và xóa được trong tab **Đã lưu**. Mức điểm chưa được kiểm chứng trên người bán thật.
 
 ## 1. Cài vào Chrome
 

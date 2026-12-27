@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse
 
 from shieldpay.social.check import read_account
 from shieldpay.social.images import BadImage
-from shieldpay.social.providers import AiError
+from shieldpay.social.providers import AiError, chosen, used_up
 from shieldpay.social.reading import username_from_link
 from shieldpay.social.records import OUTCOMES, Store
 from shieldpay.social.scoring import RULES, InvalidCheck, score_account
@@ -141,10 +141,9 @@ async def read(request: Request) -> dict:
     check, started = None, time.monotonic()
     if not problem:
         try:
-            check = await run_in_threadpool(read_account, files, account_type, link, today())
+            check = await run_in_threadpool(read_account, files, account_type, link, today(), chosen())
         except AiError as error:
-            # Cloudflare báo hết mức miễn phí trong ngày bằng câu có chữ "neurons".
-            problem = "daily_limit" if "neurons" in str(error) else "ai_error"
+            problem = "daily_limit" if used_up(error) else "ai_error"
             log.warning("AI không đọc được, mã lỗi %s", error.status or type(error).__name__)
     log.info("read type=%s images=%d seconds=%.0f problem=%s", account_type,
              sum(map(len, files.values())), time.monotonic() - started, problem)

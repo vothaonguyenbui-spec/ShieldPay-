@@ -21,13 +21,12 @@ Phần đọc lại chữ cần thêm Tesseract, cài bằng `brew install tesse
 ## Chạy máy chủ trên máy
 
 ```
-export CLOUDFLARE_ACCOUNT_ID=...
-read -s CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN
-export SHIELDPAY_INVITE_CODES=thu-nghiem
-python3 -m uvicorn shieldpay.server:app --port 8000 --no-access-log
+bash run_server.sh
 ```
 
-Dòng thứ hai chờ bạn dán khóa rồi nhấn Enter, và không hiện khóa trên màn hình. Mã mời có thể đặt tùy ý, nhiều mã thì cách nhau bằng dấu phẩy. Giữ `--no-access-log`, vì nhật ký mặc định ghi cả địa chỉ mạng của người dùng và mã bản ghi.
+Lệnh này tự cài thư viện vào thư mục `.venv`, hỏi Account ID và khóa Cloudflare, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
+
+Nếu tự gõ lệnh `uvicorn`, hãy giữ `--no-access-log`, vì nhật ký mặc định ghi cả địa chỉ mạng của người dùng và mã bản ghi.
 
 Các giới hạn đổi được bằng biến môi trường: `SHIELDPAY_CHECKS_PER_CODE` (20 lượt một mã mỗi ngày) và `SHIELDPAY_CHECKS_PER_DAY` (120 lượt mỗi ngày cho tất cả). Khi hết lượt hoặc AI lỗi, người mua tự chọn dấu hiệu.
 

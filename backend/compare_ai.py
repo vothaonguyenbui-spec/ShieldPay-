@@ -1,9 +1,9 @@
-"""Cho một AI đọc bộ ảnh giả lập rồi so với đáp án.
+"""Cho Gemini đọc bộ ảnh giả lập rồi so với đáp án.
 
     python3 -m tests.render_mocks          vẽ ảnh, chỉ cần một lần
-    python3 compare_ai.py gemma            đọc cả 35 hồ sơ
-    python3 compare_ai.py qwen P01 G05     chỉ đọc vài hồ sơ
-    python3 compare_ai.py gemma --xau      làm ảnh xấu đi trước khi đọc, cho giống ảnh gửi qua tin nhắn
+    python3 compare_ai.py                  đọc cả 35 hồ sơ
+    python3 compare_ai.py P01 G05          chỉ đọc vài hồ sơ
+    python3 compare_ai.py --xau            làm ảnh xấu đi trước khi đọc, cho giống ảnh gửi qua tin nhắn
 
 Câu trả lời được giữ trong tests/ai_results/, chạy lại thì chỉ đọc phần còn thiếu.
 """
@@ -21,7 +21,7 @@ from PIL import Image
 from shieldpay.social import second_reading
 from shieldpay.social.check import TILE_HEIGHT
 from shieldpay.social.images import clean
-from shieldpay.social.providers import PROVIDERS, AiError, ask
+from shieldpay.social.providers import AiError, ask
 from shieldpay.social.reading import build_requests, to_check
 from tests.evaluation import grade
 from tests.mocks import PROFILES
@@ -31,11 +31,11 @@ RESULTS = Path("tests/ai_results")
 MAX_WAIT_SECONDS = 70
 
 
-def patient_ask(provider: str, request: dict) -> tuple:
+def patient_ask(request: dict) -> tuple:
     """Chờ rồi hỏi lại khi AI báo quá tải hoặc hết lượt trong phút."""
     for attempt in range(5):
         try:
-            return ask(provider, request)
+            return ask(request)
         except AiError as error:
             wait = error.retry_after or 10
             if attempt == 4 or error.status not in (429, 500, 502, 503) or wait > MAX_WAIT_SECONDS:
@@ -51,18 +51,18 @@ def worsen(data: bytes) -> bytes:
     return out.getvalue()
 
 
-def read(provider: str, profile: dict, poor: bool) -> dict:
-    saved = RESULTS / f"{provider}{'_xau' if poor else ''}_{profile['id']}.json"
+def read(profile: dict, poor: bool) -> dict:
+    saved = RESULTS / f"gemini{'_xau' if poor else ''}_{profile['id']}.json"
     if saved.exists():
         return json.loads(saved.read_text(encoding="utf-8"))
     prefix = f"{profile['id']}_"
     files = {p.stem[len(prefix):]: p.read_bytes() for p in sorted(OUT.glob(prefix + "*.png"))}
     if poor:
         files = {n: worsen(data) for n, data in files.items()}
-    photos = {n: clean(data, TILE_HEIGHT[provider]) for n, data in files.items()}
+    photos = {n: clean(data, TILE_HEIGHT) for n, data in files.items()}
     raw, tokens = {}, 0
     for request in build_requests(photos):
-        part, usage = patient_ask(provider, request)
+        part, usage = patient_ask(request)
         raw.update(part)
         tokens += usage.get("total_tokens", 0)
     answer = {"raw": raw, "given": list(photos), "tokens": tokens}
@@ -103,9 +103,7 @@ def report(label: str, chosen: list, answers: dict, mocks: dict, second: bool) -
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in PROVIDERS:
-        raise SystemExit(f"Cách dùng: python3 compare_ai.py {{{','.join(PROVIDERS)}}} [--xau] [mã hồ sơ ...]")
-    provider, ids = sys.argv[1], [a for a in sys.argv[2:] if a != "--xau"]
+    ids = [a for a in sys.argv[1:] if a != "--xau"]
     poor = "--xau" in sys.argv
     mocks = json.loads((OUT / "texts.json").read_text(encoding="utf-8"))
     RESULTS.mkdir(exist_ok=True)
@@ -113,17 +111,17 @@ def main():
 
     def attempt(profile):
         try:
-            return profile["id"], read(provider, profile, poor)
+            return profile["id"], read(profile, poor)
         except AiError as error:
             print(f"{profile['id']}  CHƯA ĐỌC: {str(error)[:200]}")
             return profile["id"], None
 
-    with ThreadPoolExecutor(8 if provider == "gemma" else 1) as pool:
+    with ThreadPoolExecutor(2) as pool:
         answers = {pid: answer for pid, answer in pool.map(attempt, chosen) if answer}
     if not answers:
         raise SystemExit("Chưa đọc được hồ sơ nào.")
     tokens = sum(a["tokens"] for a in answers.values()) / len(answers)
-    print(f"{provider}: {tokens:.0f} token một hồ sơ")
+    print(f"{tokens:.0f} token một hồ sơ")
     report("Chỉ dùng AI", chosen, answers, mocks, second=False)
     if all("ocr" in a for a in answers.values()):
         report("AI và Tesseract đọc lại", chosen, answers, mocks, second=True)

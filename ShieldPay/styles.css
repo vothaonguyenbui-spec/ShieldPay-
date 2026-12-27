@@ -1250,7 +1250,9 @@ select option { background: var(--deep); color: #fff; }
 
 .signaltools .textbtn { padding: 6px 4px; }
 
-.absent .signal { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; padding: 8px 0; }
+.absent .signal { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; padding: 10px 0; }
+
+.absent .thumbs { grid-column: 1 / -1; margin: 0; }
 
 .absent .signal b { font-weight: 600; font-size: 13px; }
 

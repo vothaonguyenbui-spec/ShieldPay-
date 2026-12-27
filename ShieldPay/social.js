@@ -34,6 +34,8 @@ globalThis.ShieldPaySocial = (() => {
     daily_limit: 'ShieldPay đã hết lượt đọc ảnh hôm nay.',
     code_limit:  'Mã mời này đã hết lượt đọc ảnh hôm nay.'
   };
+  // Đổi nơi nhận ảnh thì đổi tên này để hỏi lại người dùng.
+  const CONSENT = 'sp-consent-google';
   // Câu này hỏi về bài cũ, nên "Có" và "Không" sẽ dễ bị hiểu ngược.
   const UNCLEAR_CHOICES = { only_recent_posts: [['Có bài cũ hơn', 'no', true], ['Chỉ có bài mới', 'yes', true]] };
   const OUTCOMES = [['received', 'Đã nhận hàng'], ['scammed', 'Bị lừa'], ['not_bought', 'Không mua']];
@@ -312,8 +314,7 @@ globalThis.ShieldPaySocial = (() => {
       missingAccepted = true;
       return app.showError(`Còn thiếu ảnh: ${missing.map(n => PHOTOS[n][0]).join(', ')}. Hãy chụp thêm, hoặc bấm Kiểm tra lần nữa để tiếp tục khi thiếu ảnh.`);
     }
-    // Đổi nơi nhận ảnh thì đổi số ở đây để hỏi lại người dùng.
-    if (!stored('sp-consent-2', false)) {
+    if (!stored(CONSENT, false)) {
       $('consentDialog').dataset.link = link;
       $('consentDialog').showModal();
       return;
@@ -479,8 +480,8 @@ globalThis.ShieldPaySocial = (() => {
       }))));
     }
     if (absent.length) {
-      boxes.push(group('Dấu hiệu không phát hiện trong ảnh', 'Nếu bạn thấy có trong ảnh thì bấm Có.',
-        absent.map(q => signalRow(q, { actions: [['Có', 'yes', true]] }))));
+      boxes.push(group('Dấu hiệu không phát hiện trong ảnh', 'Bấm vào ảnh để xem lớn. Nếu bạn thấy có trong ảnh thì bấm Có.',
+        absent.map(q => signalRow(q, { evidence: true, actions: [['Có', 'yes', true]] }))));
       boxes.at(-1).classList.add('absent');
     }
     $('reviewMore').replaceChildren(...boxes);
@@ -636,7 +637,7 @@ globalThis.ShieldPaySocial = (() => {
     $('viewerClose').addEventListener('click', () => $('viewerDialog').close());
     $('consentNo').addEventListener('click', () => $('consentDialog').close());
     $('consentYes').addEventListener('click', () => {
-      keep('sp-consent-2', true);
+      keep(CONSENT, true);
       $('consentDialog').close();
       read($('consentDialog').dataset.link);
     });

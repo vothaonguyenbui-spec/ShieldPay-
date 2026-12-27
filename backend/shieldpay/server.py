@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse
 
 from shieldpay.social.check import read_account
 from shieldpay.social.images import BadImage
-from shieldpay.social.providers import AiError, chosen, used_up
+from shieldpay.social.providers import AiError, used_up
 from shieldpay.social.reading import username_from_link
 from shieldpay.social.records import OUTCOMES, Store
 from shieldpay.social.scoring import RULES, InvalidCheck, score_account
@@ -141,10 +141,11 @@ async def read(request: Request) -> dict:
     check, started = None, time.monotonic()
     if not problem:
         try:
-            check = await run_in_threadpool(read_account, files, account_type, link, today(), chosen())
+            check = await run_in_threadpool(read_account, files, account_type, link, today())
         except AiError as error:
             problem = "daily_limit" if used_up(error) else "ai_error"
-            log.warning("AI không đọc được, mã lỗi %s", error.status or type(error).__name__)
+            # Lời báo lỗi của AI không chứa ảnh hay nội dung trong ảnh.
+            log.warning("AI không đọc được: %s", " ".join(str(error).split())[:400])
     log.info("read type=%s images=%d seconds=%.0f problem=%s", account_type,
              sum(map(len, files.values())), time.monotonic() - started, problem)
     check = check or by_buyer(account_type, list(files))

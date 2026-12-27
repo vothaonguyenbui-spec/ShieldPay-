@@ -109,7 +109,7 @@ FIELDS = {
     },
 }
 
-# Mỗi nhóm là một lần gọi AI. Groq nhận tối đa ba ảnh một lần.
+# Mỗi nhóm là một lần gọi AI.
 GROUPS = (
     ("profile_top", "about", "transparency", "official_account"),
     ("recent_posts", "old_posts", "comments"),

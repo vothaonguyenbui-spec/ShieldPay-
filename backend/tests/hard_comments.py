@@ -1,14 +1,14 @@
 """Bình luận khó, viết sau khi đã sửa câu hỏi cho AI, để xem AI có hiểu đúng ngoài bộ 35 hồ sơ.
 
-    python3 -m tests.hard_comments gemma
+    python3 -m tests.hard_comments
 
 Mỗi trang ghi trước số người thật sự tố người bán này.
 """
 
-import sys
 from concurrent.futures import ThreadPoolExecutor
 
 from compare_ai import patient_ask
+from shieldpay.social.check import TILE_HEIGHT
 from shieldpay.social.images import clean
 from shieldpay.social.providers import AiError
 from shieldpay.social.reading import _said, build_requests
@@ -31,7 +31,6 @@ PAGES = [
 
 
 def main():
-    provider = sys.argv[1]
     chrome = next(c for c in CHROMES if shutil.which(c))
     OUT.mkdir(exist_ok=True)
 
@@ -40,19 +39,19 @@ def main():
         rows = "".join(f'<div class="c">{avatar("🙂", "sm")}<div class="b"><b>{esc(n)}</b><div>{esc(t)}</div></div></div>' for n, t in comments)
         target = OUT / f"kho_{number}.png"
         shoot((chrome, target, post("Tiệm Mẫu Giả Lập", "🧦", "2 ngày", "Tất len dày, đủ màu", "🧦") + f'<div class="card"><h2>Bình luận</h2>{rows}</div>'))
-        request = build_requests({"comments": clean(target.read_bytes(), 520 if provider == "gemma" else None)})[0]
+        request = build_requests({"comments": clean(target.read_bytes(), TILE_HEIGHT)})[0]
         try:
-            return number, expected, comments, _said(patient_ask(provider, request)[0]["comments"], "accuses_seller")
+            return number, expected, comments, _said(patient_ask(request)[0]["comments"], "accuses_seller")
         except AiError as error:
             return number, expected, comments, str(error)
 
     right = 0
-    with ThreadPoolExecutor(3 if provider == "gemma" else 1) as pool:
+    with ThreadPoolExecutor(2) as pool:
         for number, expected, comments, found in pool.map(run, enumerate(PAGES, 1)):
             ok = isinstance(found, list) and len(found) == expected
             right += ok
             print(f"{'ĐÚNG' if ok else 'SAI '} trang {number}: {expected} người tố, AI đọc {found}")
-    print(f"\n{provider}: đúng {right}/{len(PAGES)} trang")
+    print(f"\nĐúng {right}/{len(PAGES)} trang")
 
 
 if __name__ == "__main__":

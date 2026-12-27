@@ -24,7 +24,7 @@ Phần đọc lại chữ cần thêm Tesseract, cài bằng `brew install tesse
 bash run_server.sh
 ```
 
-Lệnh này tự cài thư viện vào thư mục `.venv`, hỏi muốn dùng AI nào (Z.ai hoặc Cloudflare), hỏi khóa, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
+Lệnh này tự cài thư viện vào thư mục `.venv`, hỏi khóa Google AI Studio, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
 
 Nếu tự gõ lệnh `uvicorn`, hãy giữ `--no-access-log`, vì nhật ký mặc định ghi cả địa chỉ mạng của người dùng và mã bản ghi.
 
@@ -32,20 +32,22 @@ Các giới hạn đổi được bằng biến môi trường: `SHIELDPAY_CHECK
 
 Phần chấm điểm được đồng ý lưu nằm trong tệp `shieldpay.db`, không đưa lên GitHub. Khi lên Cloud Run, phần này phải đổi sang Firestore vì tệp trên Cloud Run mất khi máy khởi động lại.
 
-Đổi AI thì dừng máy chủ rồi chạy lại lệnh trên. Nếu tự gõ lệnh `uvicorn`, đặt `SHIELDPAY_AI=glm` cho Z.ai hoặc `SHIELDPAY_AI=gemma` cho Cloudflare. GLM trên Z.ai chưa được đo trên bộ ảnh giả lập.
+Nếu tự gõ lệnh `uvicorn`, đặt khóa trong biến `GEMINI_API_KEY`. AI đang dùng là Gemini 3.5 Flash-Lite, chưa được đo trên bộ ảnh giả lập.
+
+Bản miễn phí của Google cấm gửi thông tin cá nhân, và Google có thể dùng ảnh để cải thiện sản phẩm. Trước khi cho người khác dùng thử cần xem lại điều này ([điều khoản](https://ai.google.dev/gemini-api/terms)).
 
 ## Thử AI đọc ảnh
 
-Cần Google Chrome để vẽ ảnh giả lập, và khóa API trong biến môi trường: `CLOUDFLARE_ACCOUNT_ID` cùng `CLOUDFLARE_API_TOKEN` cho Gemma, `GROQ_API_KEY` cho Qwen, `ZAI_API_KEY` cho GLM. Không ghi khóa vào mã.
+Cần Google Chrome để vẽ ảnh giả lập, và khóa Google trong biến môi trường `GEMINI_API_KEY`. Không ghi khóa vào mã.
 
 ```
 python3 -m tests.render_mocks
-python3 compare_ai.py gemma
-python3 compare_ai.py qwen P01 G05
-python3 compare_ai.py gemma --xau
-python3 -m tests.hard_comments gemma
-python3 -m tests.hard_posts gemma
-python3 -m tests.impersonation_pairs gemma
+python3 compare_ai.py
+python3 compare_ai.py P01 G05
+python3 compare_ai.py --xau
+python3 -m tests.hard_comments
+python3 -m tests.hard_posts
+python3 -m tests.impersonation_pairs
 ```
 
 `--xau` làm ảnh mờ đi trước khi đọc. `hard_comments` thử 12 trang bình luận khó. `hard_posts` thử 12 câu bán hàng dễ nhầm với ép cọc. `impersonation_pairs` thử 20 cặp trang mạo danh và 20 cặp chỉ giống tên.
@@ -70,12 +72,12 @@ Hai công tắc `USE_SECOND_READING` và `USE_AVATAR_HASH` nằm ở đầu `shi
 - `shieldpay/social/rules.json`: bảng điểm, mốc điểm và câu chữ. Đổi điểm thì sửa ở đây và đổi `version`.
 - `shieldpay/social/scoring.py`: cách chấm.
 - `shieldpay/social/reading.py`: câu hỏi cho AI, và cách đổi câu trả lời thành dấu hiệu.
-- `shieldpay/social/providers.py`: gửi ảnh tới GLM (Z.ai), Gemma (Cloudflare) hoặc Qwen (Groq).
+- `shieldpay/social/providers.py`: gửi ảnh tới Gemini của Google.
 - `shieldpay/social/images.py`: xóa thông tin ẩn trong ảnh và cắt ảnh cao.
 - `compare_ai.py`, `tests/evaluation.py`: so kết quả của AI với đáp án.
 - `tests/render_mocks.py`, `tests/hard_comments.py`, `tests/hard_posts.py`, `tests/impersonation_pairs.py`: vẽ ảnh chụp giả lập, bình luận khó, câu bán hàng khó và cặp trang mạo danh.
 - `tests/mock_profiles.json`: hồ sơ giả lập và kết quả tính tay. Mọi tên và link đều là bịa.
-- `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_server.py`: kiểm tra tự động.
+- `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_providers.py`, `tests/test_server.py`: kiểm tra tự động.
 
 ## Cách chọn kết quả
 

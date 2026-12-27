@@ -1,14 +1,14 @@
 """Câu bán hàng dễ nhầm, để xem AI có phân biệt ép cọc với hướng dẫn thanh toán không.
 
-    python3 -m tests.hard_posts gemma
+    python3 -m tests.hard_posts
 
 Mỗi trang ghi trước đáp án: True là có ép cọc, từ chối COD hoặc hối thúc. Mọi câu đều là bịa.
 """
 
-import sys
 from concurrent.futures import ThreadPoolExecutor
 
 from compare_ai import patient_ask
+from shieldpay.social.check import TILE_HEIGHT
 from shieldpay.social.images import clean
 from shieldpay.social.providers import AiError
 from shieldpay.social.reading import _pressure, build_requests
@@ -31,7 +31,6 @@ PAGES = [
 
 
 def main():
-    provider = sys.argv[1]
     chrome = next(c for c in CHROMES if shutil.which(c))
     OUT.mkdir(exist_ok=True)
 
@@ -39,20 +38,20 @@ def main():
         number, (expected, text) = job
         target = OUT / f"bai_{number}.png"
         shoot((chrome, target, post("Tiệm Mẫu Giả Lập", "🎴", "3 ngày", "Card và áp phích mới về", "🎴") + post("Tiệm Mẫu Giả Lập", "🎴", "5 ngày", text, "🎴")))
-        request = build_requests({"recent_posts": clean(target.read_bytes(), 520 if provider == "gemma" else None)})[0]
+        request = build_requests({"recent_posts": clean(target.read_bytes(), TILE_HEIGHT)})[0]
         try:
-            part = patient_ask(provider, request)[0]["recent_posts"]
+            part = patient_ask(request)[0]["recent_posts"]
             return number, expected, text, _pressure(part)["state"], part.get("pressure")
         except AiError as error:
             return number, expected, text, "lỗi", str(error)[:200]
 
     right = 0
-    with ThreadPoolExecutor(3 if provider == "gemma" else 1) as pool:
+    with ThreadPoolExecutor(2) as pool:
         for number, expected, text, state, answer in pool.map(run, enumerate(PAGES, 1)):
             ok = state == ("yes" if expected else "no")
             right += ok
             print(f"{'ĐÚNG' if ok else 'SAI '} trang {number}: {text} -> {answer}")
-    print(f"\n{provider}: đúng {right}/{len(PAGES)} trang")
+    print(f"\nĐúng {right}/{len(PAGES)} trang")
 
 
 if __name__ == "__main__":

@@ -63,7 +63,7 @@ class Server(unittest.TestCase):
         self.assertEqual(self.web.post("/v1/social/score", json=answer["check"]).json()["level"], "insufficient")
 
     def test_used_up_free_allocation_is_reported_as_daily_limit(self):
-        with mock.patch.object(server, "read_account", side_effect=AiError("free allocation of 10,000 neurons", 429)):
+        with mock.patch.object(server, "read_account", side_effect=AiError("GenerateRequestsPerDayPerProjectPerModel-FreeTier", 429)):
             self.assertEqual(self.read().json()["problem"], "daily_limit")
 
     def test_limits_stop_the_ai(self):

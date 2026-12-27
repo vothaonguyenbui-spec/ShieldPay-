@@ -1,9 +1,8 @@
 """Thử phần so mạo danh: 20 cặp mạo danh và 20 cặp chỉ có tên gần giống.
 
-    python3 -m tests.impersonation_pairs gemma
+    python3 -m tests.impersonation_pairs
 """
 
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
@@ -53,7 +52,6 @@ def state(raw, files):
 
 
 def main():
-    provider = sys.argv[1]
     chrome = next(c for c in CHROMES if shutil.which(c))
     OUT.mkdir(exist_ok=True)
     pairs = [(True, real, name, e, e, s) for real, name, e, s in FAKE] + [(False, real, name, a, b, "") for real, name, a, b in SIMILAR]
@@ -67,14 +65,14 @@ def main():
                 shoot((chrome, target, body))
             files[kind] = target.read_bytes()
         try:
-            raw, _ = patient_ask(provider, build_requests({k: clean(v) for k, v in files.items()})[0])
+            raw, _ = patient_ask(build_requests({k: clean(v) for k, v in files.items()})[0])
         except AiError as error:
             return is_fake, real, name, str(error)[:80], None
         only_ai = state(raw, files)
         decide_picture(raw, same_picture(files["profile_top"], files["official_account"]))
         return is_fake, real, name, only_ai, state(raw, files)
 
-    with ThreadPoolExecutor(4 if provider == "gemma" else 1) as pool:
+    with ThreadPoolExecutor(2) as pool:
         rows = list(pool.map(run, enumerate(pairs)))
     for is_fake, real, name, _, final in rows:
         if (final == "yes") != is_fake:

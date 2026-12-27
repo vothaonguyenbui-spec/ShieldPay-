@@ -5,10 +5,11 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
-from shieldpay.social import avatars, second_reading
-from shieldpay.social.images import clean
-from shieldpay.social.providers import ask
-from shieldpay.social.reading import build_requests, to_check, username_from_link
+from shieldpay.shared import second_reading
+from shieldpay.shared.images import clean
+from shieldpay.shared.providers import ask
+from shieldpay.social import avatars
+from shieldpay.social.reading import build_requests, quotes_in, to_check, username_from_link
 
 # Công tắc của các phần phụ. Tắt một phần không ảnh hưởng phần khác.
 USE_SECOND_READING = True
@@ -33,7 +34,7 @@ def read_account(files: dict, account_type: str, link: str, today: date) -> dict
             texts = {n: [pool.submit(second_reading.read_text, data) for data in images] for n, images in whole.items()}
         for part, _ in pool.map(ask, build_requests(tiles)):
             raw.update(part)
-        raw = second_reading.cross_check(raw, {n: _join([t.result() for t in parts]) for n, parts in texts.items()})
+        raw = second_reading.cross_check(raw, {n: _join([t.result() for t in parts]) for n, parts in texts.items()}, quotes_in)
     if USE_AVATAR_HASH and {"profile_top", "official_account"} <= set(whole):
         decide_picture(raw, avatars.same_picture(whole["profile_top"][0], whole["official_account"][0]))
     return to_check(raw, account_type, link, list(files), today)

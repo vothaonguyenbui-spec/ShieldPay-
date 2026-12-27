@@ -67,7 +67,10 @@ Chọn một loại riêng lẻ (ví dụ Tài khoản) rồi bấm A/B/C vẫn 
 - `manifest.json` — Manifest V3
 - `background.js` — mở Side Panel khi nhấn biểu tượng
 - `config.js` — địa chỉ máy chủ
-- `social.js` — kiểm tra tài khoản Facebook: chụp, che, hiện dấu hiệu, sửa, xin lưu
+- `shared/tools.js` — đồ dùng chung: gọi máy chủ, nhớ trên máy, xem ảnh lớn, hỏi đồng ý
+- `shared/photos.js` — chụp, chọn, che và xóa ảnh
+- `shared/review.js` — hiện dấu hiệu, sửa, xin lưu, hỏi kết cục
+- `social.js` — phần riêng của kiểm tra tài khoản Facebook
 - `sidepanel.html` — giao diện (3 tab)
 - `styles.css` — bảng màu thương hiệu + màu đèn giao thông
 - `app.js` — điều hướng, dữ liệu mẫu, chấm điểm minh họa, lưu/xóa hồ sơ, đánh giá

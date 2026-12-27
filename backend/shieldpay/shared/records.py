@@ -37,10 +37,11 @@ class Store:
         db.execute("DELETE FROM counts WHERE day < ?", ((today - timedelta(days=KEEP_COUNTS_DAYS)).isoformat(),))
 
     def add(self, check: dict, result: dict, edited: list, today: date) -> str:
-        """check đã qua score_account. Chỉ chép ra những trường được phép lưu."""
+        """check đã được chấm ra result. Chỉ chép ra những trường được phép lưu."""
         record_id = secrets.token_urlsafe(24)
         data = {
-            "account_type": result["account_type"],
+            "method": result["method"],
+            "account_type": result.get("account_type"),
             "read_by": result["read_by"],
             "rules_version": result["rules_version"],
             "month": today.strftime("%Y-%m"),

@@ -9,8 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 from compare_ai import patient_ask
 from shieldpay.social.check import TILE_HEIGHT
-from shieldpay.social.images import clean
-from shieldpay.social.providers import AiError
+from shieldpay.shared.images import clean
+from shieldpay.shared.providers import AiError
 from shieldpay.social.reading import _pressure, build_requests
 from tests.render_mocks import CHROMES, OUT, post, shoot, shutil
 

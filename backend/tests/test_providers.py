@@ -5,8 +5,8 @@ import os
 import unittest
 from unittest import mock
 
-from shieldpay.social import providers
-from shieldpay.social.providers import AiError, BadAnswer, ask, used_up
+from shieldpay.shared import providers
+from shieldpay.shared.providers import AiError, BadAnswer, ask, used_up
 from shieldpay.social.reading import build_requests
 
 REQUEST = build_requests({"comments": [b"anh"]})[0]

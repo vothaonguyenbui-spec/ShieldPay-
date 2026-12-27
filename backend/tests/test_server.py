@@ -15,8 +15,8 @@ with mock.patch.dict(os.environ, {"SHIELDPAY_INVITE_CODES": "ma-thu", "SHIELDPAY
 
 from fastapi.testclient import TestClient
 
-from shieldpay.social.providers import AiError
-from shieldpay.social.records import Store
+from shieldpay.shared.providers import AiError
+from shieldpay.shared.records import Store
 from tests.mocks import PROFILES, to_check
 
 CODE = {"X-Invite-Code": "ma-thu"}

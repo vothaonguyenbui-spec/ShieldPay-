@@ -12,7 +12,9 @@ from datetime import date, timedelta
 
 from rapidfuzz import fuzz
 
-from shieldpay.social.scoring import RULES, InvalidCheck
+from shieldpay.shared.scoring import InvalidCheck, has_evidence
+from shieldpay.shared.text import quote_in_text, words
+from shieldpay.social.scoring import RULES
 
 RECENT_DAYS = 30
 NEW_PAGE_DAYS = 90
@@ -38,6 +40,7 @@ def _list(item: dict) -> dict:
 
 
 FOUND = _obj(state=STATE, quote=TEXT)
+QUOTE_LISTS = ("posts", "items", "info_items")  # các danh sách câu chép từ ảnh
 # AI phân loại câu bán hàng, còn mã quyết định loại nào là ép. Hỏi thẳng "có ép không"
 # thì AI hay tính cả những câu chỉ hướng dẫn thanh toán.
 PRESSURE_KINDS = ["demands_deposit", "refuses_cod", "rushes_buyer"]
@@ -164,9 +167,7 @@ def to_check(raw: dict, account_type: str, link: str, given: list, today: date) 
     }
     # Ảnh thiếu hoặc không đọc được thì không dùng câu trả lời dựa trên ảnh đó.
     for signal_id, signal in signals.items():
-        rule = RULES["signals"][signal_id]
-        ready = [photos.get(p) == "ok" for p in rule.get("needs_all") or rule["needs_any"]]
-        if not (all(ready) if "needs_all" in rule else any(ready)):
+        if not has_evidence(RULES["signals"][signal_id], photos):
             signal.update(state="unreadable", quote="")
     return {
         "account_type": account_type,
@@ -174,6 +175,25 @@ def to_check(raw: dict, account_type: str, link: str, given: list, today: date) 
         "signals": {k: s for k, s in signals.items() if account_type in RULES["signals"][k]["points"]},
         "reached_page_end": part["old_posts"].get("end_of_page") == "yes",
     }
+
+
+def quotes_in(part: dict) -> list:
+    """Mọi câu AI nói là chép từ ảnh, trừ tên tài khoản vì chữ quá ngắn để kết luận."""
+    quotes = [_text_of(v) for f in QUOTE_LISTS for v in part.get(f) or [] if isinstance(part.get(f), list)]
+    quotes += [v["quote"] for v in part.values() if _is_claim(v)]
+    if part.get("created_date"):
+        quotes.append(part["created_date"])
+    return [q for q in quotes if q]
+
+
+def _is_claim(value) -> bool:
+    return isinstance(value, dict) and (value.get("state") == "yes" or value.get("kind") in PRESSURE_KINDS) and bool(value.get("quote"))
+
+
+def _text_of(item) -> str:
+    if isinstance(item, dict):
+        return str(item.get("quote") or item.get("text") or item.get("date") or "")
+    return str(item)
 
 
 def drop_unsupported(check: dict, page_text: str) -> list:
@@ -188,12 +208,6 @@ def drop_unsupported(check: dict, page_text: str) -> list:
             signal.update(state="unreadable", quote="")
             dropped.append(signal_id)
     return dropped
-
-
-def quote_in_text(quote: str, text: str) -> bool:
-    """So nguyên văn, chỉ bỏ qua hoa thường, dấu câu và khoảng trắng. Giữ dấu tiếng Việt."""
-    wanted, have = _words(quote), _words(text)
-    return bool(wanted) and f" {wanted} " in f" {have} "
 
 
 def username_from_link(link: str) -> str | None:
@@ -300,7 +314,7 @@ def _accusers(comments: dict) -> dict:
 def _similar_praise(comments: dict) -> dict:
     quotes = [q for q in _said(comments, "praises") if len(q) >= MIN_PRAISE_LENGTH]
     for quote in quotes:
-        same = [q for q in quotes if fuzz.ratio(_words(quote), _words(q)) >= SAME_PRAISE_RATIO]
+        same = [q for q in quotes if fuzz.ratio(words(quote), words(q)) >= SAME_PRAISE_RATIO]
         if len(same) >= MIN_SAME_PRAISE_PEOPLE:
             return _signal("yes", " / ".join(same))
     return _signal("no" if _comments_complete(comments) else "unreadable")
@@ -372,11 +386,6 @@ def _new_page(created, today: date) -> dict:
     if not found:
         return _signal("unreadable")
     return _signal("yes" if (today - found).days < NEW_PAGE_DAYS else "no")
-
-
-def _words(text) -> str:
-    text = unicodedata.normalize("NFC", str(text or "")).lower()
-    return " ".join(re.findall(r"\w+", text))
 
 
 def _plain_lookalike(text) -> str:

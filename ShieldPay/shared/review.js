@@ -1,0 +1,344 @@
+'use strict';
+
+/* Gửi dữ liệu cho máy chủ đọc, hiện dấu hiệu dưới kết quả, để người mua xác nhận hoặc sửa, rồi xin lưu và hỏi kết cục.
+ *
+ * Mỗi cách kiểm tra đưa vào một "method":
+ *   id              tên trong địa chỉ máy chủ, ví dụ 'social' cho /v1/social/read
+ *   photos          {tên ảnh: [tên hiển thị, hướng dẫn]}
+ *   optional        [ảnh không bắt buộc]
+ *   manyPeople      [mã dấu hiệu có câu trích gồm lời của nhiều người]
+ *   hiddenBy        {mã dấu hiệu: mã dấu hiệu khác, khi có thì ẩn dòng này}
+ *   unclearChoices  {mã dấu hiệu: [[chữ trên nút, 'yes' | 'no', true]]}, dùng khi Có/Không dễ hiểu ngược
+ *   extraCheck(check, editedTo)  các trường riêng gửi kèm khi chấm lại; editedTo(mã) là câu người mua đã sửa, hoặc false
+ */
+globalThis.ShieldPayReview = (() => {
+
+  const { $, el, button, stored, keep, call, thumbnail } = ShieldPayTools;
+  const ASK_AFTER_DAYS = 14;
+  const KEEP_DAYS = 365;
+
+  const PROBLEMS = {
+    ai_error:    'AI đang không đọc được ảnh.',
+    daily_limit: 'ShieldPay đã hết lượt đọc ảnh hôm nay.',
+    code_limit:  'Mã mời này đã hết lượt đọc ảnh hôm nay.'
+  };
+  const OUTCOMES = [['received', 'Đã nhận hàng'], ['scammed', 'Bị lừa'], ['not_bought', 'Không mua']];
+
+  let app = null;               // các hàm của app.js: nav, toast, showError, showResult
+  let reading = null;           // {method, target, check, questions, problem, result, answers, confirmed, shots}
+  let busy = false;             // đang chấm lại sau khi người mua sửa
+
+
+  // ---------- Gửi cho máy chủ đọc ----------
+
+  let running = null;           // AbortController của lượt đang đọc
+
+  /* Gửi dữ liệu cho máy chủ đọc rồi hiện kết quả.
+   * method  cách kiểm tra, xem "method" ở dưới
+   * target  thứ được kiểm tra, ví dụ link, hiện ở đầu kết quả
+   * data    nội dung gửi lên; shots là ảnh đã gửi, để hiện lại ở từng dấu hiệu
+   */
+  async function read(method, target, data, shots) {
+    running?.abort();
+    const mine = running = new AbortController();
+    app.nav('reading');
+    try {
+      const answer = await call('POST', method.id + '/read', data, mine.signal);
+      if (running !== mine) return;
+      const answers = Object.fromEntries(answer.questions.map(q => [q.id, answer.check.signals[q.id].state]));
+      reading = { method, target, ...answer, answers, confirmed: new Set(), shots, record: null, declined: false };
+      app.showResult(method.id, target, answer.result, false);
+      renderReview();
+    } catch (e) {
+      if (running !== mine || e.name === 'AbortError') return;
+      app.nav('home');
+      app.showError(e.message);
+    }
+  }
+
+  function stop() {
+    running?.abort();
+    running = null;
+  }
+
+
+  // ---------- Dấu hiệu dưới kết quả, và chỗ để người mua xác nhận hoặc sửa ----------
+
+  // Có dấu hiệu gồm câu của nhiều người. Tên người bình luận không được trả về.
+  function quotesOf(id) {
+    const quote = reading.check.signals[id].quote;
+    if (!quote) return [];
+    if (!reading.method.manyPeople.includes(id)) return [quote];
+    return quote.split(' / ').map((text, i) => `Người ${i + 1}: ${text}`);
+  }
+
+  // Mỗi loại có bộ dấu hiệu riêng, nên mã dấu hiệu có thể không tồn tại.
+  function edited(id) { return id in reading.answers && reading.answers[id] !== reading.check.signals[id].state; }
+
+  function currentCheck() {
+    const { method, check, answers, confirmed, questions } = reading;
+    const signals = {};
+    for (const { id } of questions) signals[id] = { state: answers[id], confirmed_by_buyer: confirmed.has(id) };
+    return { read_by: check.read_by, photos: check.photos, signals, ...method.extraCheck(check, id => edited(id) && answers[id]) };
+  }
+
+  // Người mua chọn lại một dấu hiệu, máy chủ chấm lại, rồi điểm và đèn đổi theo.
+  async function answer(id, state, isConfirmed) {
+    if (busy) return;
+    const mine = reading;
+    const before = { state: mine.answers[id], confirmed: new Set(mine.confirmed) };
+    mine.answers[id] = state;
+    if (isConfirmed) mine.confirmed.add(id); else mine.confirmed.delete(id);
+    if (before.state !== state) {
+      busy = true;
+      try {
+        const result = await call('POST', mine.method.id + '/score', currentCheck());
+        if (reading !== mine) return;
+        mine.result = result;
+        await app.showResult(mine.method.id, mine.target, result, true);
+        app.toast(result.level === 'insufficient' ? 'Đã sửa: ' + result.label : `Đã sửa: ${result.score}/100, ${result.label}`);
+      } catch (e) {
+        mine.answers[id] = before.state;
+        mine.confirmed = before.confirmed;
+        app.toast(e.message);
+        return;
+      } finally {
+        busy = false;
+      }
+    }
+    if (reading !== mine) return;
+    renderReview();
+    document.querySelector(`[data-signal="${id}"] button:not(.thumb)`)?.focus({ preventScroll: true });
+    updateRecord();
+  }
+
+  function signalRow(q, { title, note, points, evidence, actions }) {
+    const row = el('div', 'signal');
+    row.dataset.signal = q.id;
+    const head = el('div', 'signalhead');
+    head.append(el('b', '', title || q.label));
+    if (points) head.append(el('span', 'pts', '+' + points));
+    row.append(head);
+    if (evidence) {
+      // Câu trích là của AI. Người mua tự chọn "Có" thì không có câu trích nào để dẫn.
+      if (!edited(q.id)) row.append(...quotesOf(q.id).map(text => el('blockquote', '', text)));
+      const thumbs = el('div', 'thumbs');
+      thumbs.append(...q.photos.flatMap(n => (reading.shots[n] || []).map((url, i) => thumbnail(url, `${reading.method.photos[n][0]}, ảnh ${i + 1}`))));
+      row.append(thumbs);
+    }
+    const text = edited(q.id) ? 'Bạn đã sửa.' : note;
+    if (text) row.append(el('p', 'signalnote', text));
+    const tools = el('div', 'signaltools');
+    tools.append(...actions.map(([label, state, isConfirmed, pressed]) => {
+      const node = button('secondary', label, () => answer(q.id, state, isConfirmed));
+      node.setAttribute('aria-label', `${label}: ${q.label}`);
+      if (pressed !== undefined) node.setAttribute('aria-pressed', String(pressed));
+      return node;
+    }));
+    if (edited(q.id)) tools.append(button('textbtn', 'Hoàn tác', () => answer(q.id, reading.check.signals[q.id].state, false)));
+    if (tools.childElementCount) row.append(tools);
+    return row;
+  }
+
+  function group(title, hint, rows) {
+    const box = el('div', 'box');
+    box.append(el('div', 'boxtitle', title));
+    if (hint) box.append(el('p', 'grouphint', hint));
+    box.append(...rows);
+    return box;
+  }
+
+  function renderReview() {
+    const { method, check, questions, problem, result, answers, confirmed } = reading;
+    const byBuyer = check.read_by === 'buyer';
+    const byId = Object.fromEntries(questions.map(q => [q.id, q]));
+    const counted = new Set(result.signals.map(s => s.id));
+
+    $('reviewProblem').hidden = !problem;
+    if (problem) $('reviewProblem').textContent = PROBLEMS[problem] + ' Bạn có thể tự xem ảnh và chọn từng dấu hiệu ở dưới, điểm sẽ đổi theo câu trả lời của bạn.';
+
+    const found = result.signals.map(s => signalRow(byId[s.id], {
+      points: s.points,
+      evidence: true,
+      note: confirmed.has(s.id) ? 'Bạn đã xác nhận.' : s.must_confirm ? 'AI đọc được, bạn chưa xác nhận.' : '',
+      actions: [['Đúng', 'yes', true, confirmed.has(s.id)], ['Sai', 'no', true]]
+    }));
+    const foundBox = group('Dấu hiệu phát hiện trong ảnh', found.length ? 'AI có thể đọc nhầm. Bấm Sai nếu không đúng, điểm sẽ đổi theo.' : '', found);
+    if (!found.length) foundBox.append(el('p', 'grouphint', 'Không có dấu hiệu nào.'));
+    $('foundBox').replaceChildren(...foundBox.childNodes);
+    $('foundBox').hidden = byBuyer && !found.length;
+
+    const rest = questions.filter(q => !counted.has(q.id) && !counted.has(method.hiddenBy[q.id]));
+    const unclear = rest.filter(q => q.can_answer && answers[q.id] !== 'no');
+    const absent = rest.filter(q => q.can_answer && answers[q.id] === 'no');
+    const closed = rest.filter(q => !q.can_answer);
+    const boxes = [];
+    if (unclear.length) {
+      boxes.push(group(byBuyer ? 'Bạn thấy gì trong ảnh?' : 'Dấu hiệu chưa đọc rõ', byBuyer ? '' : 'Nếu bạn thấy rõ trong ảnh thì chọn giúp.',
+        unclear.map(q => signalRow(q, { title: q.unclear, evidence: true, actions: method.unclearChoices[q.id] || [['Có', 'yes', true], ['Không', 'no', true]] }))));
+    }
+    if (closed.length) {
+      boxes.push(group('Chưa kiểm tra vì thiếu ảnh hoặc ảnh không đọc được', '', closed.map(q => signalRow(q, {
+        title: q.unclear,
+        note: 'Cần ảnh: ' + q.photos.filter(n => check.photos[n] !== 'ok').map(n => method.photos[n][0] + (method.optional.includes(n) ? ' (không bắt buộc)' : '')).join(', ') + '.',
+        actions: []
+      }))));
+    }
+    if (absent.length) {
+      boxes.push(group('Dấu hiệu không phát hiện trong ảnh', 'Bấm vào ảnh để xem lớn. Nếu bạn thấy có trong ảnh thì bấm Có.',
+        absent.map(q => signalRow(q, { evidence: true, actions: [['Có', 'yes', true]] }))));
+      boxes.at(-1).classList.add('absent');
+    }
+    $('reviewMore').replaceChildren(...boxes);
+    $('reviewMore').hidden = false;
+    renderShare();
+  }
+
+  function hideReview() {
+    reading = null;
+    for (const id of ['reviewProblem', 'foundBox', 'reviewMore', 'shareBox']) $(id).hidden = true;
+  }
+
+
+  // ---------- Xin lưu, hỏi kết cục, xóa ----------
+
+  function records() {
+    const oldest = Date.now() - KEEP_DAYS * 864e5;
+    return stored('sp-records', []).filter(r => r.at > oldest);
+  }
+
+  function recordPath(method, id) { return `${method}/records/${encodeURIComponent(id)}`; }
+
+  // Bản ghi cũ chưa ghi cách kiểm tra, khi đó chỉ có kiểm tra link.
+  function methodOf(id) { return records().find(r => r.id === id)?.method || 'social'; }
+
+  function changeRecord(id, change) {
+    keep('sp-records', records().flatMap(r => r.id !== id ? [r] : change ? [{ ...r, ...change }] : []));
+    renderRecords();
+  }
+
+  function renderShare() {
+    const box = $('shareBox');
+    box.hidden = reading.declined;
+    if (reading.record) {
+      box.replaceChildren(
+        el('p', '', 'Đã lưu phần chấm điểm. Cảm ơn bạn. Nếu bạn sửa dấu hiệu, bản lưu cũng đổi theo.'),
+        button('textbtn', 'Xóa bản ghi này', () => remove(reading.record))
+      );
+      return;
+    }
+    const row = el('div', 'actionrow');
+    row.append(button('secondary', 'Đồng ý', share), button('secondary', 'Không', () => { reading.declined = true; box.hidden = true; }));
+    box.replaceChildren(
+      el('div', 'boxtitle', 'Giúp ShieldPay chấm đúng hơn?'),
+      el('p', '', 'Bạn có đồng ý cho ShieldPay lưu phần chấm điểm này để cải thiện cách chấm không? Không lưu ảnh, tên hay link. Bản ghi tự xóa sau 12 tháng, và bạn xóa được bất cứ lúc nào.'),
+      row
+    );
+  }
+
+  function sendRecord() {
+    const changed = reading.check.read_by === 'ai' ? reading.questions.filter(q => edited(q.id)).map(q => q.id) : [];
+    return call('POST', reading.method.id + '/records', { check: currentCheck(), edited: changed });
+  }
+
+  async function share(event) {
+    event.target.disabled = true;
+    const mine = reading;
+    try {
+      const { id } = await sendRecord();
+      keep('sp-records', [...records(), { id, method: mine.method.id, at: Date.now(), level: mine.result.label, outcome: null }]);
+      mine.record = id;
+      renderRecords();
+      if (reading === mine) renderShare();
+    } catch (e) {
+      event.target.disabled = false;
+      app.toast(e.message);
+    }
+  }
+
+  // Người mua sửa sau khi đã đồng ý lưu: ghi bản mới rồi xóa bản cũ, để dữ liệu không bị sai.
+  async function updateRecord() {
+    const mine = reading;
+    const old = mine.record;
+    if (!old) return;
+    busy = true;
+    try {
+      const { id } = await sendRecord();
+      mine.record = id;
+      changeRecord(old, { id, level: mine.result.label });
+      await call('DELETE', recordPath(mine.method.id, old));
+    } catch (e) {
+      app.toast('Chưa cập nhật được bản đã lưu trên máy chủ.');
+    } finally {
+      busy = false;
+    }
+    if (reading === mine) renderShare();
+  }
+
+  async function remove(id) {
+    try {
+      await call('DELETE', recordPath(methodOf(id), id));
+      changeRecord(id, null);
+      if (reading?.record === id) {
+        reading.record = null;
+        reading.declined = true;
+        renderShare();
+      }
+      app.toast('Đã xóa bản ghi trên máy chủ.');
+    } catch (e) {
+      app.toast(e.message);
+    }
+  }
+
+  async function sendOutcome(id, outcome) {
+    try {
+      await call('PATCH', recordPath(methodOf(id), id), { outcome });
+      changeRecord(id, { outcome });
+      app.toast('Cảm ơn bạn đã cho biết.');
+    } catch (e) {
+      if (e.status === 404) changeRecord(id, null);
+      app.toast(e.message);
+    }
+  }
+
+  function when(at) { return new Date(at).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }); }
+
+  function renderRecords() {
+    const all = records();
+    const due = all.find(r => !r.outcome && !r.later && Date.now() - r.at >= ASK_AFTER_DAYS * 864e5);
+    const ask = $('outcomeAsk');
+    ask.hidden = !due;
+    if (due) {
+      const row = el('div', 'outcomerow');
+      row.append(
+        ...OUTCOMES.map(([value, text]) => button('secondary', text, () => sendOutcome(due.id, value))),
+        button('textbtn', 'Chưa có kết quả, đừng hỏi lại', () => changeRecord(due.id, { later: true }))
+      );
+      ask.replaceChildren(el('div', 'boxtitle', 'Lần mua đó thế nào?'), el('p', '', `Bạn đã kiểm tra một người bán lúc ${when(due.at)}, kết quả “${due.level}”.`), row);
+    }
+
+    $('sharedBox').hidden = !all.length;
+    $('sharedList').replaceChildren(...all.map(r => {
+      const row = el('div', 'sharedrow');
+      const outcome = OUTCOMES.find(([value]) => value === r.outcome)?.[1] || 'Chưa có kết quả mua';
+      const text = el('div');
+      text.append(el('b', '', when(r.at)), el('span', '', `${r.level} · ${outcome}`));
+      row.append(text, button('textbtn', 'Xóa', () => remove(r.id)));
+      return row;
+    }));
+  }
+
+
+  // ---------- Khởi động ----------
+
+  function init(functions) {
+    app = functions;
+    $('cancelRead').addEventListener('click', () => {
+      stop();
+      app.nav('home');
+    });
+    renderRecords();
+  }
+
+  return { init, read, stop, hideReview };
+})();

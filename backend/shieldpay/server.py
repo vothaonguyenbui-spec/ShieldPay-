@@ -19,12 +19,17 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from shieldpay.shared.images import BadImage
+from shieldpay.shared.providers import AiError, used_up
+from shieldpay.shared.records import OUTCOMES, Store
+from shieldpay.shared.scoring import InvalidCheck, blank_check, known_photos, questions
 from shieldpay.social.check import read_account
-from shieldpay.social.images import BadImage
-from shieldpay.social.providers import AiError, used_up
 from shieldpay.social.reading import username_from_link
-from shieldpay.social.records import OUTCOMES, Store
-from shieldpay.social.scoring import RULES, InvalidCheck, score_account
+from shieldpay.social.scoring import RULES as SOCIAL_RULES
+from shieldpay.social.scoring import score_account
+
+# Mỗi cách kiểm tra có một hàm chấm điểm. Thêm vào đây thì có sẵn lệnh chấm lại và lưu bản ghi.
+SCORERS = {"social": score_account}
 
 MAX_IMAGES = 12
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
@@ -83,8 +88,8 @@ async def body(request: Request, limit: int) -> dict:
     return parsed
 
 
-def decode_photos(account_type: str, photos) -> dict:
-    allowed = RULES["required_photos"][account_type] + RULES["optional_photos"]
+def decode_photos(allowed: list, photos) -> dict:
+    """Ảnh gửi lên là {tên ảnh: [base64]}. allowed là các tên ảnh được nhận."""
     if not isinstance(photos, dict) or not all(n in allowed and isinstance(v, list) and v for n, v in photos.items()):
         raise HTTPException(400, "Danh sách ảnh sai khuôn")
     count = sum(len(v) for v in photos.values())
@@ -99,81 +104,70 @@ def decode_photos(account_type: str, photos) -> dict:
     return files
 
 
-def by_buyer(account_type: str, given: list) -> dict:
-    """Bảng dấu hiệu trống để người mua tự chọn khi AI không đọc được."""
-    return {
-        "account_type": account_type,
-        "read_by": "buyer",
-        "photos": {n: "ok" if n in given else "missing"
-                   for n in RULES["required_photos"][account_type] + RULES["optional_photos"]},
-        "signals": {k: {"state": "unreadable", "quote": "", "confirmed_by_buyer": False}
-                    for k, r in RULES["signals"].items() if account_type in r["points"]},
-        "reached_page_end": False,
-    }
-
-
-def questions(check: dict) -> list:
-    """Những gì extension cần để hỏi lại người mua về từng dấu hiệu."""
-    rows = []
-    for signal_id in check["signals"]:
-        rule = RULES["signals"][signal_id]
-        photos = rule.get("needs_any") or rule["needs_all"]
-        ready = [check["photos"].get(p) == "ok" for p in photos]
-        rows.append({
-            "id": signal_id, "label": rule["label"], "unclear": rule.get("unclear", rule["label"]), "photos": photos,
-            "can_answer": any(ready) if "needs_any" in rule else all(ready),
-        })
-    return rows
-
-
-@app.post("/v1/social/read")
-async def read(request: Request) -> dict:
-    code = invite_code(request)
-    sent = await body(request, MAX_READ_BYTES)
-    account_type, link = sent.get("account_type"), sent.get("link")
-    if account_type not in RULES["required_photos"] or not isinstance(link, str):
-        raise HTTPException(400, "Cần link và loại tài khoản")
-    username_from_link(link)
-    files = await run_in_threadpool(decode_photos, account_type, sent.get("photos"))
-
+async def run_ai(name: str, code: str, images: int, reader, *args) -> tuple:
+    """Trừ một lượt rồi chạy reader(*args). Trả về (kết quả, None) hoặc (None, lý do AI không đọc được)."""
     full = store.take_turn(code, CHECKS_PER_CODE, CHECKS_PER_DAY, today())
     problem = {"code": "code_limit", "total": "daily_limit"}.get(full)
     check, started = None, time.monotonic()
     if not problem:
         try:
-            check = await run_in_threadpool(read_account, files, account_type, link, today())
+            check = await run_in_threadpool(reader, *args)
         except AiError as error:
             problem = "daily_limit" if used_up(error) else "ai_error"
             # Lời báo lỗi của AI không chứa ảnh hay nội dung trong ảnh.
             log.warning("AI không đọc được: %s", " ".join(str(error).split())[:400])
-    log.info("read type=%s images=%d seconds=%.0f problem=%s", account_type,
-             sum(map(len, files.values())), time.monotonic() - started, problem)
-    check = check or by_buyer(account_type, list(files))
+    log.info("read %s images=%d seconds=%.0f problem=%s", name, images, time.monotonic() - started, problem)
+    return check, problem
+
+
+def scorer(method: str):
+    if method not in SCORERS:
+        raise HTTPException(404, "Not Found")
+    return SCORERS[method]
+
+
+@app.post("/v1/social/read")
+async def read_social(request: Request) -> dict:
+    code = invite_code(request)
+    sent = await body(request, MAX_READ_BYTES)
+    account_type, link = sent.get("account_type"), sent.get("link")
+    if account_type not in SOCIAL_RULES["required_photos"] or not isinstance(link, str):
+        raise HTTPException(400, "Cần link và loại tài khoản")
+    username_from_link(link)
+    files = await run_in_threadpool(decode_photos, known_photos(SOCIAL_RULES, account_type), sent.get("photos"))
+
+    check, problem = await run_ai(f"social type={account_type}", code, sum(map(len, files.values())),
+                                  read_account, files, account_type, link, today())
+    if check is None:
+        check = {"account_type": account_type, **blank_check(SOCIAL_RULES, account_type, list(files)), "reached_page_end": False}
     check = {"read_by": "ai", **check}
-    return {"check": check, "questions": questions(check), "problem": problem, "result": score_account(check)}
+    return {"check": check, "questions": questions(SOCIAL_RULES, check), "problem": problem, "result": score_account(check)}
 
 
-@app.post("/v1/social/score")
-async def score(request: Request) -> dict:
+@app.post("/v1/{method}/score")
+async def score(method: str, request: Request) -> dict:
+    score_method = scorer(method)
     invite_code(request)
-    result = score_account(await body(request, MAX_SMALL_BYTES))
-    log.info("score level=%s", result["level"])
+    result = score_method(await body(request, MAX_SMALL_BYTES))
+    log.info("score %s level=%s", method, result["level"])
     return result
 
 
-@app.post("/v1/social/records", status_code=201)
-async def add_record(request: Request) -> dict:
+@app.post("/v1/{method}/records", status_code=201)
+async def add_record(method: str, request: Request) -> dict:
+    score_method = scorer(method)
     invite_code(request)
     sent = await body(request, MAX_SMALL_BYTES)
     check, edited = sent.get("check"), sent.get("edited", [])
     if not isinstance(check, dict) or not isinstance(edited, list) or not all(isinstance(e, str) for e in edited):
         raise HTTPException(400, "Dữ liệu gửi lên sai khuôn")
-    result = score_account(check)  # chấm lại, không tin điểm do bên gửi khai
+    result = score_method(check)  # chấm lại, không tin điểm do bên gửi khai
     return {"id": store.add({"photos": check.get("photos", {}), "signals": check.get("signals", {})}, result, edited, today())}
 
 
-@app.patch("/v1/social/records/{record_id}")
-async def set_outcome(record_id: str, request: Request) -> dict:
+@app.patch("/v1/{method}/records/{record_id}")
+async def set_outcome(method: str, record_id: str, request: Request) -> dict:
+    scorer(method)
     invite_code(request)
     outcome = (await body(request, MAX_SMALL_BYTES)).get("outcome")
     if outcome not in OUTCOMES:
@@ -183,8 +177,9 @@ async def set_outcome(record_id: str, request: Request) -> dict:
     return {"ok": True}
 
 
-@app.delete("/v1/social/records/{record_id}")
-async def delete_record(record_id: str, request: Request) -> dict:
+@app.delete("/v1/{method}/records/{record_id}")
+async def delete_record(method: str, record_id: str, request: Request) -> dict:
+    scorer(method)
     invite_code(request)
     store.delete(record_id)  # đã hết hạn hay đã xóa thì kết quả vẫn là không còn bản ghi
     return {"ok": True}

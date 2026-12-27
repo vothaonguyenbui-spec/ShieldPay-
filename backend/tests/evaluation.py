@@ -3,7 +3,7 @@
 import copy
 from difflib import SequenceMatcher
 
-from shieldpay.social.reading import quote_in_text
+from shieldpay.shared.text import quote_in_text
 from shieldpay.social.scoring import RULES, score_account
 from tests.mocks import to_check as answer_key
 

@@ -15,10 +15,9 @@ import subprocess
 from PIL import Image
 from rapidfuzz import fuzz
 
-from shieldpay.social.reading import PRESSURE_KINDS, _words
+from shieldpay.shared.text import words
 
 SUPPORT_RATIO = 80
-LISTS = ("posts", "items", "info_items")
 TIMEOUT_SECONDS = 20
 
 
@@ -52,8 +51,10 @@ def _enlarge(image: bytes) -> bytes:
     return out.getvalue()
 
 
-def cross_check(raw: dict, texts: dict) -> dict:
+def cross_check(raw: dict, texts: dict, quotes_in) -> dict:
     """Trả về bản sao của raw, đã loại những ảnh AI bịa nội dung. texts là {tên ảnh: chữ}.
+
+    quotes_in(phần của một ảnh) trả về mọi câu mà AI nói là chép từ ảnh đó.
 
     Chỉ khi không câu nào của AI có trong chữ đọc lại thì cả ảnh mới bị coi là không
     đọc được. Đã thử bỏ riêng từng câu không khớp, nhưng với ảnh xấu Tesseract đọc
@@ -64,31 +65,12 @@ def cross_check(raw: dict, texts: dict) -> dict:
         part = checked.get(name)
         if text is None or not isinstance(part, dict):
             continue
-        found = [supported(quote, text) for quote in _quotes(part)]
+        found = [supported(quote, text) for quote in quotes_in(part)]
         if found and not any(found):
             part["readable"] = "none"
     return checked
 
 
 def supported(quote, text: str) -> bool:
-    wanted, have = _words(quote), _words(text)
+    wanted, have = words(quote), words(text)
     return bool(wanted) and len(wanted) <= len(have) * 1.2 and fuzz.partial_ratio(wanted, have) >= SUPPORT_RATIO
-
-
-def _quotes(part: dict) -> list:
-    """Mọi câu AI nói là chép từ ảnh, trừ tên tài khoản vì chữ quá ngắn để kết luận."""
-    quotes = [_text_of(v) for f in LISTS for v in part.get(f) or [] if isinstance(part.get(f), list)]
-    quotes += [v["quote"] for v in part.values() if _is_claim(v)]
-    if part.get("created_date"):
-        quotes.append(part["created_date"])
-    return [q for q in quotes if q]
-
-
-def _is_claim(value) -> bool:
-    return isinstance(value, dict) and (value.get("state") == "yes" or value.get("kind") in PRESSURE_KINDS) and bool(value.get("quote"))
-
-
-def _text_of(item) -> str:
-    if isinstance(item, dict):
-        return str(item.get("quote") or item.get("text") or item.get("date") or "")
-    return str(item)

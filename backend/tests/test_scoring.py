@@ -1,6 +1,8 @@
 import unittest
 
-from shieldpay.social.scoring import RULES, InvalidCheck, score_account
+from shieldpay.shared import scoring
+from shieldpay.shared.scoring import InvalidCheck
+from shieldpay.social.scoring import RULES, score_account
 from tests.mocks import PROFILES, to_check
 
 
@@ -122,6 +124,15 @@ class SafetyRules(unittest.TestCase):
         for level in ("few_signs", "none_seen"):
             self.assertIn("không có nghĩa là an toàn", RULES["levels"][level]["verdict"])
         self.assertEqual(score_account(personal(read_by="buyer"))["read_by"], "buyer")
+
+
+class SharedScoring(unittest.TestCase):
+    def test_a_check_without_photos_uses_the_same_levels(self):
+        signal = {"label": "Bị báo cáo", "advice": {"title": "a", "text": "b"}, "strength": "strong", "points": {"so": 45}, "needs_all": []}
+        rules = {**RULES, "required_photos": {"so": []}, "optional_photos": [], "signals": {"reported": signal}}
+        levels = {state: scoring.score(rules, "thu", "so", {"signals": {"reported": {"state": state}}})["level"]
+                  for state in ("yes", "no", "unreadable")}
+        self.assertEqual(levels, {"yes": "high", "no": "none_seen", "unreadable": "insufficient"})
 
 
 if __name__ == "__main__":

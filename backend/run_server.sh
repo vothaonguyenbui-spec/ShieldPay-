@@ -35,7 +35,7 @@ import sys
 
 from PIL import Image
 
-from shieldpay.social.providers import AiError, BadAnswer, ask, used_up
+from shieldpay.shared.providers import AiError, BadAnswer, ask, used_up
 
 picture = io.BytesIO()
 Image.new("RGB", (64, 64), "white").save(picture, "PNG")

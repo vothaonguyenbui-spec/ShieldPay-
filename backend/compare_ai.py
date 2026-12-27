@@ -18,11 +18,11 @@ from pathlib import Path
 
 from PIL import Image
 
-from shieldpay.social import second_reading
+from shieldpay.shared import second_reading
 from shieldpay.social.check import TILE_HEIGHT
-from shieldpay.social.images import clean
-from shieldpay.social.providers import AiError, ask
-from shieldpay.social.reading import build_requests, to_check
+from shieldpay.shared.images import clean
+from shieldpay.shared.providers import AiError, ask
+from shieldpay.social.reading import build_requests, quotes_in, to_check
 from tests.evaluation import grade
 from tests.mocks import PROFILES
 from tests.render_mocks import OUT
@@ -82,7 +82,7 @@ def report(label: str, chosen: list, answers: dict, mocks: dict, second: bool) -
         if pid not in answers:
             continue
         answer = answers[pid]
-        raw = second_reading.cross_check(answer["raw"], answer["ocr"]) if second else answer["raw"]
+        raw = second_reading.cross_check(answer["raw"], answer["ocr"], quotes_in) if second else answer["raw"]
         check = to_check(raw, profile["account_type"], profile["link"], answer["given"], today)
         result = grade(profile, check, " ".join(mocks["texts"][pid].values()))
         total, wrong = total + result["total"], wrong + len(result["wrong"])

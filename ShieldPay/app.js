@@ -32,6 +32,9 @@
     unknown: { name: 'Chưa đủ dữ liệu', verdict: 'Chưa thể chấm điểm cho thông tin tự nhập.' }
   };
 
+  // Cách kiểm tra đã có máy chủ. Những cách còn lại vẫn là mô phỏng.
+  const SERVER_CHECKS = { social: ShieldPaySocial };
+
   // Mức do máy chủ trả về, đổi sang màu đèn. Chưa đủ dữ liệu thì không sáng đèn nào.
   const SERVER_COLORS = { high: 'high', caution: 'medium', few_signs: 'low', none_seen: 'low', insufficient: 'unknown' };
 
@@ -627,12 +630,12 @@
     updateStars();
   }
 
-  // Kết quả của kiểm tra tài khoản Facebook, mức và điểm do máy chủ quyết định.
+  // Kết quả từ máy chủ, mức và điểm do máy chủ quyết định. key là tên cách kiểm tra, target là thứ được kiểm tra.
   // corrected: người mua vừa sửa một dấu hiệu, nên giữ nguyên chỗ đang xem và cập nhật hồ sơ đã lưu.
-  async function showServerResult(link, result, corrected) {
+  async function showServerResult(key, target, result, corrected) {
     const points = result.signals.map(s => s.points);
     const next = {
-      mode: 'social',
+      mode: key,
       scenario: null,
       demo: false,
       level: result.level,
@@ -642,11 +645,11 @@
       score: result.level === 'insufficient' ? null : result.score,
       formula: (points.length ? 'Điểm = ' + points.join(' + ') + ' = ' + points.reduce((a, b) => a + b, 0) + '. ' : 'Không có dấu hiệu nào được cộng điểm. ') +
         'Đỏ: có một dấu hiệu mạnh, hoặc từ 45 điểm với ít nhất hai dấu hiệu vừa. Vàng: từ 20 điểm. Xanh: dưới 20 điểm và đọc đủ ảnh. Thiếu ảnh hoặc không đọc rõ dấu hiệu quan trọng thì đèn không sáng.',
-      factors: result.signals.map(s => ({ cat: 'social', short: s.label, note: s.quote || '', points: s.points, sev: s.strength === 'weak' ? 'warn' : 'bad' })),
-      data: { values: { social: link }, attachments: {}, categories: ['social'] },
-      scope: ['social'],
+      factors: result.signals.map(s => ({ cat: key, short: s.label, note: s.quote || '', points: s.points, sev: s.strength === 'weak' ? 'warn' : 'bad' })),
+      data: { values: { [key]: target }, attachments: {}, categories: [key] },
+      scope: [key],
       createdAt: Date.now(),
-      target: link,
+      target,
       advices: result.advice
     };
     if (!corrected) {
@@ -665,7 +668,7 @@
   }
 
   function showResult(data) {
-    ShieldPaySocial.hideReview();
+    ShieldPayReview.hideReview();
     openResult(constructResult(data));
   }
 
@@ -1031,7 +1034,9 @@
     updateChips();
     setMode('bank');
     syncGroups();
-    ShieldPaySocial.reset();
+    ShieldPayReview.stop();
+    ShieldPayReview.hideReview();
+    for (const check of Object.values(SERVER_CHECKS)) check.reset();
     nav('home');
   }
 
@@ -1123,8 +1128,8 @@
       showError(error);
       return;
     }
-    if (mode === 'social' && !sampleMatches(data)) {
-      ShieldPaySocial.start(data.values.social);
+    if (SERVER_CHECKS[mode] && !sampleMatches(data)) {
+      SERVER_CHECKS[mode].start(data.values[mode]);
       return;
     }
     showResult(data);
@@ -1179,7 +1184,8 @@
   // Khởi động
   // ---------------------------------------------------------------
 
-  ShieldPaySocial.init({ nav, toast, showError, showResult: showServerResult });
+  const functions = { nav, toast, showError, showResult: showServerResult };
+  for (const part of [ShieldPayTools, ShieldPayPhotos, ...Object.values(SERVER_CHECKS), ShieldPayReview]) part.init(functions);
   setMode('bank');
   updateChips();
   updateStars();

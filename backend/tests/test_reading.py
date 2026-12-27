@@ -7,12 +7,14 @@ from rapidfuzz import fuzz
 
 from shieldpay.social.avatars import same_picture
 from shieldpay.social.check import decide_picture
-from shieldpay.social.images import BadImage, clean
+from shieldpay.shared.images import BadImage, clean
 from shieldpay.social.reading import (
-    SAME_PRAISE_RATIO, build_requests, drop_unsupported, parse_date, quote_in_text, to_check, username_from_link,
+    SAME_PRAISE_RATIO, build_requests, drop_unsupported, parse_date, quotes_in, to_check, username_from_link,
 )
-from shieldpay.social.scoring import InvalidCheck, score_account
-from shieldpay.social.second_reading import cross_check
+from shieldpay.shared.scoring import InvalidCheck
+from shieldpay.social.scoring import score_account
+from shieldpay.shared.second_reading import cross_check
+from shieldpay.shared.text import quote_in_text
 from tests import render_mocks as mock
 from tests.evaluation import grade
 from tests.mocks import PROFILES
@@ -247,11 +249,11 @@ class SecondReading(unittest.TestCase):
 
     def test_photo_with_only_invented_text_becomes_unreadable(self):
         for text in ("", "Thích Bình luận Chia sẻ"):
-            self.assertEqual(cross_check(self.RAW, {"recent_posts": text})["recent_posts"]["readable"], "none")
+            self.assertEqual(cross_check(self.RAW, {"recent_posts": text}, quotes_in)["recent_posts"]["readable"], "none")
         self.assertEqual(self.RAW["recent_posts"]["readable"], "all")
 
     def test_one_confirmed_quote_keeps_the_photo(self):
-        checked = cross_check(self.RAW, {"recent_posts": "Chau gốm trồng cây"})
+        checked = cross_check(self.RAW, {"recent_posts": "Chau gốm trồng cây"}, quotes_in)
         self.assertEqual(checked, self.RAW)
 
 

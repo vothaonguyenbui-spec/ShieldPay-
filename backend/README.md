@@ -64,16 +64,27 @@ Hai công tắc `USE_SECOND_READING` và `USE_AVATAR_HASH` nằm ở đầu `shi
 
 ## Các tệp
 
-- `shieldpay/server.py`: nhận yêu cầu, kiểm tra mã mời, giới hạn lượt và ảnh.
-- `shieldpay/social/records.py`: lưu phần chấm điểm được đồng ý, và đếm lượt.
+- `shieldpay/server.py`: nhận yêu cầu, kiểm tra mã mời, giới hạn lượt và ảnh. Lệnh chấm lại và lưu bản ghi dùng chung cho mọi cách kiểm tra có trong `SCORERS`.
+
+Dùng chung cho mọi cách kiểm tra, trong `shieldpay/shared/`:
+
+- `scoring.py`: cách chấm theo một bảng quy tắc.
+- `providers.py`: gửi yêu cầu tới Gemini của Google.
+- `images.py`: xóa thông tin ẩn trong ảnh và cắt ảnh cao.
+- `second_reading.py`: đọc lại chữ bằng Tesseract.
+- `text.py`: so câu trích với chữ có thật.
+- `records.py`: lưu phần chấm điểm được đồng ý, và đếm lượt.
+
+Riêng kiểm tra tài khoản Facebook, trong `shieldpay/social/`:
+
 - `shieldpay/social/check.py`: một lượt đọc ảnh từ đầu đến cuối.
-- `shieldpay/social/second_reading.py`: đọc lại chữ bằng Tesseract.
 - `shieldpay/social/avatars.py`: tìm và so ảnh đại diện.
 - `shieldpay/social/rules.json`: bảng điểm, mốc điểm và câu chữ. Đổi điểm thì sửa ở đây và đổi `version`.
-- `shieldpay/social/scoring.py`: cách chấm.
+- `shieldpay/social/scoring.py`: đưa bảng điểm đó vào cách chấm chung.
 - `shieldpay/social/reading.py`: câu hỏi cho AI, và cách đổi câu trả lời thành dấu hiệu.
-- `shieldpay/social/providers.py`: gửi ảnh tới Gemini của Google.
-- `shieldpay/social/images.py`: xóa thông tin ẩn trong ảnh và cắt ảnh cao.
+
+Công cụ và kiểm tra:
+
 - `compare_ai.py`, `tests/evaluation.py`: so kết quả của AI với đáp án.
 - `tests/render_mocks.py`, `tests/hard_comments.py`, `tests/hard_posts.py`, `tests/impersonation_pairs.py`: vẽ ảnh chụp giả lập, bình luận khó, câu bán hàng khó và cặp trang mạo danh.
 - `tests/mock_profiles.json`: hồ sơ giả lập và kết quả tính tay. Mọi tên và link đều là bịa.

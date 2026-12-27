@@ -20,7 +20,7 @@ globalThis.ShieldPaySocial = (() => {
     transparency:     ['Tính minh bạch của Trang', 'Mở Giới thiệu, rồi Tính minh bạch của Trang.'],
     recent_posts:     ['Bốn bài mới nhất', 'Cuộn từ trên xuống, chụp từng màn hình cho đủ bốn bài.'],
     comments:         ['Bình luận', 'Mở một bài bán hàng, chọn Tất cả bình luận.'],
-    old_posts:        ['Bài cũ hơn 30 ngày', 'Chụp một bài đăng hơn 30 ngày trước, thấy rõ ngày đăng. Không cần cuộn hết trang.'],
+    old_posts:        ['Bài cũ hơn 30 ngày', 'Chụp một bài đăng hơn 30 ngày trước, thấy rõ ngày đăng.'],
     official_account: ['Tài khoản chính thức', 'Khi nghi mạo danh, mở tài khoản thật rồi chụp đầu trang.']
   };
   const REQUIRED = {

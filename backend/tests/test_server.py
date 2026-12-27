@@ -62,6 +62,10 @@ class Server(unittest.TestCase):
         self.assertEqual({s["state"] for s in answer["check"]["signals"].values()}, {"unreadable"})
         self.assertEqual(self.web.post("/v1/social/score", json=answer["check"]).json()["level"], "insufficient")
 
+    def test_used_up_free_allocation_is_reported_as_daily_limit(self):
+        with mock.patch.object(server, "read_account", side_effect=AiError("free allocation of 10,000 neurons", 429)):
+            self.assertEqual(self.read().json()["problem"], "daily_limit")
+
     def test_limits_stop_the_ai(self):
         with mock.patch.object(server, "read_account", return_value=to_check(PROFILES[0])) as reader, \
                 mock.patch.object(server, "CHECKS_PER_CODE", 2):
@@ -87,11 +91,13 @@ class Server(unittest.TestCase):
         with mock.patch.object(server, "MAX_READ_BYTES", 100):
             self.assertEqual(self.read(photos={"profile_top": ["A" * 200]}).status_code, 413)
 
-    def test_unconfirmed_accusation_is_not_scored(self):
-        check = confirmed()
+    def test_read_scores_at_once_with_unconfirmed_signals_marked(self):
+        check = confirmed("P03")
         for signal in check["signals"].values():
             signal["confirmed_by_buyer"] = False
-        self.assertEqual(self.web.post("/v1/social/score", json=check).status_code, 400)
+        with mock.patch.object(server, "read_account", return_value=check):
+            result = self.read().json()["result"]
+        self.assertEqual((result["level"], result["signals"][0]["confirmed_by_buyer"]), ("caution", False))
 
     def test_only_allowed_fields_are_stored(self):
         check = {**confirmed(), "link": LINK, "name": "Tên Người Bán"}

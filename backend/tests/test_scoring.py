@@ -77,9 +77,24 @@ class SafetyRules(unittest.TestCase):
     def test_unanswered_signal_counts_as_unreadable(self):
         self.assertEqual(score_account(personal(signals={}))["level"], "insufficient")
 
-    def test_accusation_needs_buyer_confirmation(self):
-        with self.assertRaises(InvalidCheck):
-            score_account(personal(signals={"one_accuser": {"state": "yes", "quote": "x"}}))
+    def test_unconfirmed_accusation_counts_but_is_marked(self):
+        result = score_account(personal(signals={**personal()["signals"], "one_accuser": {"state": "yes", "quote": "x"}}))
+        self.assertEqual((result["level"], result["score"]), ("caution", 25))
+        self.assertFalse(result["signals"][0]["confirmed_by_buyer"])
+
+    def test_every_signal_has_its_own_advice(self):
+        texts = [r["advice"]["text"] for r in RULES["signals"].values()]
+        self.assertEqual(len(set(texts)), len(texts))
+        result = score_account(personal(signals={**personal()["signals"], "pressure_tactics": {"state": "yes"}}))
+        self.assertIn(RULES["signals"]["pressure_tactics"]["advice"], result["advice"])
+
+    def test_insufficient_says_which_photos_to_take(self):
+        check = personal()
+        check["photos"]["about"] = "missing"
+        check["signals"]["one_accuser"] = {"state": "unreadable"}
+        advice = {a["title"]: a["text"] for a in score_account(check)["advice"]}
+        self.assertEqual(advice["Chụp thêm"], "Phần giới thiệu.")
+        self.assertEqual(advice["Chụp lại rõ hơn"], "Bình luận dưới một bài bán hàng.")
 
     def test_yes_without_its_photo_is_rejected(self):
         check = personal(signals={"one_accuser": {"state": "yes", "confirmed_by_buyer": True}})
@@ -101,12 +116,12 @@ class SafetyRules(unittest.TestCase):
             with self.subTest(check=check), self.assertRaises(InvalidCheck):
                 score_account(check)
 
-    def test_result_never_says_safe_and_always_carries_notice(self):
+    def test_result_never_says_safe(self):
         for level in RULES["levels"].values():
             self.assertNotIn("an toàn", level["label"].lower())
-        result = score_account(personal(read_by="buyer"))
-        self.assertIn("Bản thử nghiệm", result["notice"])
-        self.assertEqual(result["read_by"], "buyer")
+        for level in ("few_signs", "none_seen"):
+            self.assertIn("không có nghĩa là an toàn", RULES["levels"][level]["verdict"])
+        self.assertEqual(score_account(personal(read_by="buyer"))["read_by"], "buyer")
 
 
 if __name__ == "__main__":

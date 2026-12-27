@@ -1,6 +1,6 @@
 'use strict';
 
-/* Kiểm tra tài khoản Facebook: chụp ảnh, gửi máy chủ đọc, người mua xác nhận, nhận kết quả.
+/* Kiểm tra tài khoản Facebook: chụp ảnh, gửi máy chủ đọc, hiện kết quả, rồi người mua xác nhận hoặc sửa.
  * Ảnh chỉ nằm trong bộ nhớ của thanh bên. Mỗi lần bấm chụp đúng một màn hình đang thấy.
  */
 globalThis.ShieldPaySocial = (() => {
@@ -20,7 +20,7 @@ globalThis.ShieldPaySocial = (() => {
     transparency:     ['Tính minh bạch của Trang', 'Mở Giới thiệu, rồi Tính minh bạch của Trang.'],
     recent_posts:     ['Bốn bài mới nhất', 'Cuộn từ trên xuống, chụp từng màn hình cho đủ bốn bài.'],
     comments:         ['Bình luận', 'Mở một bài bán hàng, chọn Tất cả bình luận.'],
-    old_posts:        ['Bài cũ hơn', 'Cuộn xuống các bài cũ, tới cuối trang nếu được.'],
+    old_posts:        ['Bài cũ hơn 30 ngày', 'Chụp một bài đăng hơn 30 ngày trước, thấy rõ ngày đăng. Không cần cuộn hết trang.'],
     official_account: ['Tài khoản chính thức', 'Khi nghi mạo danh, mở tài khoản thật rồi chụp đầu trang.']
   };
   const REQUIRED = {
@@ -34,16 +34,17 @@ globalThis.ShieldPaySocial = (() => {
     daily_limit: 'ShieldPay đã hết lượt đọc ảnh hôm nay.',
     code_limit:  'Mã mời này đã hết lượt đọc ảnh hôm nay.'
   };
-  const ANSWERS = [['yes', 'Có'], ['no', 'Không'], ['unreadable', 'Không rõ']];
+  // Câu này hỏi về bài cũ, nên "Có" và "Không" sẽ dễ bị hiểu ngược.
+  const UNCLEAR_CHOICES = { only_recent_posts: [['Có bài cũ hơn', 'no', true], ['Chỉ có bài mới', 'yes', true]] };
   const OUTCOMES = [['received', 'Đã nhận hàng'], ['scammed', 'Bị lừa'], ['not_bought', 'Không mua']];
 
   let app = null;               // các hàm của app.js: nav, toast, showError, showResult
   let accountType = 'personal';
   let photos = {};              // {tên ảnh: [data URL]}
   let missingAccepted = false;  // đã được báo thiếu ảnh và vẫn muốn tiếp tục
-  let reading = null;           // {link, check, questions, problem, answers}
+  let reading = null;           // {link, check, questions, problem, result, answers, confirmed, shots}
   let running = null;           // AbortController của lượt đang đọc
-  let lastShare = null;         // phần có thể lưu của kết quả đang hiện
+  let busy = false;             // đang chấm lại sau khi người mua sửa
 
 
   // ---------- Tiện ích ----------
@@ -322,16 +323,16 @@ globalThis.ShieldPaySocial = (() => {
   async function read(link) {
     running?.abort();
     const mine = running = new AbortController();
-    $('confirmLoading').hidden = false;
-    $('confirmBody').hidden = true;
-    app.nav('confirm');
+    app.nav('reading');
     try {
       const sent = Object.fromEntries(given().map(n => [n, photos[n].map(url => url.slice(url.indexOf(',') + 1))]));
       const answer = await call('POST', 'read', { link, account_type: accountType, photos: sent }, mine.signal);
       if (running !== mine) return;
+      const answers = Object.fromEntries(answer.questions.map(q => [q.id, answer.check.signals[q.id].state]));
       // Ảnh dùng để đối chiếu phải là ảnh đã gửi, kể cả khi người mua sửa ảnh sau đó.
-      reading = { link, ...answer, answers: {}, shots: Object.fromEntries(given().map(n => [n, [...photos[n]]])) };
-      renderConfirm();
+      reading = { link, ...answer, answers, confirmed: new Set(), shots: Object.fromEntries(given().map(n => [n, [...photos[n]]])), record: null, declined: false };
+      app.showResult(link, answer.result, false);
+      renderReview();
     } catch (e) {
       if (running !== mine || e.name === 'AbortError') return;
       app.nav('home');
@@ -346,126 +347,149 @@ globalThis.ShieldPaySocial = (() => {
   }
 
 
-  // ---------- Xác nhận từng dấu hiệu ----------
+  // ---------- Dấu hiệu dưới kết quả, và chỗ để người mua xác nhận hoặc sửa ----------
 
   // Hai dấu hiệu này gồm câu của nhiều người. Tên người bình luận không được trả về.
-  function quotesOf(id, quote) {
+  function quotesOf(id) {
+    const quote = reading.check.signals[id].quote;
     if (!quote) return [];
     if (id !== 'many_accusers' && id !== 'similar_praise') return [quote];
     return quote.split(' / ').map((text, i) => `Người ${i + 1}: ${text}`);
   }
 
-  function question(q) {
-    const signal = reading.check.signals[q.id];
-    const row = el('fieldset', 'question');
-    row.append(el('legend', '', q.label));
-    row.append(...quotesOf(q.id, signal.quote).map(text => el('blockquote', '', text)));
+  // Trang không có vài dấu hiệu của hồ sơ cá nhân, nên mã dấu hiệu có thể không tồn tại.
+  function edited(id) { return id in reading.answers && reading.answers[id] !== reading.check.signals[id].state; }
 
-    const shots = q.photos.flatMap(n => (reading.shots[n] || []).map((url, i) => thumbnail(url, `${PHOTOS[n][0]}, ảnh ${i + 1}`)));
-    if (shots.length) {
-      const thumbs = el('div', 'thumbs');
-      thumbs.append(...shots);
-      row.append(thumbs);
-    }
-
-    const choices = el('div', 'choices');
-    for (const [value, text] of ANSWERS) {
-      const label = el('label');
-      const input = el('input');
-      input.type = 'radio';
-      input.name = 'q-' + q.id;
-      input.value = value;
-      input.checked = reading.answers[q.id] === value;
-      input.addEventListener('change', () => {
-        reading.answers[q.id] = value;
-        $('confirmError').hidden = true;
-      });
-      label.append(input, el('span', '', text));
-      choices.append(label);
-    }
-    row.append(choices);
-    return row;
-  }
-
-  function group(title, hint, questions, folded) {
-    if (!questions.length) return null;
-    const box = el(folded ? 'details' : 'div', 'box');
-    box.append(el(folded ? 'summary' : 'div', 'boxtitle', title));
-    if (hint) box.append(el('p', 'grouphint', hint));
-    box.append(...questions.map(question));
-    return box;
-  }
-
-  function renderConfirm() {
-    const { check, questions, problem } = reading;
-    const byBuyer = check.read_by === 'buyer';
-    const open = questions.filter(q => q.can_answer);
-    const state = q => check.signals[q.id].state;
-    // Dấu hiệu nặng không được chọn sẵn, người mua phải tự bấm.
-    for (const q of open) if (!(q.must_confirm && state(q) === 'yes')) reading.answers[q.id] = state(q);
-
-    $('confirmProblem').hidden = !problem;
-    if (problem) $('confirmProblem').textContent = PROBLEMS[problem] + ' Bạn có thể tự xem ảnh và chọn từng dấu hiệu. Kết quả sẽ ghi rõ là dựa trên câu trả lời của bạn.';
-
-    const seen = open.filter(q => state(q) === 'yes');
-    const unclear = open.filter(q => state(q) === 'unreadable');
-    const absent = open.filter(q => state(q) === 'no');
-    $('confirmGroups').replaceChildren(...[
-      group('Cần bạn xác nhận', 'So câu trích với ảnh rồi chọn. AI có thể đọc nhầm.', seen.filter(q => q.must_confirm)),
-      group('AI thấy trong ảnh', 'Sửa lại nếu không đúng.', seen.filter(q => !q.must_confirm)),
-      byBuyer
-        ? group('Bạn thấy gì trong ảnh?', '', unclear)
-        : group('AI không đọc rõ', 'Nếu bạn thấy rõ trong ảnh thì chọn giúp.', unclear),
-      group(`AI không thấy (${absent.length})`, 'Sửa lại nếu bạn thấy có.', absent, true)
-    ].filter(Boolean));
-
-    const closed = questions.filter(q => !q.can_answer);
-    $('confirmMissing').hidden = !closed.length;
-    $('confirmMissing').textContent = 'Chưa kiểm tra được vì thiếu ảnh hoặc ảnh không đọc được: ' + closed.map(q => q.label.toLowerCase()).join('; ') + '.';
-    $('confirmError').hidden = true;
-    $('confirmLoading').hidden = true;
-    $('confirmBody').hidden = false;
-    window.scrollTo(0, 0);
-  }
-
-  async function score() {
-    const { check, questions, answers, link } = reading;
-    const open = questions.filter(q => q.can_answer);
-    const waiting = open.filter(q => !answers[q.id]);
-    if (waiting.length) {
-      $('confirmError').textContent = 'Hãy trả lời: ' + waiting.map(q => q.label.toLowerCase()).join('; ') + '.';
-      $('confirmError').hidden = false;
-      return;
-    }
-
+  function currentCheck() {
+    const { check, answers, confirmed, questions } = reading;
     const signals = {};
-    for (const q of open) signals[q.id] = { state: answers[q.id], confirmed_by_buyer: true };
-    const sent = {
+    for (const { id } of questions) signals[id] = { state: answers[id], confirmed_by_buyer: confirmed.has(id) };
+    return {
       account_type: check.account_type,
       read_by: check.read_by,
       photos: check.photos,
       signals,
-      // Dấu hiệu này có nghĩa là đã cuộn hết trang, nên người mua chọn "Có" là xác nhận cả hai.
-      reached_page_end: check.reached_page_end || signals.only_recent_posts?.state === 'yes'
+      // Người mua tự chọn "Có" ở dấu hiệu này là xác nhận trang không còn bài cũ hơn.
+      reached_page_end: check.reached_page_end || (edited('only_recent_posts') && answers.only_recent_posts === 'yes')
     };
-    $('scoreNow').disabled = true;
-    try {
-      const result = await call('POST', 'score', sent);
-      const edited = check.read_by === 'ai' ? open.filter(q => answers[q.id] !== check.signals[q.id].state).map(q => q.id) : [];
-      lastShare = { check: sent, edited, level: result.label };
-      for (const s of result.signals) s.quotes = check.signals[s.id].state === 'yes' ? quotesOf(s.id, check.signals[s.id].quote) : [];
-      const labels = Object.fromEntries(questions.map(q => [q.id, q.label]));
-      app.showResult(link, result, {
-        retake: result.photos_to_retake.map(n => PHOTOS[n][0]),
-        unchecked: [...result.unreadable, ...result.not_checked].map(id => labels[id])
-      });
-      renderShare();
-    } catch (e) {
-      $('confirmError').textContent = e.message;
-      $('confirmError').hidden = false;
-    } finally {
-      $('scoreNow').disabled = false;
+  }
+
+  // Người mua chọn lại một dấu hiệu, máy chủ chấm lại, rồi điểm và đèn đổi theo.
+  async function answer(id, state, isConfirmed) {
+    if (busy) return;
+    const mine = reading;
+    const before = { state: mine.answers[id], confirmed: new Set(mine.confirmed) };
+    mine.answers[id] = state;
+    if (isConfirmed) mine.confirmed.add(id); else mine.confirmed.delete(id);
+    if (before.state !== state) {
+      busy = true;
+      try {
+        const result = await call('POST', 'score', currentCheck());
+        if (reading !== mine) return;
+        mine.result = result;
+        await app.showResult(mine.link, result, true);
+        app.toast(result.level === 'insufficient' ? 'Đã sửa: ' + result.label : `Đã sửa: ${result.score}/100, ${result.label}`);
+      } catch (e) {
+        mine.answers[id] = before.state;
+        mine.confirmed = before.confirmed;
+        app.toast(e.message);
+        return;
+      } finally {
+        busy = false;
+      }
     }
+    if (reading !== mine) return;
+    renderReview();
+    document.querySelector(`[data-signal="${id}"] button:not(.thumb)`)?.focus({ preventScroll: true });
+    updateRecord();
+  }
+
+  function signalRow(q, { title, note, points, evidence, actions }) {
+    const row = el('div', 'signal');
+    row.dataset.signal = q.id;
+    const head = el('div', 'signalhead');
+    head.append(el('b', '', title || q.label));
+    if (points) head.append(el('span', 'pts', '+' + points));
+    row.append(head);
+    if (evidence) {
+      // Câu trích là của AI. Người mua tự chọn "Có" thì không có câu trích nào để dẫn.
+      if (!edited(q.id)) row.append(...quotesOf(q.id).map(text => el('blockquote', '', text)));
+      const thumbs = el('div', 'thumbs');
+      thumbs.append(...q.photos.flatMap(n => (reading.shots[n] || []).map((url, i) => thumbnail(url, `${PHOTOS[n][0]}, ảnh ${i + 1}`))));
+      row.append(thumbs);
+    }
+    const text = edited(q.id) ? 'Bạn đã sửa.' : note;
+    if (text) row.append(el('p', 'signalnote', text));
+    const tools = el('div', 'signaltools');
+    tools.append(...actions.map(([label, state, isConfirmed, pressed]) => {
+      const node = button('secondary', label, () => answer(q.id, state, isConfirmed));
+      node.setAttribute('aria-label', `${label}: ${q.label}`);
+      if (pressed !== undefined) node.setAttribute('aria-pressed', String(pressed));
+      return node;
+    }));
+    if (edited(q.id)) tools.append(button('textbtn', 'Hoàn tác', () => answer(q.id, reading.check.signals[q.id].state, false)));
+    if (tools.childElementCount) row.append(tools);
+    return row;
+  }
+
+  function group(title, hint, rows) {
+    const box = el('div', 'box');
+    box.append(el('div', 'boxtitle', title));
+    if (hint) box.append(el('p', 'grouphint', hint));
+    box.append(...rows);
+    return box;
+  }
+
+  function renderReview() {
+    const { check, questions, problem, result, answers, confirmed } = reading;
+    const byBuyer = check.read_by === 'buyer';
+    const byId = Object.fromEntries(questions.map(q => [q.id, q]));
+    const counted = new Set(result.signals.map(s => s.id));
+
+    $('reviewProblem').hidden = !problem;
+    if (problem) $('reviewProblem').textContent = PROBLEMS[problem] + ' Bạn có thể tự xem ảnh và chọn từng dấu hiệu ở dưới, điểm sẽ đổi theo câu trả lời của bạn.';
+
+    const found = result.signals.map(s => signalRow(byId[s.id], {
+      points: s.points,
+      evidence: true,
+      note: confirmed.has(s.id) ? 'Bạn đã xác nhận.' : s.must_confirm ? 'AI đọc được, bạn chưa xác nhận.' : '',
+      actions: [['Đúng', 'yes', true, confirmed.has(s.id)], ['Sai', 'no', true]]
+    }));
+    const foundBox = group('Dấu hiệu phát hiện trong ảnh', found.length ? 'AI có thể đọc nhầm. Bấm Sai nếu không đúng, điểm sẽ đổi theo.' : '', found);
+    if (!found.length) foundBox.append(el('p', 'grouphint', 'Không có dấu hiệu nào.'));
+    $('foundBox').replaceChildren(...foundBox.childNodes);
+    $('foundBox').hidden = byBuyer && !found.length;
+
+    // Đã có từ hai người tố thì dòng "một người tố" không còn ý nghĩa.
+    const rest = questions.filter(q => !counted.has(q.id) && !(q.id === 'one_accuser' && counted.has('many_accusers')));
+    const unclear = rest.filter(q => q.can_answer && answers[q.id] !== 'no');
+    const absent = rest.filter(q => q.can_answer && answers[q.id] === 'no');
+    const closed = rest.filter(q => !q.can_answer);
+    const boxes = [];
+    if (unclear.length) {
+      boxes.push(group(byBuyer ? 'Bạn thấy gì trong ảnh?' : 'Dấu hiệu chưa đọc rõ', byBuyer ? '' : 'Nếu bạn thấy rõ trong ảnh thì chọn giúp.',
+        unclear.map(q => signalRow(q, { title: q.unclear, evidence: true, actions: UNCLEAR_CHOICES[q.id] || [['Có', 'yes', true], ['Không', 'no', true]] }))));
+    }
+    if (closed.length) {
+      boxes.push(group('Chưa kiểm tra vì thiếu ảnh hoặc ảnh không đọc được', '', closed.map(q => signalRow(q, {
+        title: q.unclear,
+        note: 'Cần ảnh: ' + q.photos.filter(n => check.photos[n] !== 'ok').map(n => PHOTOS[n][0] + (OPTIONAL.includes(n) ? ' (không bắt buộc)' : '')).join(', ') + '.',
+        actions: []
+      }))));
+    }
+    if (absent.length) {
+      boxes.push(group('Dấu hiệu không phát hiện trong ảnh', 'Nếu bạn thấy có trong ảnh thì bấm Có.',
+        absent.map(q => signalRow(q, { actions: [['Có', 'yes', true]] }))));
+      boxes.at(-1).classList.add('absent');
+    }
+    $('reviewMore').replaceChildren(...boxes);
+    $('reviewMore').hidden = false;
+    renderShare();
+  }
+
+  function hideReview() {
+    reading = null;
+    for (const id of ['reviewProblem', 'foundBox', 'reviewMore', 'shareBox']) $(id).hidden = true;
   }
 
 
@@ -481,19 +505,18 @@ globalThis.ShieldPaySocial = (() => {
     renderRecords();
   }
 
-  function renderShare(savedId) {
+  function renderShare() {
     const box = $('shareBox');
-    box.hidden = !lastShare;
-    if (!lastShare) return;
-    if (savedId) {
+    box.hidden = reading.declined;
+    if (reading.record) {
       box.replaceChildren(
-        el('p', '', 'Đã lưu phần chấm điểm. Cảm ơn bạn.'),
-        button('textbtn', 'Xóa bản ghi này', async () => { if (await remove(savedId)) box.hidden = true; })
+        el('p', '', 'Đã lưu phần chấm điểm. Cảm ơn bạn. Nếu bạn sửa dấu hiệu, bản lưu cũng đổi theo.'),
+        button('textbtn', 'Xóa bản ghi này', () => remove(reading.record))
       );
       return;
     }
     const row = el('div', 'actionrow');
-    row.append(button('secondary', 'Đồng ý', share), button('secondary', 'Không', () => { box.hidden = true; }));
+    row.append(button('secondary', 'Đồng ý', share), button('secondary', 'Không', () => { reading.declined = true; box.hidden = true; }));
     box.replaceChildren(
       el('div', 'boxtitle', 'Giúp ShieldPay chấm đúng hơn?'),
       el('p', '', 'Bạn có đồng ý cho ShieldPay lưu phần chấm điểm này để cải thiện cách chấm không? Không lưu ảnh, tên hay link. Bản ghi tự xóa sau 12 tháng, và bạn xóa được bất cứ lúc nào.'),
@@ -501,29 +524,57 @@ globalThis.ShieldPaySocial = (() => {
     );
   }
 
+  function sendRecord() {
+    const changed = reading.check.read_by === 'ai' ? reading.questions.filter(q => edited(q.id)).map(q => q.id) : [];
+    return call('POST', 'records', { check: currentCheck(), edited: changed });
+  }
+
   async function share(event) {
     event.target.disabled = true;
-    const sharing = lastShare;
+    const mine = reading;
     try {
-      const { id } = await call('POST', 'records', { check: sharing.check, edited: sharing.edited });
-      keep('sp-records', [...records(), { id, at: Date.now(), level: sharing.level, outcome: null }]);
+      const { id } = await sendRecord();
+      keep('sp-records', [...records(), { id, at: Date.now(), level: mine.result.label, outcome: null }]);
+      mine.record = id;
       renderRecords();
-      if (lastShare === sharing) renderShare(id);
+      if (reading === mine) renderShare();
     } catch (e) {
       event.target.disabled = false;
       app.toast(e.message);
     }
   }
 
+  // Người mua sửa sau khi đã đồng ý lưu: ghi bản mới rồi xóa bản cũ, để dữ liệu không bị sai.
+  async function updateRecord() {
+    const mine = reading;
+    const old = mine.record;
+    if (!old) return;
+    busy = true;
+    try {
+      const { id } = await sendRecord();
+      mine.record = id;
+      changeRecord(old, { id, level: mine.result.label });
+      await call('DELETE', 'records/' + encodeURIComponent(old));
+    } catch (e) {
+      app.toast('Chưa cập nhật được bản đã lưu trên máy chủ.');
+    } finally {
+      busy = false;
+    }
+    if (reading === mine) renderShare();
+  }
+
   async function remove(id) {
     try {
       await call('DELETE', 'records/' + encodeURIComponent(id));
       changeRecord(id, null);
+      if (reading?.record === id) {
+        reading.record = null;
+        reading.declined = true;
+        renderShare();
+      }
       app.toast('Đã xóa bản ghi trên máy chủ.');
-      return true;
     } catch (e) {
       app.toast(e.message);
-      return false;
     }
   }
 
@@ -570,10 +621,10 @@ globalThis.ShieldPaySocial = (() => {
 
   function reset() {
     running?.abort();
-    running = reading = lastShare = null;
+    running = null;
     photos = {};
     $('inviteCode').value = stored('sp-code', '');
-    $('shareBox').hidden = true;
+    hideReview();
     setAccountType('personal');
   }
 
@@ -589,16 +640,9 @@ globalThis.ShieldPaySocial = (() => {
       read($('consentDialog').dataset.link);
     });
     $('cancelRead').addEventListener('click', cancelRead);
-    $('confirmBack').addEventListener('click', () => app.nav('home'));
-    $('scoreNow').addEventListener('click', score);
     reset();
     renderRecords();
   }
 
-  function hideShare() {
-    lastShare = null;
-    $('shareBox').hidden = true;
-  }
-
-  return { init, start, reset, hideShare };
+  return { init, start, reset, hideReview };
 })();

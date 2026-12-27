@@ -123,7 +123,7 @@
                 </div>
 
                 <div class="slothead"><span class="label">Ảnh cần chụp</span><span id="photoCount"></span></div>
-                <p class="microhint">Mở từng phần trên Facebook rồi bấm chụp. Bấm Che để giấu tin nhắn hay tên bạn bè của bạn.</p>
+                <p class="microhint">Mở từng phần trên Facebook rồi bấm chụp. Nếu ảnh có thông tin nhạy cảm, bấm Che để che lại.</p>
                 <div id="requiredSlots" class="slots"></div>
 
                 <details class="moreslots">
@@ -282,27 +282,14 @@
       </section>
 
 
-      <!-- ========== XÁC NHẬN DẤU HIỆU ========== -->
-      <section class="page" id="page-confirm" hidden>
-
-        <div id="confirmLoading" class="empty" role="status">
+      <!-- ========== ĐANG ĐỌC ẢNH ========== -->
+      <section class="page" id="page-reading" hidden>
+        <div class="empty" role="status">
           <div class="spinner" aria-hidden="true"></div>
           <h3>Đang đọc ảnh</h3>
           <p>Thường mất 10 đến 30 giây.</p>
           <button type="button" id="cancelRead" class="secondary">Dừng</button>
         </div>
-
-        <div id="confirmBody" hidden>
-          <button type="button" id="confirmBack" class="textbtn">← Sửa ảnh</button>
-          <h1>Xem lại trước khi chấm</h1>
-          <p class="sub">Bấm vào ảnh để xem lớn.</p>
-          <p id="confirmProblem" class="error" hidden></p>
-          <div id="confirmGroups"></div>
-          <p id="confirmMissing" class="fine" hidden></p>
-          <p id="confirmError" class="error" role="alert" hidden></p>
-          <button type="button" id="scoreNow" class="primary"><span>Xem kết quả</span></button>
-        </div>
-
       </section>
 
 
@@ -363,7 +350,9 @@
         </div>
 
 
-        <div id="resultNote" class="box resultnote" hidden></div>
+        <!-- Kiểm tra tài khoản Facebook: social.js vẽ hai phần này -->
+        <p id="reviewProblem" class="error" hidden></p>
+        <div id="foundBox" class="box" hidden></div>
 
 
         <!-- Hộp 4: nên làm gì -->
@@ -371,6 +360,9 @@
           <div class="boxtitle">Nên làm gì?</div>
           <ul id="adviceList" class="todolist"></ul>
         </div>
+
+
+        <div id="reviewMore" hidden></div>
 
 
         <details class="how">

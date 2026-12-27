@@ -58,7 +58,7 @@ def perfect_reading(profile):
             "readable": "all",
             "posts": [{"date": d, "text": ""} for d in (("2 ngày", "12 ngày") if recent else ("3 ngày", "14 tháng 9 lúc 20:15"))],
             "other_shop_image": yes(mock.OTHER_SHOP) if "other_shop_images" in has else NO,
-            "pressure": yes(mock.PRESSURE) if "pressure_tactics" in has else NO,
+            "pressure": {"kind": "demands_deposit", "quote": mock.PRESSURE} if "pressure_tactics" in has else {"kind": "none", "quote": ""},
         },
         "old_posts": {
             "readable": "none" if "content_change" in blind else "all",
@@ -70,7 +70,7 @@ def perfect_reading(profile):
         "comments": {
             "readable": "part" if "one_accuser" in blind else "all",
             "commenting": "off" if off else "limited" if "comments_restricted" in has else "open",
-            "pressure": NO,
+            "pressure": {"kind": "none", "quote": ""},
             "items": items + [{"name": n, "quote": q, "kind": "praises"} for n, q in praise]
             + [{"name": "Minh Thử", "quote": "Shop này có lừa đảo không?", "kind": "asks"}],
         },
@@ -108,8 +108,36 @@ class BrokenReader(unittest.TestCase):
 
     def test_nothing_is_confirmed_before_the_buyer_looks(self):
         raw, given = perfect_reading(PROFILES[2])
-        with self.assertRaises(InvalidCheck):
-            score_account(to_check(raw, "personal", PROFILES[2]["link"], given, TODAY))
+        result = score_account(to_check(raw, "personal", PROFILES[2]["link"], given, TODAY))
+        self.assertEqual([(s["id"], s["must_confirm"], s["confirmed_by_buyer"]) for s in result["signals"]], [("one_accuser", True, False)])
+
+
+class OldPosts(unittest.TestCase):
+    def state(self, recent, old=None, end="no", readable="all"):
+        raw = {"recent_posts": {"readable": "all", "posts": [{"date": d} for d in recent]}}
+        if old:
+            raw["old_posts"] = {"readable": readable, "end_of_page": end, "posts": [{"date": d} for d in old]}
+        return to_check(raw, "personal", "https://facebook.com/a.b", list(raw), TODAY)["signals"]["only_recent_posts"]["state"]
+
+    def test_one_older_post_is_enough_without_reaching_the_end(self):
+        self.assertEqual(self.state(["2 ngày"], ["3 tháng 5"]), "no")
+        self.assertEqual(self.state(["2 ngày", "14 tháng 9"]), "no")
+
+    def test_only_recent_needs_the_end_of_the_page(self):
+        self.assertEqual(self.state(["2 ngày"]), "unreadable")
+        self.assertEqual(self.state(["2 ngày"], ["20 ngày"]), "unreadable")
+        self.assertEqual(self.state(["2 ngày"], ["20 ngày"], end="yes"), "yes")
+
+    def test_dates_from_an_unreadable_photo_are_not_used(self):
+        self.assertEqual(self.state(["2 ngày"], ["3 tháng 5"], readable="none"), "unreadable")
+
+
+class Pressure(unittest.TestCase):
+    def test_payment_information_is_not_pressure(self):
+        for kind, expected in (("payment_info", "no"), ("none", "no"), ("refuses_cod", "yes"), ("unreadable", "unreadable"), ("lạ", "unreadable")):
+            raw = {"recent_posts": {"readable": "all", "pressure": {"kind": kind, "quote": "Mình nhận chuyển khoản"}}}
+            check = to_check(raw, "page", "https://facebook.com/a.b", list(raw), TODAY)
+            self.assertEqual(check["signals"]["pressure_tactics"]["state"], expected, kind)
 
 
 class Images(unittest.TestCase):

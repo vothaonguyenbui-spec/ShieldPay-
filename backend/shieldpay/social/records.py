@@ -48,6 +48,7 @@ class Store:
             "score": result["score"],
             "photos": check["photos"],
             "signals": {k: s["state"] for k, s in check["signals"].items()},
+            "confirmed": sorted(k for k, s in check["signals"].items() if s.get("confirmed_by_buyer") is True),
             "edited": sorted(set(edited) & set(check["signals"])),
         }
         with closing(self._open()) as db:

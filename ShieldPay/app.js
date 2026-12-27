@@ -1,6 +1,6 @@
 'use strict';
 
-/* ShieldPay QuickCheck v0.4 — chỉ lưu khi người dùng chủ động bấm.
+/* ShieldPay QuickCheck v0.5 — chỉ lưu khi người dùng chủ động bấm.
  * Kiểm tra tài khoản Facebook dùng máy chủ ShieldPay (xem social.js). Các mục khác chạy cục bộ:
  * điểm chỉ là ví dụ giả lập, và thông tin người dùng tự nhập không được chấm điểm.
  * KHÔNG phải công cụ xác minh tài khoản ngân hàng, phân loại lừa đảo hay phát hiện ảnh AI.
@@ -32,8 +32,8 @@
     unknown: { name: 'Chưa đủ dữ liệu', verdict: 'Chưa thể chấm điểm cho thông tin tự nhập.' }
   };
 
-  // Mức do máy chủ trả về, đổi sang màu. Chỉ hai mức có rủi ro mới có màu.
-  const SERVER_COLORS = { high: 'high', caution: 'medium', insufficient: 'unknown', few_signs: 'unknown', none_seen: 'unknown' };
+  // Mức do máy chủ trả về, đổi sang màu đèn. Chưa đủ dữ liệu thì không sáng đèn nào.
+  const SERVER_COLORS = { high: 'high', caution: 'medium', few_signs: 'low', none_seen: 'low', insufficient: 'unknown' };
 
   const CAT_SHORT = {
     bank: 'Tài khoản',
@@ -538,15 +538,8 @@
     $('scoreValue').textContent = r.score === null ? '—' : String(r.score);
     $('barFill').style.width = r.score === null ? '0%' : r.score + '%';
     $('scoreStatus').textContent = r.label || LEVELS[level].name;
-    $('verdict').textContent = r.notice || (r.demo ? 'Dữ liệu mẫu. ' : '') + LEVELS[level].verdict;
+    $('verdict').textContent = r.verdict || (r.demo ? 'Dữ liệu mẫu. ' : '') + LEVELS[level].verdict;
     $('scoreCard').classList.toggle('server', Boolean(r.label));
-
-    $('resultNote').hidden = !r.notes?.length;
-    $('resultNote').replaceChildren(...(r.notes || []).map(text => {
-      const p = document.createElement('p');
-      p.textContent = text;
-      return p;
-    }));
 
     // Phạm vi đã kiểm tra
     const chips = $('coverageChips');
@@ -564,14 +557,14 @@
       .filter(f => f !== top)
       .sort((a, b) => (b.points ?? -999) - (a.points ?? -999) || a.i - b.i);
 
-    $('focusBox').hidden = !top;
+    // Kết quả từ máy chủ có danh sách dấu hiệu riêng do social.js vẽ.
+    $('focusBox').hidden = !top || Boolean(r.label);
     if (top) {
       $('focusText').textContent = top.short;
-      if (r.label && top.note) $('focusText').append(quoteNode(top.note));
       $('focusPoints').textContent = signed(top.points);
     }
 
-    $('factorBox').hidden = rest.length === 0;
+    $('factorBox').hidden = rest.length === 0 || Boolean(r.label);
     $('factorTitle').textContent = top ? 'Các yếu tố khác' : 'Lý do';
 
     const list = $('factorList');
@@ -585,7 +578,6 @@
       const text = document.createElement('span');
       text.className = 'txt';
       text.textContent = f.short;
-      if (r.label && f.note) text.append(quoteNode(f.note));
 
       li.append(dot, text);
 
@@ -603,7 +595,14 @@
     advice.replaceChildren();
     for (const text of r.advices) {
       const li = document.createElement('li');
-      li.textContent = text;
+      const line = document.createElement('span');
+      if (text.title) {
+        const title = document.createElement('b');
+        title.textContent = text.title + ': ';
+        line.append(title);
+      }
+      line.append(text.title ? text.text : text);
+      li.append(line);
       advice.append(li);
     }
 
@@ -628,47 +627,45 @@
     updateStars();
   }
 
-  function quoteNode(text) {
-    const node = document.createElement('small');
-    node.className = 'quote';
-    node.textContent = text;
-    return node;
-  }
-
   // Kết quả của kiểm tra tài khoản Facebook, mức và điểm do máy chủ quyết định.
-  function showServerResult(link, result, { retake, unchecked }) {
+  // corrected: người mua vừa sửa một dấu hiệu, nên giữ nguyên chỗ đang xem và cập nhật hồ sơ đã lưu.
+  async function showServerResult(link, result, corrected) {
     const points = result.signals.map(s => s.points);
-    const enough = result.level !== 'insufficient';
-    const notes = [];
-    if (result.read_by === 'buyer') notes.push('Kết quả này dựa trên câu trả lời của bạn, không phải do AI đọc ảnh.');
-    if (retake.length) notes.push('Cần chụp thêm hoặc chụp lại: ' + retake.join(', ') + '.');
-    if (unchecked.length) notes.push('Chưa kiểm tra được: ' + unchecked.map(t => t.toLowerCase()).join('; ') + '.');
-
-    openResult({
+    const next = {
       mode: 'social',
       scenario: null,
       demo: false,
       level: result.level,
       label: result.label,
       color: SERVER_COLORS[result.level] || 'unknown',
-      notice: result.notice,
-      score: enough ? result.score : null,
-      notes,
+      verdict: result.verdict,
+      score: result.level === 'insufficient' ? null : result.score,
       formula: (points.length ? 'Điểm = ' + points.join(' + ') + ' = ' + points.reduce((a, b) => a + b, 0) + '. ' : 'Không có dấu hiệu nào được cộng điểm. ') +
-        'Nhiều dấu hiệu rủi ro: có một dấu hiệu mạnh, hoặc từ 45 điểm với ít nhất hai dấu hiệu vừa. Cần thận trọng: từ 20 điểm.',
-      factors: result.signals.length
-        ? result.signals.map(s => ({ cat: 'social', short: s.label, note: s.quotes.join('\n'), points: s.points, sev: s.strength === 'weak' ? 'warn' : 'bad' }))
-        : [{ short: enough ? 'Không thấy dấu hiệu nào trong các ảnh đã đọc' : 'Chưa đọc được đủ ảnh để kết luận', note: '', points: 0, sev: 'neutral' }],
+        'Đỏ: có một dấu hiệu mạnh, hoặc từ 45 điểm với ít nhất hai dấu hiệu vừa. Vàng: từ 20 điểm. Xanh: dưới 20 điểm và đọc đủ ảnh. Thiếu ảnh hoặc không đọc rõ dấu hiệu quan trọng thì đèn không sáng.',
+      factors: result.signals.map(s => ({ cat: 'social', short: s.label, note: s.quote || '', points: s.points, sev: s.strength === 'weak' ? 'warn' : 'bad' })),
       data: { values: { social: link }, attachments: {}, categories: ['social'] },
       scope: ['social'],
       createdAt: Date.now(),
       target: link,
       advices: result.advice
-    });
+    };
+    if (!corrected) {
+      openResult(next);
+      return;
+    }
+    currentResult = next;
+    renderResult();
+    if (!currentSavedId) return;
+    try {
+      const row = await transact('checks', 'get', currentSavedId);
+      if (row) await transact('checks', 'put', { ...row, updatedAt: Date.now(), result: savedDataSnapshot() });
+    } catch (e) {
+      toast('Chưa cập nhật được hồ sơ đã lưu.');
+    }
   }
 
   function showResult(data) {
-    ShieldPaySocial.hideShare();
+    ShieldPaySocial.hideReview();
     openResult(constructResult(data));
   }
 

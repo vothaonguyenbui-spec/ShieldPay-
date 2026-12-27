@@ -1,13 +1,14 @@
-# ShieldPay QuickCheck — Chrome Extension Prototype v0.4
+# ShieldPay QuickCheck — Chrome Extension Prototype v0.5
 
 **Bản thử nghiệm.** Mục **Link** kiểm tra tài khoản Facebook bằng máy chủ ShieldPay trong thư mục `backend`. Sáu mục còn lại vẫn là mô phỏng chạy trên máy: chưa có API ngân hàng hay đối chiếu nguồn ảnh/video.
 
-## Kiểm tra tài khoản Facebook (mới ở v0.4)
+## Kiểm tra tài khoản Facebook (từ v0.4)
 
 1. Chạy máy chủ theo `backend/README.md`. Địa chỉ máy chủ nằm trong `config.js`.
 2. Mở trang người bán trên Facebook, rồi **bấm biểu tượng ShieldPay ngay trên thẻ đó**. Chrome chỉ cho chụp thẻ sau lần bấm này. Mở thẻ mới hoặc sang web khác thì bấm lại một lần.
 3. Chọn **Link**, chọn hồ sơ cá nhân hay Trang, rồi mở từng phần và bấm **Chụp màn hình này**. Mỗi lần bấm chụp một màn hình, tối đa 12 ảnh. Bấm **Che** để giấu phần riêng tư.
-4. Nhập mã mời, bấm **Kiểm tra**, xác nhận các dấu hiệu, rồi xem kết quả.
+4. Nhập mã mời rồi bấm **Kiểm tra**. Kết quả hiện ngay, kèm đèn xanh, vàng hoặc đỏ. Chưa đủ dữ liệu thì không sáng đèn.
+5. Xem các dấu hiệu dưới kết quả. Bấm **Sai** nếu AI đọc nhầm, hoặc **Có** nếu AI bỏ sót, điểm và đèn sẽ đổi theo.
 
 Ảnh được gửi tới AI Gemma trên Cloudflare sau khi người dùng đồng ý. Máy chủ không lưu ảnh, tên hay link. Phần chấm điểm chỉ được lưu khi người dùng bấm đồng ý sau kết quả, và xóa được trong tab **Đã lưu**. Mức điểm chưa được kiểm chứng trên người bán thật.
 
@@ -66,7 +67,7 @@ Chọn một loại riêng lẻ (ví dụ Tài khoản) rồi bấm A/B/C vẫn 
 - `manifest.json` — Manifest V3
 - `background.js` — mở Side Panel khi nhấn biểu tượng
 - `config.js` — địa chỉ máy chủ
-- `social.js` — kiểm tra tài khoản Facebook: chụp, che, xác nhận, xin lưu
+- `social.js` — kiểm tra tài khoản Facebook: chụp, che, hiện dấu hiệu, sửa, xin lưu
 - `sidepanel.html` — giao diện (3 tab)
 - `styles.css` — bảng màu thương hiệu + màu đèn giao thông
 - `app.js` — điều hướng, dữ liệu mẫu, chấm điểm minh họa, lưu/xóa hồ sơ, đánh giá

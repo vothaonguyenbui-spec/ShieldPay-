@@ -15,7 +15,7 @@ import subprocess
 from PIL import Image
 from rapidfuzz import fuzz
 
-from shieldpay.social.reading import _words
+from shieldpay.social.reading import PRESSURE_KINDS, _words
 
 SUPPORT_RATIO = 80
 LISTS = ("posts", "items", "info_items")
@@ -85,7 +85,7 @@ def _quotes(part: dict) -> list:
 
 
 def _is_claim(value) -> bool:
-    return isinstance(value, dict) and value.get("state") == "yes" and bool(value.get("quote"))
+    return isinstance(value, dict) and (value.get("state") == "yes" or value.get("kind") in PRESSURE_KINDS) and bool(value.get("quote"))
 
 
 def _text_of(item) -> str:

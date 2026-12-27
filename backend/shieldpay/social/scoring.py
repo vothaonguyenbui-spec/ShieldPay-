@@ -1,7 +1,8 @@
 """Chấm điểm rủi ro cho tài khoản Facebook của người bán.
 
 Phần này chỉ cộng điểm theo rules.json. Nó không đọc ảnh, không gọi AI và không
-lưu gì. Đầu vào là các dấu hiệu mà người mua đã xem và xác nhận.
+lưu gì. Dấu hiệu được tính điểm ngay cả khi người mua chưa xác nhận, nhưng kết quả ghi rõ
+dấu hiệu nào chưa được xác nhận.
 """
 
 from __future__ import annotations
@@ -27,7 +28,8 @@ def score_account(check: dict) -> dict:
       photos        {tên ảnh: "ok" | "missing" | "unreadable"}; không ghi = missing
       signals       {mã dấu hiệu: {"state", "quote", "confirmed_by_buyer"}};
                     không ghi = unreadable, không bao giờ được hiểu là "no"
-      reached_page_end  True khi ảnh bài cũ cho thấy đã cuộn hết trang
+      reached_page_end  True khi biết chắc trang không còn bài nào cũ hơn. Chỉ cần cho
+                    câu "có" của dấu hiệu chỉ có bài gần đây, không cần cho câu "không".
       read_by       "ai" (mặc định), hoặc "buyer" khi AI lỗi và người mua tự chọn.
                     Khi "buyer", ảnh người mua xem được vẫn ghi là "ok".
     """
@@ -47,7 +49,9 @@ def score_account(check: dict) -> dict:
         answer = answers.get(signal_id, {"state": "unreadable"})
         state = answer["state"]
 
-        if not _has_evidence(rule, photos, page_end):
+        if state == "yes" and rule.get("yes_needs_page_end") and not page_end:
+            state = "unreadable"
+        if not _has_evidence(rule, photos):
             if rule.get("optional"):
                 not_checked.append(signal_id)
                 continue
@@ -58,9 +62,6 @@ def score_account(check: dict) -> dict:
         if state == "unreadable":
             (not_checked if rule.get("optional") else unreadable).append(signal_id)
         elif state == "yes":
-            confirmed = answer.get("confirmed_by_buyer") is True
-            if rule.get("must_confirm") and not confirmed:
-                raise InvalidCheck(f"{signal_id} cần người mua xác nhận trước khi chấm")
             found.append({
                 "id": signal_id,
                 "label": rule["label"],
@@ -68,7 +69,8 @@ def score_account(check: dict) -> dict:
                 "points": rule["points"][account_type],
                 "state": "yes",
                 "quote": answer.get("quote"),
-                "confirmed_by_buyer": confirmed,
+                "must_confirm": bool(rule.get("must_confirm")),
+                "confirmed_by_buyer": answer.get("confirmed_by_buyer") is True,
             })
 
     # "Một người tố" không cộng cùng "từ hai người tố".
@@ -79,6 +81,8 @@ def score_account(check: dict) -> dict:
     total = sum(s["points"] for s in found)
     level = _choose_level(total, found, photos_to_retake, unreadable)
 
+    found.sort(key=lambda s: -s["points"])
+
     return {
         "method": "social",
         "rules_version": RULES["version"],
@@ -87,13 +91,26 @@ def score_account(check: dict) -> dict:
         "level": level,
         "label": RULES["levels"][level]["label"],
         "score": min(total, RULES["thresholds"]["max_shown"]),
-        "signals": sorted(found, key=lambda s: -s["points"]),
+        "verdict": RULES["levels"][level]["verdict"],
+        "signals": found,
         "unreadable": unreadable,
         "not_checked": not_checked,
         "photos_to_retake": photos_to_retake,
-        "advice": RULES["levels"][level]["advice"],
-        "notice": RULES["notice"],
+        "advice": _advice(level, found, photos_to_retake, unreadable),
     }
+
+
+def _advice(level: str, found: list, photos_to_retake: list, unreadable: list) -> list:
+    """Lời khuyên soạn sẵn cho từng dấu hiệu tìm thấy, dấu hiệu nặng điểm đứng trước."""
+    advice = [RULES["levels"][level]["advice"]]
+    if level == "insufficient":
+        unclear = {p for s in unreadable if RULES["signals"][s]["strength"] != "weak"
+                   for p in RULES["signals"][s]["needs_all"]} - set(photos_to_retake)
+        for title, photos in (("Chụp lại rõ hơn", unclear), ("Chụp thêm", photos_to_retake)):
+            if photos:
+                names = ", ".join(label for p, label in RULES["photos"].items() if p in photos)
+                advice.insert(0, {"title": title, "text": names + "."})
+    return advice + [RULES["signals"][s["id"]]["advice"] for s in found]
 
 
 def _choose_level(total: int, found: list, photos_to_retake: list, unreadable: list) -> str:
@@ -117,9 +134,7 @@ def _rules_for(account_type: str) -> dict:
     return {k: r for k, r in RULES["signals"].items() if account_type in r["points"]}
 
 
-def _has_evidence(rule: dict, photos: dict, page_end: bool) -> bool:
-    if rule.get("needs_page_end") and not page_end:
-        return False
+def _has_evidence(rule: dict, photos: dict) -> bool:
     if "needs_any" in rule:
         return any(photos[p] == "ok" for p in rule["needs_any"])
     return all(photos[p] == "ok" for p in rule["needs_all"])

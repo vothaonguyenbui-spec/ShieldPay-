@@ -38,6 +38,10 @@ def _list(item: dict) -> dict:
 
 
 FOUND = _obj(state=STATE, quote=TEXT)
+# AI phân loại câu bán hàng, còn mã quyết định loại nào là ép. Hỏi thẳng "có ép không"
+# thì AI hay tính cả những câu chỉ hướng dẫn thanh toán.
+PRESSURE_KINDS = ["demands_deposit", "refuses_cod", "rushes_buyer"]
+PRESSURE = _obj(kind={"type": "string", "enum": [*PRESSURE_KINDS, "payment_info", "none", "unreadable"]}, quote=TEXT)
 POST = _obj(date=TEXT, text=TEXT)
 COMMENT_KINDS = ["accuses_seller", "asks", "complains", "praises", "other"]
 COMMENT = _obj(name=TEXT, quote=TEXT, kind={"type": "string", "enum": COMMENT_KINDS})
@@ -69,7 +73,13 @@ ASK = {
     "recent_posts": """ẢNH "recent_posts" (các bài mới nhất):
 - posts: từng bài, gồm ngày đăng chép nguyên văn và tối đa 12 chữ đầu của bài. Bỏ qua bài ghim.
 - other_shop_image: "yes" nếu trên ảnh sản phẩm có tên, logo hoặc số điện thoại của một shop khác với tên tài khoản này, quote là chữ đó.
-- pressure: "yes" nếu bài bắt đặt cọc hoặc chuyển khoản trước, từ chối COD, hoặc hối thúc mua ngay.""",
+- pressure: chỉ xét chữ của người bán. kind là loại đầu tiên khớp trong danh sách, quote là đúng một câu làm bằng chứng:
+  "demands_deposit": bắt buộc đặt cọc hoặc trả tiền trước thì mới bán, mới giữ hàng hoặc mới gửi hàng.
+  "refuses_cod": nói rõ không nhận COD hoặc không cho kiểm hàng.
+  "rushes_buyer": hối thúc trả tiền ngay, ví dụ chỉ còn hôm nay, không chuyển liền thì mất.
+  "payment_info": có nói về thanh toán nhưng không thuộc ba loại trên, ví dụ có nhận chuyển khoản, báo khi nào mới chuyển khoản, có COD, hứa hoàn tiền, không giữ hàng cho người hay hủy.
+  "none": không nói gì về thanh toán hay thời hạn.
+  "unreadable": không đọc được.""",
     "old_posts": """ẢNH "old_posts" (các bài cũ hơn):
 - posts: như trên.
 - end_of_page: "yes" nếu thấy dấu hiệu đã hết bài viết ở cuối trang, "no" nếu không thấy.
@@ -91,11 +101,11 @@ FIELDS = {
     "about": {"info_items": _list(TEXT)},
     "transparency": {"created_date": TEXT, "unrelated_former_name": FOUND, "foreign_admin": FOUND},
     "official_account": {"display_name": TEXT, "picture_here": TEXT, "picture_in_profile_top": TEXT, "same_picture": STATE},
-    "recent_posts": {"posts": _list(POST), "other_shop_image": FOUND, "pressure": FOUND},
+    "recent_posts": {"posts": _list(POST), "other_shop_image": FOUND, "pressure": PRESSURE},
     "old_posts": {"posts": _list(POST), "end_of_page": STATE, "content_change": FOUND},
     "comments": {
         "commenting": {"type": "string", "enum": ["open", "limited", "off", "unreadable"]},
-        "pressure": FOUND, "items": _list(COMMENT),
+        "pressure": PRESSURE, "items": _list(COMMENT),
     },
 }
 
@@ -141,7 +151,7 @@ def to_check(raw: dict, account_type: str, link: str, given: list, today: date) 
         "impersonation": _impersonation(top, part["official_account"]),
         "similar_praise": _similar_praise(comments),
         "other_shop_images": _found(part["recent_posts"].get("other_shop_image")),
-        "pressure_tactics": _either(part["recent_posts"].get("pressure"), comments.get("pressure")),
+        "pressure_tactics": _either(_pressure(part["recent_posts"]), _pressure(comments)),
         "comments_restricted": _restricted(comments),
         "content_change": _content_change(part["old_posts"]),
         "link_name_mismatch": _link_mismatch(link, top.get("display_name")),
@@ -155,7 +165,8 @@ def to_check(raw: dict, account_type: str, link: str, given: list, today: date) 
     # Ảnh thiếu hoặc không đọc được thì không dùng câu trả lời dựa trên ảnh đó.
     for signal_id, signal in signals.items():
         rule = RULES["signals"][signal_id]
-        if not all(photos.get(p) == "ok" for p in rule.get("needs_all", [])):
+        ready = [photos.get(p) == "ok" for p in rule.get("needs_all") or rule["needs_any"]]
+        if not (all(ready) if "needs_all" in rule else any(ready)):
             signal.update(state="unreadable", quote="")
     return {
         "account_type": account_type,
@@ -235,6 +246,15 @@ def _found(answer) -> dict:
     if not isinstance(answer, dict) or answer.get("state") not in ("yes", "no"):
         return _signal("unreadable")
     return _signal(answer["state"], str(answer.get("quote") or "") if answer["state"] == "yes" else "")
+
+
+def _pressure(part: dict) -> dict:
+    """Đổi loại câu bán hàng thành có hoặc không. Ảnh không đọc được thì không dùng."""
+    answer = part.get("pressure")
+    kind = answer.get("kind") if isinstance(answer, dict) and part.get("readable") in ("all", "part") else None
+    if kind in PRESSURE_KINDS:
+        return {"state": "yes", "quote": answer.get("quote")}
+    return {"state": "no" if kind in ("payment_info", "none") else "unreadable"}
 
 
 def _either(first, second) -> dict:
@@ -326,12 +346,14 @@ def _link_mismatch(link: str, display_name) -> dict:
 
 
 def _only_recent(recent: dict, old: dict, today: date) -> dict:
-    posts = [p for part in (recent, old) for p in part.get("posts") or [] if isinstance(p, dict)]
+    """Một bài cũ hơn 30 ngày là đủ để nói "không". Muốn nói "có" thì phải thấy hết trang."""
+    readable = [part for part in (recent, old) if part.get("readable") in ("all", "part")]
+    posts = [p for part in readable for p in part.get("posts") or [] if isinstance(p, dict)]
     dates = [parse_date(p.get("date"), today) for p in posts]
     limit = today - timedelta(days=RECENT_DAYS)
     if any(d and d < limit for d in dates):
         return _signal("no")
-    if not dates or None in dates:
+    if not dates or None in dates or old.get("end_of_page") != "yes":
         return _signal("unreadable")
     return _signal("yes")
 

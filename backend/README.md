@@ -42,10 +42,11 @@ python3 compare_ai.py gemma
 python3 compare_ai.py qwen P01 G05
 python3 compare_ai.py gemma --xau
 python3 -m tests.hard_comments gemma
+python3 -m tests.hard_posts gemma
 python3 -m tests.impersonation_pairs gemma
 ```
 
-`--xau` làm ảnh mờ đi trước khi đọc. `hard_comments` thử 12 trang bình luận khó. `impersonation_pairs` thử 20 cặp trang mạo danh và 20 cặp chỉ giống tên.
+`--xau` làm ảnh mờ đi trước khi đọc. `hard_comments` thử 12 trang bình luận khó. `hard_posts` thử 12 câu bán hàng dễ nhầm với ép cọc. `impersonation_pairs` thử 20 cặp trang mạo danh và 20 cặp chỉ giống tên.
 
 Một AI đạt khi đọc đúng ít nhất 90% dấu hiệu của cả 35 hồ sơ và không bịa lời tố cáo nào. Ảnh giả lập rõ hơn ảnh thật, nên kết quả thật có thể thấp hơn.
 
@@ -70,7 +71,7 @@ Hai công tắc `USE_SECOND_READING` và `USE_AVATAR_HASH` nằm ở đầu `shi
 - `shieldpay/social/providers.py`: gửi ảnh tới Gemma (Cloudflare) hoặc Qwen (Groq).
 - `shieldpay/social/images.py`: xóa thông tin ẩn trong ảnh và cắt ảnh cao.
 - `compare_ai.py`, `tests/evaluation.py`: so kết quả của AI với đáp án.
-- `tests/render_mocks.py`, `tests/hard_comments.py`, `tests/impersonation_pairs.py`: vẽ ảnh chụp giả lập, bình luận khó và cặp trang mạo danh.
+- `tests/render_mocks.py`, `tests/hard_comments.py`, `tests/hard_posts.py`, `tests/impersonation_pairs.py`: vẽ ảnh chụp giả lập, bình luận khó, câu bán hàng khó và cặp trang mạo danh.
 - `tests/mock_profiles.json`: hồ sơ giả lập và kết quả tính tay. Mọi tên và link đều là bịa.
 - `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_server.py`: kiểm tra tự động.
 
@@ -84,4 +85,10 @@ Xét từ trên xuống, dừng ở điều kiện đầu tiên đúng:
 4. **Ít dấu hiệu rủi ro:** từ 5 đến 15 điểm và đọc được đủ dữ liệu.
 5. **Chưa thấy dấu hiệu rủi ro:** các trường hợp còn lại.
 
-Mã từ chối chấm khi lời tố cáo, mạo danh hoặc dấu hiệu khác cần xác nhận chưa được người mua xác nhận, và khi một dấu hiệu ghi là "có" mà ảnh làm bằng chứng bị thiếu.
+Mức 1 hiện đèn đỏ, mức 2 đèn vàng, mức 4 và 5 đèn xanh, mức 3 không sáng đèn.
+
+Kết quả hiện ngay sau khi AI đọc xong. Dấu hiệu nặng mà người mua chưa xác nhận vẫn được tính điểm, nhưng ghi rõ là chưa xác nhận. Khi người mua sửa một dấu hiệu, máy chủ chấm lại.
+
+Dấu hiệu "chỉ có bài gần đây" cần thấy hết trang thì mới tính là có. Ngược lại, chỉ một bài cũ hơn 30 ngày là đủ để tính là không.
+
+Mã từ chối chấm khi một dấu hiệu ghi là "có" mà ảnh làm bằng chứng bị thiếu.

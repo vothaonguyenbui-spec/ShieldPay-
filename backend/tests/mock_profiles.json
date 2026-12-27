@@ -125,10 +125,7 @@
       "score": 45,
       "level": "high",
       "by_hand": "45, một dấu hiệu mạnh",
-      "not_checked": [
-        "content_change",
-        "only_recent_posts"
-      ]
+      "not_checked": ["content_change"]
     }
   },
   {
@@ -148,11 +145,7 @@
       "not_counted": [
         "impersonation"
       ],
-      "not_checked": [
-        "impersonation",
-        "content_change",
-        "only_recent_posts"
-      ]
+      "not_checked": ["impersonation", "content_change"]
     }
   },
   {
@@ -447,11 +440,7 @@
       "score": 0,
       "level": "none_seen",
       "by_hand": "0, các dấu hiệu này không làm thiếu dữ liệu",
-      "not_checked": [
-        "impersonation",
-        "content_change",
-        "only_recent_posts"
-      ]
+      "not_checked": ["impersonation", "content_change"]
     }
   },
   {

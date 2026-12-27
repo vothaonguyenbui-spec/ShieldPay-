@@ -120,8 +120,7 @@ def questions(check: dict) -> list:
         photos = rule.get("needs_any") or rule["needs_all"]
         ready = [check["photos"].get(p) == "ok" for p in photos]
         rows.append({
-            "id": signal_id, "label": rule["label"], "photos": photos,
-            "must_confirm": bool(rule.get("must_confirm")),
+            "id": signal_id, "label": rule["label"], "unclear": rule.get("unclear", rule["label"]), "photos": photos,
             "can_answer": any(ready) if "needs_any" in rule else all(ready),
         })
     return rows
@@ -144,12 +143,14 @@ async def read(request: Request) -> dict:
         try:
             check = await run_in_threadpool(read_account, files, account_type, link, today())
         except AiError as error:
-            problem = "ai_error"
+            # Cloudflare báo hết mức miễn phí trong ngày bằng câu có chữ "neurons".
+            problem = "daily_limit" if "neurons" in str(error) else "ai_error"
             log.warning("AI không đọc được, mã lỗi %s", error.status or type(error).__name__)
     log.info("read type=%s images=%d seconds=%.0f problem=%s", account_type,
              sum(map(len, files.values())), time.monotonic() - started, problem)
     check = check or by_buyer(account_type, list(files))
-    return {"check": {"read_by": "ai", **check}, "questions": questions(check), "problem": problem}
+    check = {"read_by": "ai", **check}
+    return {"check": check, "questions": questions(check), "problem": problem, "result": score_account(check)}
 
 
 @app.post("/v1/social/score")

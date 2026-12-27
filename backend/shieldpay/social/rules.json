@@ -1,14 +1,13 @@
 {
-  "version": "2026-12-26.2",
+  "version": "2026-12-27.1",
   "thresholds": {"high": 45, "high_min_medium": 2, "caution": 20, "max_shown": 100},
-  "notice": "Bản thử nghiệm. Mức điểm chưa được kiểm chứng trên người bán thật.",
   "photos": {
     "profile_top": "Đầu trang",
     "about": "Phần giới thiệu",
     "transparency": "Tính minh bạch của Trang",
     "recent_posts": "Ít nhất bốn bài mới nhất",
     "comments": "Bình luận dưới một bài bán hàng",
-    "old_posts": "Các bài cũ hơn",
+    "old_posts": "Bài cũ hơn 30 ngày",
     "official_account": "Tài khoản chính thức để đối chiếu"
   },
   "required_photos": {
@@ -19,98 +18,119 @@
   "levels": {
     "high": {
       "label": "Nhiều dấu hiệu rủi ro",
-      "advice": ["Không nên chuyển tiền trước.", "Nếu vẫn muốn mua, chỉ trả tiền sau khi nhận và kiểm tra hàng."]
+      "verdict": "Nên dừng lại, chưa chuyển tiền.",
+      "advice": {"title": "Trước hết", "text": "Chưa chuyển tiền cho tài khoản này."}
     },
     "caution": {
       "label": "Cần thận trọng",
-      "advice": ["Đọc từng dấu hiệu bên dưới trước khi quyết định.", "Ưu tiên nhận và kiểm tra hàng rồi mới trả tiền."]
+      "verdict": "Nên làm rõ trước khi chuyển tiền.",
+      "advice": {"title": "Trước hết", "text": "Làm rõ các điểm dưới đây rồi mới quyết định chuyển tiền."}
     },
     "insufficient": {
       "label": "Chưa đủ dữ liệu",
-      "advice": ["Chụp bổ sung ảnh còn thiếu hoặc chưa đọc được rồi kiểm tra lại.", "Chưa nên dựa vào kết quả này để chuyển tiền."]
+      "verdict": "Chưa đọc đủ ảnh để kết luận.",
+      "advice": {"title": "Trong lúc chờ", "text": "Chưa nên dựa vào kết quả này để chuyển tiền."}
     },
     "few_signs": {
       "label": "Ít dấu hiệu rủi ro",
-      "advice": ["Xem các dấu hiệu bên dưới. Ít dấu hiệu không có nghĩa là người bán an toàn.", "Vẫn nên nhận và kiểm tra hàng rồi mới trả tiền."]
+      "verdict": "Ít dấu hiệu không có nghĩa là an toàn.",
+      "advice": {"title": "Khi mua", "text": "Nhận và kiểm tra hàng rồi mới trả tiền."}
     },
     "none_seen": {
       "label": "Chưa thấy dấu hiệu rủi ro",
-      "advice": ["Kết quả này không có nghĩa là người bán an toàn.", "Vẫn nên nhận và kiểm tra hàng rồi mới trả tiền."]
+      "verdict": "Chưa thấy dấu hiệu không có nghĩa là an toàn.",
+      "advice": {"title": "Khi mua", "text": "Nhận và kiểm tra hàng rồi mới trả tiền."}
     }
   },
   "signals": {
     "many_accusers": {
       "label": "Từ hai người khác nhau trở lên tố lừa đảo hoặc không giao hàng",
+      "advice": {"title": "Nhiều người tố", "text": "Đừng chuyển tiền trước. Mở lại các bình luận đó, xem người bán trả lời thế nào và hỏi người tố nếu được."},
       "strength": "strong", "points": {"personal": 45, "page": 45},
       "needs_all": ["comments"], "must_confirm": true
     },
     "impersonation": {
       "label": "Dùng tên và ảnh của thương hiệu hoặc người khác",
+      "advice": {"title": "Nghi mạo danh", "text": "Nhắn cho tài khoản chính thức để hỏi trang này có phải của họ không. Chỉ mua qua kênh mà tài khoản đó công bố."},
       "strength": "strong", "points": {"personal": 45, "page": 45},
       "needs_all": ["profile_top", "official_account"], "optional": true, "must_confirm": true
     },
     "one_accuser": {
       "label": "Một người tố lừa đảo hoặc không giao hàng",
+      "advice": {"title": "Có người tố", "text": "Mở lại bình luận đó, xem người bán trả lời thế nào và hỏi người tố nếu được. Chưa rõ thì đừng chuyển tiền trước."},
       "strength": "medium", "points": {"personal": 25, "page": 25},
       "needs_all": ["comments"], "must_confirm": true, "replaced_by": "many_accusers"
     },
     "content_change": {
       "label": "Nội dung cũ và mới như của hai người khác nhau, rồi chuyển hẳn sang bán hàng",
+      "advice": {"title": "Nội dung đổi hẳn", "text": "Hỏi vì sao trang chuyển sang bán hàng, và nhờ gọi video cho xem hàng. Tài khoản có thể đã bị bán lại hoặc bị chiếm."},
       "strength": "medium", "points": {"personal": 15},
-      "needs_all": ["profile_top", "recent_posts"], "optional": true, "must_confirm": true
+      "needs_all": ["profile_top", "recent_posts", "old_posts"], "optional": true, "must_confirm": true
     },
     "unrelated_former_name": {
       "label": "Trang từng mang tên không liên quan đến shop hiện tại",
+      "advice": {"title": "Từng mang tên khác", "text": "Hỏi vì sao Trang đổi tên, và tìm đánh giá cũ về đúng mặt hàng này. Trang có thể đã được mua lại."},
       "strength": "medium", "points": {"page": 20},
       "needs_all": ["transparency"], "must_confirm": true
     },
     "foreign_admin": {
       "label": "Tự nhận là shop trong nước nhưng người quản lý ở nước ngoài",
+      "advice": {"title": "Quản lý ở nước ngoài", "text": "Hỏi địa chỉ shop trong nước và nơi gửi hàng. Nếu họ né tránh, đừng chuyển tiền trước."},
       "strength": "medium", "points": {"page": 15},
       "needs_all": ["transparency"], "must_confirm": true
     },
     "similar_praise": {
       "label": "Nhiều bình luận khen giống nhau",
+      "advice": {"title": "Lời khen giống nhau", "text": "Đừng dựa vào các lời khen này. Thử nhắn một người đã khen, hỏi họ mua gì và nhận hàng khi nào."},
       "strength": "medium", "points": {"personal": 15, "page": 15},
       "needs_all": ["comments"]
     },
     "other_shop_images": {
       "label": "Ảnh hàng mang tên, logo hoặc số điện thoại của shop khác",
+      "advice": {"title": "Ảnh của shop khác", "text": "Nhờ người bán chụp món hàng kèm tờ giấy ghi tên bạn và ngày hôm nay."},
       "strength": "weak", "points": {"personal": 10, "page": 10},
       "needs_all": ["recent_posts"]
     },
     "link_name_mismatch": {
       "label": "Tên trong link khác hẳn tên đang hiển thị",
+      "advice": {"title": "Tên trong link khác", "text": "Hỏi vì sao hai tên khác nhau, và so với tên chủ tài khoản ngân hàng trước khi chuyển tiền."},
       "strength": "weak", "points": {"personal": 10},
       "needs_all": ["profile_top"]
     },
     "only_recent_posts": {
-      "label": "Đã cuộn hết trang mà chỉ thấy bài đăng trong khoảng 30 ngày gần đây",
+      "label": "Tài khoản chỉ có bài đăng trong khoảng 30 ngày gần đây",
+      "unclear": "Chưa rõ tài khoản có bài cũ hơn 30 ngày hay không",
+      "advice": {"title": "Chỉ có bài gần đây", "text": "Hỏi trước đây họ bán ở đâu và xin xem đánh giá cũ. Nếu vẫn mua, nên thử món nhỏ trước."},
       "strength": "weak", "points": {"personal": 10},
-      "needs_all": ["recent_posts", "old_posts"], "optional": true, "needs_page_end": true
+      "needs_any": ["recent_posts", "old_posts"], "optional": true, "yes_needs_page_end": true
     },
     "page_under_90_days": {
       "label": "Trang lập chưa đến 90 ngày",
+      "advice": {"title": "Trang còn mới", "text": "Tìm đánh giá về shop ở nơi khác, vì Trang mới chưa có nhiều phản hồi. Nếu vẫn mua, nên thử món nhỏ trước."},
       "strength": "weak", "points": {"page": 10},
       "needs_all": ["transparency"]
     },
     "pressure_tactics": {
       "label": "Bài đăng ép cọc, từ chối COD hoặc thúc giục mua ngay",
+      "advice": {"title": "Ép cọc hoặc từ chối COD", "text": "Đề nghị COD được kiểm hàng. Nếu họ từ chối, đừng chuyển trước toàn bộ tiền."},
       "strength": "weak", "points": {"personal": 10, "page": 10},
       "needs_any": ["recent_posts", "comments"]
     },
     "comments_restricted": {
       "label": "Tắt hoặc giới hạn bình luận ở bài bán hàng",
+      "advice": {"title": "Giới hạn bình luận", "text": "Xem mục Đánh giá hoặc tìm tên shop trong các nhóm mua bán, vì bài này không cho thấy hết phản hồi."},
       "strength": "weak", "points": {"personal": 5, "page": 5},
       "needs_all": ["comments"]
     },
     "empty_profile": {
       "label": "Không có ảnh đại diện và gần như không có thông tin giới thiệu",
+      "advice": {"title": "Hồ sơ trống", "text": "Xin số điện thoại hoặc địa chỉ để đối chiếu, rồi gọi thử."},
       "strength": "weak", "points": {"personal": 5},
       "needs_all": ["profile_top", "about"]
     },
     "no_contact_info": {
       "label": "Không có địa chỉ và số điện thoại",
+      "advice": {"title": "Không có liên hệ", "text": "Xin địa chỉ và số điện thoại của shop, rồi gọi thử trước khi đặt hàng."},
       "strength": "weak", "points": {"page": 5},
       "needs_all": ["profile_top"]
     }

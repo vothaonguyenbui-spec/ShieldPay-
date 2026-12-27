@@ -1,6 +1,6 @@
-# ShieldPay QuickCheck — Chrome Extension Prototype v0.6
+# ShieldPay QuickCheck — Chrome Extension Prototype v0.7
 
-**Bản thử nghiệm.** Mục **Link** kiểm tra tài khoản Facebook bằng máy chủ ShieldPay trong thư mục `backend`. Mục **SĐT** hướng dẫn người mua tra số rồi chấm điểm câu trả lời. Năm mục còn lại vẫn là mô phỏng chạy trên máy: chưa có API ngân hàng hay đối chiếu nguồn ảnh/video.
+**Bản thử nghiệm.** Mục **Link** kiểm tra tài khoản Facebook bằng máy chủ ShieldPay trong thư mục `backend`. Mục **SĐT** tự tra số trên checkscam.vn và trên web rồi chấm điểm. Năm mục còn lại vẫn là mô phỏng chạy trên máy: chưa có API ngân hàng hay đối chiếu nguồn ảnh/video.
 
 ## Kiểm tra tài khoản Facebook (từ v0.4)
 
@@ -12,14 +12,18 @@
 
 Ảnh được gửi tới AI Gemini của Google sau khi người dùng đồng ý. Máy chủ không lưu ảnh, tên hay link. Phần chấm điểm chỉ được lưu khi người dùng bấm đồng ý sau kết quả, và xóa được trong tab **Đã lưu**. Mức điểm chưa được kiểm chứng trên người bán thật.
 
-## Kiểm tra số điện thoại (từ v0.6)
+## Kiểm tra số điện thoại (từ v0.7)
 
 1. Chạy máy chủ theo `backend/README.md`. Mục này không dùng AI.
-2. Chọn **SĐT** và nhập số. Tiện ích cho biết đó là loại số gì, và đầu số có hay bị cảnh báo không.
-3. Bấm **Mở checkscam.vn** và **Mở Google**. Số được điền sẵn. Xem có ai tố đúng số này không rồi chọn câu trả lời. checkaduytin.vn, nTrust và gọi thử là không bắt buộc.
-4. Nhập mã mời rồi bấm **Kiểm tra**. Muốn đổi câu trả lời thì bấm **Sửa câu trả lời**.
+2. Chọn **SĐT**, nhập số và mã mời, rồi bấm **Kiểm tra**. Lần đầu ShieldPay hỏi đồng ý gửi số đi tra.
+3. Kết quả hiện ngay. Hộp **Đã tra ở đâu** liệt kê các bài tố tìm được. Mở link để xem, rồi bấm **Sai** nếu bài đó không tố số này, điểm và đèn sẽ đổi theo.
+4. Muốn chắc hơn thì trả lời thêm ở mục **Tự kiểm tra thêm**: Google, checkaduytin.vn, nTrust, gọi thử.
 
-Máy chủ ShieldPay không nhận số điện thoại, chỉ nhận các câu trả lời có hoặc không. Trang tra cứu mà người mua bấm mở thì có thấy số đó. Chưa ai tố một số không có nghĩa là số đó an toàn. Mức điểm chưa được kiểm chứng trên người bán thật.
+**Số chính thức.** Số tổng đài có trong `official-numbers.js` được 0 điểm và đèn xanh, không gửi số đi đâu. Mỗi số trong danh sách lấy từ trang của chính đơn vị đó. Kẻ gian có thể giả số này khi gọi đến, nên kết quả nhắc người dùng tự gọi lại.
+
+**Nơi tra số.** Tiện ích hỏi thẳng checkscam.vn, còn tìm trên web thì qua máy chủ ShieldPay tới Brave Search. Máy chủ không lưu số. Không tra được một nơi thì ghi rõ, không coi là không ai tố. Không tra được checkscam.vn thì đèn không sáng, trừ khi nơi khác đã có dấu hiệu. Trang này có chặn truy cập tự động từ một số mạng, và cần xin phép họ trước khi cho người ngoài dùng.
+
+Bài tìm trên web là máy tự lọc nên có thể nhầm. Khi người mua chưa bấm **Đúng**, tất cả bài đó chỉ tính bằng một bài và không tự làm đèn đỏ. Mức điểm chưa được kiểm chứng trên người bán thật.
 
 ## 1. Cài vào Chrome
 
@@ -66,7 +70,7 @@ Chọn một loại riêng lẻ (ví dụ Tài khoản) rồi bấm A/B/C vẫn 
 
 - **Không tự động lưu.** Dữ liệu đang nhập chỉ nằm trong phiên; bấm **Lưu hồ sơ** mới ghi vào IndexedDB của Extension **trên máy này**. Chỉ mục Link và mục SĐT gửi dữ liệu lên máy chủ, như mô tả ở trên.
 - **Năm mục mô phỏng không chấm điểm thông tin thật.** Chỉ dữ liệu khớp hoàn toàn bộ mẫu mới có điểm; thông tin tự nhập hiện **Chưa đủ dữ liệu**. Điểm là phép cộng/trừ trọng số demo trên dữ liệu hư cấu, không dùng để quyết định chuyển tiền.
-- Chỉ khi bấm **Dùng link trang đang mở** hoặc **Chụp màn hình này**, extension mới xem link hoặc chụp thẻ hiện tại. Extension không đọc tin nhắn, không quét trang nền, không gửi request tự động.
+- Chỉ khi bấm **Dùng link trang đang mở** hoặc **Chụp màn hình này**, extension mới xem link hoặc chụp thẻ hiện tại. Extension không đọc tin nhắn, không quét trang nền. Chỉ khi bấm **Kiểm tra** ở mục SĐT, extension mới gửi số đi tra.
 - Ảnh/video chỉ xem trước trên máy (tối đa 8 MB); chỉ được lưu nếu bạn bấm Lưu hồ sơ. Nên che thông tin cá nhân trước khi đính kèm minh chứng thật.
 - “Giao dịch thành công” và “Nghi bị lừa” là **tự khai**, chưa được kiểm duyệt. “Nghi bị lừa” mở website ShieldPay trong tab mới; cần tự chọn **Giao dịch → Bước 5 Scam SOS**. Chưa nộp báo cáo.
 - Xóa hồ sơ trong tab **Đã lưu** sẽ xóa cả dữ liệu đính kèm. Hồ sơ lưu từ v0.2 (cùng thư mục) vẫn đọc được.
@@ -81,6 +85,8 @@ Chọn một loại riêng lẻ (ví dụ Tài khoản) rồi bấm A/B/C vẫn 
 - `shared/review.js` — hiện dấu hiệu, sửa, xin lưu, hỏi kết cục
 - `social.js` — phần riêng của kiểm tra tài khoản Facebook
 - `phone.js` — phần riêng của kiểm tra số điện thoại
+- `phone-lookup.js` — tự tra checkscam.vn, đếm bài tố
+- `official-numbers.js` — số chính thức của các đơn vị, kèm trang nguồn
 - `phone-number.js` — nhận dạng loại số và đầu số, chạy trên máy
 - `sidepanel.html` — giao diện (3 tab)
 - `styles.css` — bảng màu thương hiệu + màu đèn giao thông

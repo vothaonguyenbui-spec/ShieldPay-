@@ -1,15 +1,15 @@
 'use strict';
 
-/* Đồ dùng chung cho mọi cách kiểm tra có máy chủ: tạo phần tử, nhớ trên máy, gọi máy chủ, xem ảnh lớn, hỏi đồng ý gửi ảnh.
+/* Đồ dùng chung cho mọi cách kiểm tra có máy chủ: tạo phần tử, nhớ trên máy, gọi máy chủ, xem ảnh lớn, hỏi đồng ý gửi dữ liệu.
  */
 globalThis.ShieldPayTools = (() => {
 
   const $ = id => document.getElementById(id);
   const API = globalThis.SHIELDPAY_API;
-  // Đổi nơi nhận ảnh thì đổi tên này để hỏi lại người dùng.
-  const CONSENT = 'sp-consent-google';
+  // Mỗi hộp hỏi đồng ý trong sidepanel.html có một tên để nhớ. Đổi nơi nhận dữ liệu thì đổi tên để hỏi lại người dùng.
+  const CONSENTS = { photos: 'sp-consent-google', phone: 'sp-consent-checkscam-brave' };
 
-  let afterConsent = null;
+  let asking = null;            // {kind, next} đang chờ người dùng trả lời
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -67,21 +67,26 @@ globalThis.ShieldPayTools = (() => {
     return node;
   }
 
-  // Chạy next sau khi người dùng đồng ý gửi ảnh cho AI. Đã đồng ý một lần thì không hỏi lại.
-  function withConsent(next) {
-    if (stored(CONSENT, false)) return next();
-    afterConsent = next;
-    $('consentDialog').showModal();
+  // Chạy next sau khi người dùng đồng ý. Đã đồng ý một lần thì không hỏi lại.
+  function withConsent(kind, next) {
+    if (stored(CONSENTS[kind], false)) return next();
+    asking = { kind, next };
+    dialogOf(kind).showModal();
   }
+
+  function dialogOf(kind) { return document.querySelector(`[data-consent=${kind}]`); }
 
   function init() {
     $('viewerClose').addEventListener('click', () => $('viewerDialog').close());
-    $('consentNo').addEventListener('click', () => $('consentDialog').close());
-    $('consentYes').addEventListener('click', () => {
-      keep(CONSENT, true);
-      $('consentDialog').close();
-      afterConsent();
-    });
+    for (const kind of Object.keys(CONSENTS)) {
+      const dialog = dialogOf(kind);
+      dialog.querySelector('.secondary').addEventListener('click', () => dialog.close());
+      dialog.querySelector('.primary').addEventListener('click', () => {
+        keep(CONSENTS[kind], true);
+        dialog.close();
+        asking.next();
+      });
+    }
   }
 
   return { $, el, button, stored, keep, call, thumbnail, withConsent, init };

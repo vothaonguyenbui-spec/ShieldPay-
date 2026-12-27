@@ -1,6 +1,6 @@
 'use strict';
 
-/* ShieldPay QuickCheck v0.6 — chỉ lưu khi người dùng chủ động bấm.
+/* ShieldPay QuickCheck v0.7 — chỉ lưu khi người dùng chủ động bấm.
  * Kiểm tra tài khoản Facebook (social.js) và số điện thoại (phone.js) dùng máy chủ ShieldPay. Các mục khác chạy cục bộ:
  * điểm chỉ là ví dụ giả lập, và thông tin người dùng tự nhập không được chấm điểm.
  * KHÔNG phải công cụ xác minh tài khoản ngân hàng, phân loại lừa đảo hay phát hiện ảnh AI.
@@ -36,7 +36,7 @@
   const SERVER_CHECKS = { social: ShieldPaySocial, phone: ShieldPayPhone };
 
   // Mức do máy chủ trả về, đổi sang màu đèn. Chưa đủ dữ liệu thì không sáng đèn nào.
-  const SERVER_COLORS = { high: 'high', caution: 'medium', few_signs: 'low', none_seen: 'low', insufficient: 'unknown' };
+  const SERVER_COLORS = { high: 'high', caution: 'medium', few_signs: 'low', none_seen: 'low', official: 'low', insufficient: 'unknown' };
 
   const CAT_SHORT = {
     bank: 'Tài khoản',
@@ -650,7 +650,7 @@
       color: SERVER_COLORS[result.level] || 'unknown',
       verdict: result.verdict,
       score: result.level === 'insufficient' ? null : result.score,
-      formula: (points.length ? 'Điểm = ' + points.join(' + ') + ' = ' + points.reduce((a, b) => a + b, 0) + '. ' : 'Không có dấu hiệu nào được cộng điểm. ') +
+      formula: result.formula || (points.length ? 'Điểm = ' + points.join(' + ') + ' = ' + points.reduce((a, b) => a + b, 0) + '. ' : 'Không có dấu hiệu nào được cộng điểm. ') +
         'Đỏ: có một dấu hiệu mạnh, hoặc từ 45 điểm với ít nhất hai dấu hiệu vừa. Vàng: từ 20 điểm. ' +
         (SERVER_CHECKS[key].scoring || 'Xanh: dưới 20 điểm và đọc đủ ảnh. Thiếu ảnh hoặc không đọc rõ dấu hiệu quan trọng thì đèn không sáng.'),
       factors: result.signals.map(s => ({ cat: key, short: s.label, note: s.quote || '', points: s.points, sev: s.strength === 'weak' ? 'warn' : 'bad' })),
@@ -673,6 +673,12 @@
     } catch (e) {
       toast('Chưa cập nhật được hồ sơ đã lưu.');
     }
+  }
+
+  // Kết quả có sẵn trên máy, không cần hỏi máy chủ.
+  function showLocalResult(key, target, result) {
+    ShieldPayReview.hideReview();
+    showServerResult(key, target, result, false);
   }
 
   function showResult(data) {
@@ -1193,7 +1199,7 @@
   // Khởi động
   // ---------------------------------------------------------------
 
-  const functions = { nav, toast, showError, showResult: showServerResult };
+  const functions = { nav, toast, showError, showResult: showServerResult, showLocalResult };
   for (const part of [ShieldPayTools, ShieldPayPhotos, ...Object.values(SERVER_CHECKS), ShieldPayReview]) part.init(functions);
   setMode('bank');
   updateChips();

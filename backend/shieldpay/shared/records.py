@@ -66,16 +66,16 @@ class Store:
         with closing(self._open()) as db:
             return db.execute("DELETE FROM records WHERE id = ?", (record_id,)).rowcount == 1
 
-    def take_turn(self, code: str, code_limit: int, total_limit: int, today: date) -> str | None:
-        """Trừ một lượt. Trả về "code" hoặc "total" khi giới hạn đó đã hết, và khi đó không trừ."""
-        day = today.isoformat()
+    def take_turn(self, code: str, code_limit: int, total_limit: int, today: date, kind: str = "") -> str | None:
+        """Trừ một lượt. Mỗi kind đếm riêng. Trả về "code" hoặc "total" khi giới hạn đó đã hết, và khi đó không trừ."""
+        day, code, everyone = today.isoformat(), kind + code, kind + EVERYONE
         with closing(self._open()) as db:
             self._clear_old(db, today)
             db.execute("BEGIN IMMEDIATE")  # hai yêu cầu cùng lúc không được dùng chung lượt cuối
-            used = dict(db.execute("SELECT code, used FROM counts WHERE day = ? AND code IN (?, ?)", (day, code, EVERYONE)))
-            full = "code" if used.get(code, 0) >= code_limit else "total" if used.get(EVERYONE, 0) >= total_limit else None
+            used = dict(db.execute("SELECT code, used FROM counts WHERE day = ? AND code IN (?, ?)", (day, code, everyone)))
+            full = "code" if used.get(code, 0) >= code_limit else "total" if used.get(everyone, 0) >= total_limit else None
             if not full:
-                for name in (code, EVERYONE):
+                for name in (code, everyone):
                     db.execute("INSERT INTO counts VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET used = used + 1", (day, name))
             db.execute("COMMIT")
         return full

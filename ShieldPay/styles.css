@@ -1264,6 +1264,16 @@ select option { background: var(--deep); color: #fff; }
 
 /* ---------- Kiểm tra số điện thoại ---------- */
 
+.post { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+
+.post.dropped > :not(.signaltools) { opacity: .5; }
+
+.postlink { display: inline-block; font-size: 13px; line-height: 1.45; color: var(--primrose); overflow-wrap: anywhere; }
+
+.postdate { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+.posttext { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+
 .phonekind { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: #ffe4ab; }
 
 #phoneSteps .slots { margin-top: 10px; }

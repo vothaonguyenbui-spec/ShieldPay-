@@ -14,7 +14,7 @@ from tests.test_server import FOLDER, server
 
 # Số trong bộ này đều là bịa. Điểm và mức tính tay từ bảng điểm đã duyệt.
 CASES = json.loads(Path(__file__).with_name("mock_phones.json").read_text(encoding="utf-8"))
-SITES = ("checkscam", "google", "checkaduytin")
+SITES = ("checkscam", "web", "google", "checkaduytin")
 
 # Chép tay từ bảng đã duyệt 2026-12-27.
 APPROVED = {
@@ -58,8 +58,8 @@ class Phone(unittest.TestCase):
         self.assertEqual(score_phone(read_answers({"photos": {}, "signals": {}}))["level"], "insufficient")
 
     def test_missing_site_is_named_without_photo_words(self):
-        text = json.dumps(score_phone(read_answers(sent({"seen": ["checkscam"], "yes": []}))), ensure_ascii=False)
-        self.assertIn('"title": "Xem thêm", "text": "Google."', text)
+        text = json.dumps(score_phone(read_answers(sent({"seen": ["web"], "yes": []}))), ensure_ascii=False)
+        self.assertIn('"title": "Xem thêm", "text": "checkscam.vn."', text)
         self.assertNotIn("Chụp", text)
 
     def test_never_says_safe(self):

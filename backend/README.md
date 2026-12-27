@@ -1,6 +1,6 @@
 # ShieldPay: kiểm tra tài khoản Facebook và số điện thoại của người bán
 
-Với tài khoản Facebook, AI đọc ảnh chụp, các phần phụ kiểm tra lại AI, rồi quy tắc cố định cộng điểm rủi ro. Với số điện thoại, người mua tự tra và trả lời, không dùng AI. Máy chủ nối phần này với extension trong thư mục `ShieldPay`, hiện chỉ chạy trên máy của bạn.
+Với tài khoản Facebook, AI đọc ảnh chụp, các phần phụ kiểm tra lại AI, rồi quy tắc cố định cộng điểm rủi ro. Với số điện thoại, tiện ích tra checkscam.vn, máy chủ tìm bài tố trên web bằng Brave Search, không dùng AI. Máy chủ nối phần này với extension trong thư mục `ShieldPay`, hiện chỉ chạy trên máy của bạn.
 
 **Bản thử nghiệm.** Mức điểm chưa được kiểm chứng trên người bán thật. Hồ sơ giả lập chỉ cho biết mã làm đúng quy tắc, không cho biết quy tắc đúng.
 
@@ -24,15 +24,15 @@ Phần đọc lại chữ cần thêm Tesseract, cài bằng `brew install tesse
 bash run_server.sh
 ```
 
-Lệnh này tự cài thư viện vào thư mục `.venv`, hỏi khóa Google AI Studio, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
+Lệnh này tự cài thư viện vào thư mục `.venv`, hỏi khóa Google AI Studio và khóa Brave Search, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Chưa có khóa Brave thì nhấn Enter để bỏ qua, mục SĐT vẫn tra checkscam.vn. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
 
 Nếu tự gõ lệnh `uvicorn`, hãy giữ `--no-access-log`, vì nhật ký mặc định ghi cả địa chỉ mạng của người dùng và mã bản ghi.
 
-Các giới hạn đổi được bằng biến môi trường: `SHIELDPAY_CHECKS_PER_CODE` (20 lượt một mã mỗi ngày) và `SHIELDPAY_CHECKS_PER_DAY` (120 lượt mỗi ngày cho tất cả). Khi hết lượt hoặc AI lỗi, người mua tự chọn dấu hiệu.
+Các giới hạn đổi được bằng biến môi trường: `SHIELDPAY_CHECKS_PER_CODE` (20 lượt một mã mỗi ngày) và `SHIELDPAY_CHECKS_PER_DAY` (120 lượt mỗi ngày cho tất cả). `SHIELDPAY_SEARCHES_PER_DAY` là số lần tìm trên web mỗi ngày (30), vì Brave tặng khoảng 1.000 lượt mỗi tháng. Khi hết lượt hoặc AI lỗi, người mua tự chọn dấu hiệu.
 
 Phần chấm điểm được đồng ý lưu nằm trong tệp `shieldpay.db`, không đưa lên GitHub. Khi lên Cloud Run, phần này phải đổi sang Firestore vì tệp trên Cloud Run mất khi máy khởi động lại.
 
-Nếu tự gõ lệnh `uvicorn`, đặt khóa trong biến `GEMINI_API_KEY`. AI đang dùng là Gemini 3.5 Flash-Lite, chưa được đo trên bộ ảnh giả lập.
+Nếu tự gõ lệnh `uvicorn`, đặt khóa trong biến `GEMINI_API_KEY` và `BRAVE_API_KEY`. AI đang dùng là Gemini 3.5 Flash-Lite, chưa được đo trên bộ ảnh giả lập.
 
 Bản miễn phí của Google cấm gửi thông tin cá nhân, và Google có thể dùng ảnh để cải thiện sản phẩm. Trước khi cho người khác dùng thử cần xem lại điều này ([điều khoản](https://ai.google.dev/gemini-api/terms)).
 
@@ -86,9 +86,10 @@ Riêng kiểm tra tài khoản Facebook, trong `shieldpay/social/`:
 Riêng kiểm tra số điện thoại, trong `shieldpay/phone/`:
 
 - `rules.json`: bảng điểm, mốc điểm và câu chữ. Đổi điểm thì sửa ở đây và đổi `version`.
-- `scoring.py`: đưa bảng điểm vào cách chấm chung, và chỉ giữ lại các câu trả lời hợp lệ. Số điện thoại không được gửi lên máy chủ.
+- `scoring.py`: đưa bảng điểm vào cách chấm chung, và chỉ giữ lại các câu trả lời hợp lệ.
+- `websearch.py`: tìm bằng Brave Search, chỉ giữ bài ghi đúng số đó và có lời tố. Số chỉ nằm trong bộ nhớ khi đang tìm. Điều khoản của Brave cấm lưu kết quả tìm.
 
-Đầu số hay bị cảnh báo nằm trong `ShieldPay/phone-number.js`, vì máy chủ không biết số. Danh sách này lấy từ các cảnh báo, không phải bằng chứng số đó lừa đảo.
+Đầu số hay bị cảnh báo nằm trong `ShieldPay/phone-number.js`, vì lệnh chấm điểm không nhận số. Danh sách này lấy từ các cảnh báo, không phải bằng chứng số đó lừa đảo.
 
 Công cụ và kiểm tra:
 
@@ -96,7 +97,7 @@ Công cụ và kiểm tra:
 - `tests/render_mocks.py`, `tests/hard_comments.py`, `tests/hard_posts.py`, `tests/impersonation_pairs.py`: vẽ ảnh chụp giả lập, bình luận khó, câu bán hàng khó và cặp trang mạo danh.
 - `tests/mock_profiles.json`: hồ sơ giả lập và kết quả tính tay. Mọi tên và link đều là bịa.
 - `tests/mock_phones.json`: câu trả lời giả về số điện thoại và kết quả tính tay.
-- `tests/test_phone.py`, `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_providers.py`, `tests/test_server.py`: kiểm tra tự động.
+- `tests/test_phone.py`, `tests/test_websearch.py`, `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_providers.py`, `tests/test_server.py`: kiểm tra tự động.
 
 ## Cách chọn kết quả
 

@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "ShieldPay QuickCheck — Prototype v0.5",
+  "name": "ShieldPay QuickCheck — Prototype v0.7",
   "short_name": "ShieldPay",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "minimum_chrome_version": "116",
   "description": "ShieldPay Risk Check prototype: kiểm tra nhanh, kết quả đèn giao thông, lưu hồ sơ tự nguyện trên thiết bị.",
   "permissions": ["sidePanel", "activeTab"],
+  "host_permissions": ["https://checkscam.vn/*"],
   "action": {
     "default_title": "Mở ShieldPay QuickCheck",
     "default_icon": {"16": "assets/icon-16.png", "32": "assets/icon-32.png", "48": "assets/icon-48.png"}

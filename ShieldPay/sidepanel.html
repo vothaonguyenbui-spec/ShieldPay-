@@ -14,6 +14,8 @@
   <script src="shared/review.js" defer></script>
   <script src="social.js" defer></script>
   <script src="phone-number.js" defer></script>
+  <script src="official-numbers.js" defer></script>
+  <script src="phone-lookup.js" defer></script>
   <script src="phone.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -137,7 +139,7 @@
                 </details>
               </div>
 
-              <!-- Kiểm tra số điện thoại: người mua tự xem các trang tra cứu rồi trả lời -->
+              <!-- Kiểm tra số điện thoại: tự tra, người mua trả lời thêm nếu muốn -->
               <div id="phonePanel" hidden>
                 <p id="phoneKind" class="phonekind" role="status" hidden></p>
 
@@ -147,26 +149,23 @@
                     <div class="segment" data-ask="athome" role="group"><button type="button" value="yes" aria-pressed="false">Có</button><button type="button" value="no" aria-pressed="false">Không</button></div>
                   </div>
 
-                  <span class="label">Tra số này ở hai nơi</span>
-                  <p class="microhint">Khi bạn bấm mở, trang đó sẽ thấy số điện thoại này. ShieldPay không nhận số. Chỉ tính bài tố ghi đúng số này.</p>
-                  <div class="slots">
-                  <div class="slot">
-                    <b>checkscam.vn</b>
-                    <p>Xem có bài tố nào ghi đúng số này không.</p>
-                    <button type="button" class="secondary" data-open="checkscam">Mở checkscam.vn</button>
-                    <div class="segment" data-ask="checkscam" role="group"><button type="button" value="none" aria-pressed="false">Không có ai tố</button><button type="button" value="found" aria-pressed="false">Có người tố</button></div>
-                  </div>
-                  <div class="slot">
-                    <b>Google</b>
-                    <p>Đọc vài kết quả đầu, tìm bài tố lừa đảo có số này.</p>
-                    <button type="button" class="secondary" data-open="google">Mở Google</button>
-                    <div class="segment" data-ask="google" role="group"><button type="button" value="none" aria-pressed="false">Không có ai tố</button><button type="button" value="found" aria-pressed="false">Có người tố</button></div>
-                  </div>
-                  </div>
+                  <p class="microhint">Bấm Kiểm tra, ShieldPay tự tìm bài tố số này trên checkscam.vn và trên web.</p>
 
-                  <details class="moreslots">
-                    <summary>Kiểm tra thêm (không bắt buộc)</summary>
+                  <details class="moreslots" id="phoneMore">
+                    <summary>Tự kiểm tra thêm (không bắt buộc)</summary>
                     <div class="slots">
+                      <div class="slot" id="phoneCheckscam" hidden>
+                        <b>checkscam.vn</b>
+                        <p>ShieldPay chưa tự tra được trang này. Bạn mở xem có bài nào ghi đúng số này không.</p>
+                        <button type="button" class="secondary" data-open="checkscam">Mở checkscam.vn</button>
+                        <div class="segment" data-ask="checkscam" role="group"><button type="button" value="none" aria-pressed="false">Không có ai tố</button><button type="button" value="found" aria-pressed="false">Có người tố</button></div>
+                      </div>
+                      <div class="slot">
+                        <b>Google</b>
+                        <p>Đọc vài kết quả đầu, tìm bài tố lừa đảo có số này.</p>
+                        <button type="button" class="secondary" data-open="google">Mở Google</button>
+                        <div class="segment" data-ask="google" role="group"><button type="button" value="none" aria-pressed="false">Không có ai tố</button><button type="button" value="found" aria-pressed="false">Có người tố</button></div>
+                      </div>
                   <div class="slot">
                     <b>checkaduytin.vn</b>
                     <p>Một trang tố cáo khác.</p>
@@ -414,9 +413,10 @@
         </div>
 
 
-        <!-- Dấu hiệu máy chủ đọc được: shared/review.js vẽ hai phần này -->
+        <!-- Dấu hiệu máy chủ đọc được: shared/review.js vẽ các phần này -->
         <p id="reviewProblem" class="error" hidden></p>
         <div id="foundBox" class="box" hidden></div>
+        <div id="sourcesBox" class="box" hidden></div>
 
 
         <!-- Hộp 4: nên làm gì -->
@@ -601,14 +601,25 @@
 
 
   <!-- ========== HỘP THOẠI ========== -->
-  <dialog id="consentDialog" class="modal">
+  <dialog data-consent="photos" class="modal">
     <div class="modalheading">Gửi ảnh cho AI đọc?</div>
     <p>ShieldPay gửi ảnh bạn chụp tới AI Gemini của Google, có thể ở ngoài Việt Nam. Ảnh có thể có tên người bán và người bình luận.</p>
     <p>ShieldPay không lưu ảnh. Google có thể dùng ảnh để cải thiện sản phẩm và AI của họ, và người của Google có thể xem ảnh.</p>
     <p>Hãy che thông tin không cần thiết trước khi gửi.</p>
     <div class="modalbuttons">
-      <button type="button" id="consentNo" class="secondary">Quay lại</button>
-      <button type="button" id="consentYes" class="primary"><span>Đồng ý, gửi ảnh</span></button>
+      <button type="button" class="secondary">Quay lại</button>
+      <button type="button" class="primary"><span>Đồng ý, gửi ảnh</span></button>
+    </div>
+  </dialog>
+
+  <dialog data-consent="phone" class="modal">
+    <div class="modalheading">Tự tra số này trên mạng?</div>
+    <p>ShieldPay gửi số điện thoại tới checkscam.vn, và qua máy chủ ShieldPay tới Brave Search ở Mỹ để tìm bài tố.</p>
+    <p>ShieldPay không lưu số. Brave giữ câu tìm tối đa 90 ngày. checkscam.vn có đếm số lần một số được tra.</p>
+    <p>Số tổng đài chính thức có sẵn trong danh sách thì không gửi đi đâu.</p>
+    <div class="modalbuttons">
+      <button type="button" class="secondary">Quay lại</button>
+      <button type="button" class="primary"><span>Đồng ý, tra số</span></button>
     </div>
   </dialog>
 

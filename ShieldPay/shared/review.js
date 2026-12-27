@@ -11,6 +11,7 @@
  *   unclearChoices  {mã dấu hiệu: [[chữ trên nút, 'yes' | 'no', true]]}, dùng khi Có/Không dễ hiểu ngược
  *   extraCheck(check, editedTo)  các trường riêng gửi kèm khi chấm lại; editedTo(mã) là câu người mua đã sửa, hoặc false
  *   editInForm      true khi người mua sửa ở màn hình nhập, nên kết quả chỉ có nút quay lại đó
+ *   sources()       (không bắt buộc) các phần tử cho hộp "Đã tra ở đâu", vẽ lại mỗi khi điểm đổi
  *   words           câu chữ khác với WORDS ở dưới, khi cách kiểm tra không dùng ảnh hay AI
  */
 globalThis.ShieldPayReview = (() => {
@@ -33,7 +34,9 @@ globalThis.ShieldPayReview = (() => {
     absent: 'Dấu hiệu không phát hiện trong ảnh',
     closed: 'Chưa kiểm tra vì thiếu ảnh hoặc ảnh không đọc được',
     need: 'Cần ảnh: ',
-    privacy: 'Không lưu ảnh, tên hay link.'
+    privacy: 'Không lưu ảnh, tên hay link.',
+    edit: 'Sửa câu trả lời',
+    sources: 'Đã tra ở đâu'
   };
 
   let app = null;               // các hàm của app.js: nav, toast, showError, showResult
@@ -48,7 +51,7 @@ globalThis.ShieldPayReview = (() => {
   /* Gửi dữ liệu cho máy chủ đọc rồi hiện kết quả.
    * method  cách kiểm tra, xem "method" ở dưới
    * target  thứ được kiểm tra, ví dụ link, hiện ở đầu kết quả
-   * data    nội dung gửi lên; shots là ảnh đã gửi, để hiện lại ở từng dấu hiệu
+   * data    nội dung gửi lên, hoặc hàm nhận AbortSignal và trả về nội dung đó khi phải tra trước; shots là ảnh đã gửi, để hiện lại ở từng dấu hiệu
    */
   async function read(method, target, data, shots) {
     running?.abort();
@@ -58,7 +61,8 @@ globalThis.ShieldPayReview = (() => {
     $('readingNote').textContent = words.readingNote;
     app.nav('reading');
     try {
-      const answer = await call('POST', method.id + '/read', data, mine.signal);
+      const sent = typeof data === 'function' ? await data(mine.signal) : data;
+      const answer = await call('POST', method.id + '/read', sent, mine.signal);
       if (running !== mine) return;
       const answers = Object.fromEntries(answer.questions.map(q => [q.id, answer.check.signals[q.id].state]));
       reading = { method, target, ...answer, answers, confirmed: new Set(), shots, record: null, declined: false };
@@ -127,6 +131,34 @@ globalThis.ShieldPayReview = (() => {
     updateRecord();
   }
 
+  // Nguồn tra cứu đổi, ví dụ người mua bỏ một bài tố không đúng: thay trạng thái dấu hiệu rồi chấm lại tại chỗ.
+  // states là {mã dấu hiệu: trạng thái}. Trả về false khi không chấm lại được, và khi đó giữ nguyên như cũ.
+  async function replaceSignals(states) {
+    if (busy) return false;
+    const mine = reading;
+    const before = mine.answers;
+    mine.answers = { ...before, ...states };
+    busy = true;
+    try {
+      const result = await call('POST', mine.method.id + '/score', currentCheck());
+      if (reading !== mine) return false;
+      for (const [id, state] of Object.entries(states)) mine.check.signals[id].state = state;
+      mine.result = result;
+      await app.showResult(mine.method.id, mine.target, result, true);
+      app.toast(result.level === 'insufficient' ? 'Đã sửa: ' + result.label : `Đã sửa: ${result.score}/100, ${result.label}`);
+    } catch (e) {
+      mine.answers = before;
+      app.toast(e.message);
+      return false;
+    } finally {
+      busy = false;
+    }
+    if (reading !== mine) return false;
+    renderReview();
+    updateRecord();
+    return true;
+  }
+
   function signalRow(q, { title, note, points, evidence, actions }) {
     const row = el('div', 'signal');
     row.dataset.signal = q.id;
@@ -182,9 +214,11 @@ globalThis.ShieldPayReview = (() => {
     }));
     const foundBox = group(words.found, found.length && !method.editInForm ? 'AI có thể đọc nhầm. Bấm Sai nếu không đúng, điểm sẽ đổi theo.' : '', found);
     if (!found.length) foundBox.append(el('p', 'grouphint', 'Không có dấu hiệu nào.'));
-    if (method.editInForm) foundBox.append(button('textbtn', 'Sửa câu trả lời', () => app.nav('home')));
+    if (method.editInForm) foundBox.append(button('textbtn', words.edit, () => app.nav('home')));
     $('foundBox').replaceChildren(...foundBox.childNodes);
     $('foundBox').hidden = byBuyer && !found.length && !method.editInForm;
+
+    renderSources(words);
 
     const rest = questions.filter(q => !counted.has(q.id) && ![].concat(method.hiddenBy[q.id] || []).some(id => counted.has(id)));
     const unclear = rest.filter(q => q.can_answer && answers[q.id] !== 'no');
@@ -212,9 +246,15 @@ globalThis.ShieldPayReview = (() => {
     renderShare();
   }
 
+  function renderSources(words) {
+    const nodes = reading.method.sources?.() || [];
+    $('sourcesBox').hidden = !nodes.length;
+    $('sourcesBox').replaceChildren(el('div', 'boxtitle', words.sources), ...nodes);
+  }
+
   function hideReview() {
     reading = null;
-    for (const id of ['reviewProblem', 'foundBox', 'reviewMore', 'shareBox']) $(id).hidden = true;
+    for (const id of ['reviewProblem', 'foundBox', 'sourcesBox', 'reviewMore', 'shareBox']) $(id).hidden = true;
   }
 
 
@@ -358,5 +398,5 @@ globalThis.ShieldPayReview = (() => {
     renderRecords();
   }
 
-  return { init, read, stop, hideReview };
+  return { init, read, replaceSignals, stop, hideReview };
 })();

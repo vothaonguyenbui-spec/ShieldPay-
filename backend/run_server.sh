@@ -1,6 +1,6 @@
 #!/bin/bash
 # Chuẩn bị mọi thứ rồi chạy máy chủ ShieldPay trên máy này:  bash run_server.sh
-# Khóa Google chỉ nằm trong cửa sổ Terminal đang chạy, không ghi ra tệp nào.
+# Khóa Google và khóa Brave chỉ nằm trong cửa sổ Terminal đang chạy, không ghi ra tệp nào.
 cd "$(dirname "$0")" || exit 1
 
 if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
@@ -25,6 +25,12 @@ if [ -z "$GEMINI_API_KEY" ]; then
 fi
 # Bỏ khoảng trắng dính theo khi dán.
 export GEMINI_API_KEY="${GEMINI_API_KEY//[[:space:]]/}"
+
+if [ -z "$BRAVE_API_KEY" ]; then
+  read -r -s -p "Dán khóa Brave Search rồi nhấn Enter (chưa có thì chỉ nhấn Enter): " BRAVE_API_KEY
+  echo
+fi
+export BRAVE_API_KEY="${BRAVE_API_KEY//[[:space:]]/}"
 export SHIELDPAY_INVITE_CODES="${SHIELDPAY_INVITE_CODES:-thu-nghiem}"
 
 echo "Đang thử khóa..."
@@ -59,6 +65,24 @@ except AiError as error:
         sys.exit(f"Google không nhận yêu cầu. Hãy chụp lại dòng này:\n{error}")
     else:
         print(f"Chưa thử được khóa vì Google đang bận hoặc mất mạng (mã lỗi: {error.status}). Máy chủ vẫn chạy, chờ vài phút rồi hãy kiểm tra.")
+PY
+
+.venv/bin/python - <<'PY'
+from shieldpay.phone import websearch
+
+if not websearch.enabled():
+    print("Không có khóa Brave. Mục SĐT vẫn tra checkscam.vn, chỉ không tìm trên web.")
+else:
+    try:
+        websearch.search("ShieldPay")
+        print("Khóa Brave dùng được.")
+    except websearch.SearchError as error:
+        if websearch.used_up(error):
+            print("Brave đã hết lượt miễn phí tháng này. Mục SĐT vẫn tra checkscam.vn.")
+        elif error.status in (401, 403, 422):
+            print("Khóa Brave chưa đúng. Muốn dán lại thì nhấn Control + C rồi chạy lại. Mục SĐT vẫn tra checkscam.vn.")
+        else:
+            print(f"Chưa thử được khóa Brave (mã lỗi: {error.status}). Máy chủ vẫn chạy.")
 PY
 
 echo

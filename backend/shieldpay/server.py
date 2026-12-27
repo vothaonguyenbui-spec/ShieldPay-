@@ -10,6 +10,7 @@ import binascii
 import json
 import logging
 import os
+import re
 import secrets
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -19,6 +20,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from shieldpay.phone import websearch
 from shieldpay.phone.scoring import RULES as PHONE_RULES
 from shieldpay.phone.scoring import read_answers, score_phone
 from shieldpay.shared.images import BadImage
@@ -42,6 +44,8 @@ VIETNAM = timezone(timedelta(hours=7))
 INVITE_CODES = [c.strip() for c in os.environ.get("SHIELDPAY_INVITE_CODES", "").split(",") if c.strip()]
 CHECKS_PER_CODE = int(os.environ.get("SHIELDPAY_CHECKS_PER_CODE", "20"))
 CHECKS_PER_DAY = int(os.environ.get("SHIELDPAY_CHECKS_PER_DAY", "120"))
+# Brave tặng khoảng 1.000 lượt tìm mỗi tháng.
+SEARCHES_PER_DAY = int(os.environ.get("SHIELDPAY_SEARCHES_PER_DAY", "30"))
 store = Store(os.environ.get("SHIELDPAY_DB", "shieldpay.db"))
 
 log = logging.getLogger("uvicorn.error")
@@ -148,12 +152,35 @@ async def read_social(request: Request) -> dict:
 
 @app.post("/v1/phone/read")
 async def read_phone(request: Request) -> dict:
-    """Không gọi AI nên không trừ lượt. Số điện thoại không được gửi lên."""
+    """Chấm điểm từ những gì đã tra được. Lệnh này không cần và không nhận số điện thoại."""
     invite_code(request)
     check = read_answers(await body(request, MAX_SMALL_BYTES))
     result = score_phone(check)
     log.info("read phone level=%s", result["level"])
     return {"check": check, "questions": questions(PHONE_RULES, check), "problem": None, "result": result}
+
+
+@app.post("/v1/phone/search")
+async def search_phone(request: Request) -> dict:
+    """Tìm bài tố trên web. status: ok, off (chưa có khóa), limit (hết lượt) hoặc error. Không lưu số."""
+    code = invite_code(request)
+    sent = await body(request, MAX_SMALL_BYTES)
+    digits, foreign = sent.get("digits"), sent.get("foreign")
+    if not isinstance(digits, str) or not re.fullmatch(r"[0-9]{7,15}", digits) or not isinstance(foreign, bool):
+        raise HTTPException(400, "Số điện thoại sai khuôn")
+    posts, status = [], "ok"
+    if not websearch.enabled():
+        status = "off"
+    elif store.take_turn(code, SEARCHES_PER_DAY, SEARCHES_PER_DAY, today(), kind="web:"):
+        status = "limit"
+    else:
+        try:
+            posts = await run_in_threadpool(websearch.find_reports, digits, foreign)
+        except websearch.SearchError as error:
+            status = "limit" if websearch.used_up(error) else "error"
+            log.warning("%s", error)
+    log.info("search phone status=%s posts=%d", status, len(posts))
+    return {"status": status, "posts": posts}
 
 
 @app.post("/v1/{method}/score")

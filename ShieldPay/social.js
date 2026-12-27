@@ -62,7 +62,7 @@ globalThis.ShieldPaySocial = (() => {
       missingAccepted = true;
       return app.showError(`Còn thiếu ảnh: ${missing.map(n => PHOTOS[n][0]).join(', ')}. Hãy chụp thêm, hoặc bấm Kiểm tra lần nữa để tiếp tục khi thiếu ảnh.`);
     }
-    withConsent(() => {
+    withConsent('photos', () => {
       const shots = slots.copy();
       ShieldPayReview.read(METHOD, link, { link, account_type: accountType, photos: ShieldPayPhotos.toSend(shots) }, shots);
     });

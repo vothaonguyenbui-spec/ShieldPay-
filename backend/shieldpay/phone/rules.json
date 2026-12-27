@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-27.1",
+  "version": "2026-12-28.1",
   "thresholds": {
     "high": 45,
     "high_min_medium": 2,
@@ -9,6 +9,7 @@
   "photos": {
     "number": "Loại số",
     "checkscam": "checkscam.vn",
+    "web": "Tìm trên web",
     "google": "Google",
     "checkaduytin": "checkaduytin.vn",
     "ntrust": "Ứng dụng nTrust",
@@ -17,11 +18,12 @@
   "required_photos": {
     "phone": [
       "number",
-      "checkscam",
-      "google"
+      "checkscam"
     ]
   },
   "optional_photos": [
+    "web",
+    "google",
     "checkaduytin",
     "ntrust",
     "call"
@@ -32,10 +34,10 @@
   },
   "signals": {
     "many_reports": {
-      "label": "Từ hai người khác nhau trở lên tố số này trong 12 tháng gần đây",
+      "label": "Từ hai bài tố khác nhau trở lên trong 12 tháng gần đây",
       "advice": {
-        "title": "Nhiều người tố",
-        "text": "Đừng chuyển tiền. Mở lại các bài tố, xem có đúng số này và có ảnh làm bằng chứng không."
+        "title": "Nhiều bài tố",
+        "text": "Đừng chuyển tiền. Mở các bài tố ở trên, xem có đúng số này và có ảnh làm bằng chứng không."
       },
       "strength": "strong",
       "points": {
@@ -43,14 +45,15 @@
       },
       "needs_any": [
         "checkscam",
+        "web",
         "google",
         "checkaduytin"
       ]
     },
     "one_report": {
-      "label": "Một người tố số này trong 12 tháng gần đây",
+      "label": "Có bài tố số này trong 12 tháng gần đây",
       "advice": {
-        "title": "Có người tố",
+        "title": "Có bài tố",
         "text": "Đọc kỹ bài tố đó và hỏi thẳng người bán. Chưa rõ thì đừng chuyển tiền trước."
       },
       "strength": "medium",
@@ -59,6 +62,7 @@
       },
       "needs_any": [
         "checkscam",
+        "web",
         "google",
         "checkaduytin"
       ],
@@ -80,9 +84,9 @@
       "optional": true
     },
     "old_report": {
-      "label": "Chỉ có bài tố cũ hơn 12 tháng",
+      "label": "Chỉ có bài tố cũ hơn 12 tháng hoặc không rõ ngày",
       "advice": {
-        "title": "Bài tố đã cũ",
+        "title": "Bài tố cũ hoặc không rõ ngày",
         "text": "Số có thể đã đổi chủ. So tên và tài khoản trong bài tố với người bán hiện tại."
       },
       "strength": "medium",
@@ -91,6 +95,7 @@
       },
       "needs_any": [
         "checkscam",
+        "web",
         "google",
         "checkaduytin"
       ]
@@ -172,7 +177,7 @@
     },
     "insufficient": {
       "label": "Chưa đủ dữ liệu",
-      "verdict": "Cần xem cả checkscam.vn và Google rồi mới kết luận được.",
+      "verdict": "Chưa tra được checkscam.vn nên chưa kết luận được.",
       "advice": {
         "title": "Trong lúc chờ",
         "text": "Chưa nên dựa vào kết quả này để chuyển tiền."
@@ -188,7 +193,7 @@
     },
     "none_seen": {
       "label": "Chưa thấy ai tố số này",
-      "verdict": "Số mới thường chưa có ai tố, nên đây không có nghĩa là an toàn.",
+      "verdict": "Mới tra ở những nơi ghi bên dưới. Số mới thường chưa có ai tố, nên đây không có nghĩa là an toàn.",
       "advice": {
         "title": "Khi mua",
         "text": "Nhận và kiểm tra hàng rồi mới trả tiền."

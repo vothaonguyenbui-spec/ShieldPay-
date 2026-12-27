@@ -7,9 +7,11 @@
  *   photos          {tên ảnh: [tên hiển thị, hướng dẫn]}
  *   optional        [ảnh không bắt buộc]
  *   manyPeople      [mã dấu hiệu có câu trích gồm lời của nhiều người]
- *   hiddenBy        {mã dấu hiệu: mã dấu hiệu khác, khi có thì ẩn dòng này}
+ *   hiddenBy        {mã dấu hiệu: mã hoặc [các mã] dấu hiệu khác, khi có thì ẩn dòng này}
  *   unclearChoices  {mã dấu hiệu: [[chữ trên nút, 'yes' | 'no', true]]}, dùng khi Có/Không dễ hiểu ngược
  *   extraCheck(check, editedTo)  các trường riêng gửi kèm khi chấm lại; editedTo(mã) là câu người mua đã sửa, hoặc false
+ *   editInForm      true khi người mua sửa ở màn hình nhập, nên kết quả chỉ có nút quay lại đó
+ *   words           câu chữ khác với WORDS ở dưới, khi cách kiểm tra không dùng ảnh hay AI
  */
 globalThis.ShieldPayReview = (() => {
 
@@ -23,6 +25,16 @@ globalThis.ShieldPayReview = (() => {
     code_limit:  'Mã mời này đã hết lượt đọc ảnh hôm nay.'
   };
   const OUTCOMES = [['received', 'Đã nhận hàng'], ['scammed', 'Bị lừa'], ['not_bought', 'Không mua']];
+
+  const WORDS = {
+    reading: 'Đang đọc ảnh',
+    readingNote: 'Thường mất 10 đến 30 giây.',
+    found: 'Dấu hiệu phát hiện trong ảnh',
+    absent: 'Dấu hiệu không phát hiện trong ảnh',
+    closed: 'Chưa kiểm tra vì thiếu ảnh hoặc ảnh không đọc được',
+    need: 'Cần ảnh: ',
+    privacy: 'Không lưu ảnh, tên hay link.'
+  };
 
   let app = null;               // các hàm của app.js: nav, toast, showError, showResult
   let reading = null;           // {method, target, check, questions, problem, result, answers, confirmed, shots}
@@ -41,6 +53,9 @@ globalThis.ShieldPayReview = (() => {
   async function read(method, target, data, shots) {
     running?.abort();
     const mine = running = new AbortController();
+    const words = { ...WORDS, ...method.words };
+    $('readingTitle').textContent = words.reading;
+    $('readingNote').textContent = words.readingNote;
     app.nav('reading');
     try {
       const answer = await call('POST', method.id + '/read', data, mine.signal);
@@ -151,6 +166,8 @@ globalThis.ShieldPayReview = (() => {
   function renderReview() {
     const { method, check, questions, problem, result, answers, confirmed } = reading;
     const byBuyer = check.read_by === 'buyer';
+    const words = { ...WORDS, ...method.words };
+    const buttons = list => method.editInForm ? [] : list;
     const byId = Object.fromEntries(questions.map(q => [q.id, q]));
     const counted = new Set(result.signals.map(s => s.id));
 
@@ -160,15 +177,16 @@ globalThis.ShieldPayReview = (() => {
     const found = result.signals.map(s => signalRow(byId[s.id], {
       points: s.points,
       evidence: true,
-      note: confirmed.has(s.id) ? 'Bạn đã xác nhận.' : s.must_confirm ? 'AI đọc được, bạn chưa xác nhận.' : '',
-      actions: [['Đúng', 'yes', true, confirmed.has(s.id)], ['Sai', 'no', true]]
+      note: method.editInForm ? '' : confirmed.has(s.id) ? 'Bạn đã xác nhận.' : s.must_confirm ? 'AI đọc được, bạn chưa xác nhận.' : '',
+      actions: buttons([['Đúng', 'yes', true, confirmed.has(s.id)], ['Sai', 'no', true]])
     }));
-    const foundBox = group('Dấu hiệu phát hiện trong ảnh', found.length ? 'AI có thể đọc nhầm. Bấm Sai nếu không đúng, điểm sẽ đổi theo.' : '', found);
+    const foundBox = group(words.found, found.length && !method.editInForm ? 'AI có thể đọc nhầm. Bấm Sai nếu không đúng, điểm sẽ đổi theo.' : '', found);
     if (!found.length) foundBox.append(el('p', 'grouphint', 'Không có dấu hiệu nào.'));
+    if (method.editInForm) foundBox.append(button('textbtn', 'Sửa câu trả lời', () => app.nav('home')));
     $('foundBox').replaceChildren(...foundBox.childNodes);
-    $('foundBox').hidden = byBuyer && !found.length;
+    $('foundBox').hidden = byBuyer && !found.length && !method.editInForm;
 
-    const rest = questions.filter(q => !counted.has(q.id) && !counted.has(method.hiddenBy[q.id]));
+    const rest = questions.filter(q => !counted.has(q.id) && ![].concat(method.hiddenBy[q.id] || []).some(id => counted.has(id)));
     const unclear = rest.filter(q => q.can_answer && answers[q.id] !== 'no');
     const absent = rest.filter(q => q.can_answer && answers[q.id] === 'no');
     const closed = rest.filter(q => !q.can_answer);
@@ -178,15 +196,15 @@ globalThis.ShieldPayReview = (() => {
         unclear.map(q => signalRow(q, { title: q.unclear, evidence: true, actions: method.unclearChoices[q.id] || [['Có', 'yes', true], ['Không', 'no', true]] }))));
     }
     if (closed.length) {
-      boxes.push(group('Chưa kiểm tra vì thiếu ảnh hoặc ảnh không đọc được', '', closed.map(q => signalRow(q, {
+      boxes.push(group(words.closed, '', closed.map(q => signalRow(q, {
         title: q.unclear,
-        note: 'Cần ảnh: ' + q.photos.filter(n => check.photos[n] !== 'ok').map(n => method.photos[n][0] + (method.optional.includes(n) ? ' (không bắt buộc)' : '')).join(', ') + '.',
+        note: words.need + q.photos.filter(n => check.photos[n] !== 'ok').map(n => method.photos[n][0] + (method.optional.includes(n) ? ' (không bắt buộc)' : '')).join(', ') + '.',
         actions: []
       }))));
     }
     if (absent.length) {
-      boxes.push(group('Dấu hiệu không phát hiện trong ảnh', 'Bấm vào ảnh để xem lớn. Nếu bạn thấy có trong ảnh thì bấm Có.',
-        absent.map(q => signalRow(q, { evidence: true, actions: [['Có', 'yes', true]] }))));
+      boxes.push(group(words.absent, method.editInForm ? '' : 'Bấm vào ảnh để xem lớn. Nếu bạn thấy có trong ảnh thì bấm Có.',
+        absent.map(q => signalRow(q, { evidence: true, actions: buttons([['Có', 'yes', true]]) }))));
       boxes.at(-1).classList.add('absent');
     }
     $('reviewMore').replaceChildren(...boxes);
@@ -222,7 +240,7 @@ globalThis.ShieldPayReview = (() => {
     box.hidden = reading.declined;
     if (reading.record) {
       box.replaceChildren(
-        el('p', '', 'Đã lưu phần chấm điểm. Cảm ơn bạn. Nếu bạn sửa dấu hiệu, bản lưu cũng đổi theo.'),
+        el('p', '', 'Đã lưu phần chấm điểm. Cảm ơn bạn.' + (reading.method.editInForm ? '' : ' Nếu bạn sửa dấu hiệu, bản lưu cũng đổi theo.')),
         button('textbtn', 'Xóa bản ghi này', () => remove(reading.record))
       );
       return;
@@ -231,7 +249,7 @@ globalThis.ShieldPayReview = (() => {
     row.append(button('secondary', 'Đồng ý', share), button('secondary', 'Không', () => { reading.declined = true; box.hidden = true; }));
     box.replaceChildren(
       el('div', 'boxtitle', 'Giúp ShieldPay chấm đúng hơn?'),
-      el('p', '', 'Bạn có đồng ý cho ShieldPay lưu phần chấm điểm này để cải thiện cách chấm không? Không lưu ảnh, tên hay link. Bản ghi tự xóa sau 12 tháng, và bạn xóa được bất cứ lúc nào.'),
+      el('p', '', 'Bạn có đồng ý cho ShieldPay lưu phần chấm điểm này để cải thiện cách chấm không? ' + { ...WORDS, ...reading.method.words }.privacy + ' Bản ghi tự xóa sau 12 tháng, và bạn xóa được bất cứ lúc nào.'),
       row
     );
   }

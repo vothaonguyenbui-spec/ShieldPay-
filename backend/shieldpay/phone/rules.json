@@ -1,0 +1,198 @@
+{
+  "version": "2026-12-27.1",
+  "thresholds": {
+    "high": 45,
+    "high_min_medium": 2,
+    "caution": 20,
+    "max_shown": 100
+  },
+  "photos": {
+    "number": "Loại số",
+    "checkscam": "checkscam.vn",
+    "google": "Google",
+    "checkaduytin": "checkaduytin.vn",
+    "ntrust": "Ứng dụng nTrust",
+    "call": "Gọi thử"
+  },
+  "required_photos": {
+    "phone": [
+      "number",
+      "checkscam",
+      "google"
+    ]
+  },
+  "optional_photos": [
+    "checkaduytin",
+    "ntrust",
+    "call"
+  ],
+  "missing_titles": {
+    "unclear": null,
+    "missing": "Xem thêm"
+  },
+  "signals": {
+    "many_reports": {
+      "label": "Từ hai người khác nhau trở lên tố số này trong 12 tháng gần đây",
+      "advice": {
+        "title": "Nhiều người tố",
+        "text": "Đừng chuyển tiền. Mở lại các bài tố, xem có đúng số này và có ảnh làm bằng chứng không."
+      },
+      "strength": "strong",
+      "points": {
+        "phone": 45
+      },
+      "needs_any": [
+        "checkscam",
+        "google",
+        "checkaduytin"
+      ]
+    },
+    "one_report": {
+      "label": "Một người tố số này trong 12 tháng gần đây",
+      "advice": {
+        "title": "Có người tố",
+        "text": "Đọc kỹ bài tố đó và hỏi thẳng người bán. Chưa rõ thì đừng chuyển tiền trước."
+      },
+      "strength": "medium",
+      "points": {
+        "phone": 25
+      },
+      "needs_any": [
+        "checkscam",
+        "google",
+        "checkaduytin"
+      ],
+      "replaced_by": "many_reports"
+    },
+    "ntrust_warning": {
+      "label": "nTrust cảnh báo số này",
+      "advice": {
+        "title": "nTrust cảnh báo",
+        "text": "Ứng dụng không cho xem bằng chứng, nên hãy tìm thêm bài tố và chưa chuyển tiền trong lúc đó."
+      },
+      "strength": "medium",
+      "points": {
+        "phone": 25
+      },
+      "needs_all": [
+        "ntrust"
+      ],
+      "optional": true
+    },
+    "old_report": {
+      "label": "Chỉ có bài tố cũ hơn 12 tháng",
+      "advice": {
+        "title": "Bài tố đã cũ",
+        "text": "Số có thể đã đổi chủ. So tên và tài khoản trong bài tố với người bán hiện tại."
+      },
+      "strength": "medium",
+      "points": {
+        "phone": 20
+      },
+      "needs_any": [
+        "checkscam",
+        "google",
+        "checkaduytin"
+      ]
+    },
+    "warned_prefix": {
+      "label": "Đầu số hay bị cảnh báo",
+      "advice": {
+        "title": "Đầu số hay bị cảnh báo",
+        "text": "Đây là cảnh báo về đầu số, không phải về riêng người bán này. Hãy tìm số trên trang chính thức của shop rồi tự gọi lại."
+      },
+      "strength": "weak",
+      "points": {
+        "phone": 20
+      },
+      "needs_all": [
+        "number"
+      ]
+    },
+    "foreign_number": {
+      "label": "Số nước ngoài, trong khi người bán nói bán hàng trong nước",
+      "advice": {
+        "title": "Số nước ngoài",
+        "text": "Hỏi vì sao người bán trong nước lại dùng số nước ngoài, và xin một số Việt Nam gọi được."
+      },
+      "strength": "medium",
+      "points": {
+        "phone": 15
+      },
+      "needs_all": [
+        "number"
+      ]
+    },
+    "internet_number": {
+      "label": "Số gọi qua internet (065)",
+      "advice": {
+        "title": "Số gọi qua internet",
+        "text": "Loại số này khó biết ai đang dùng. Xin thêm một số di động và gọi thử."
+      },
+      "strength": "weak",
+      "points": {
+        "phone": 10
+      },
+      "needs_all": [
+        "number"
+      ]
+    },
+    "unreachable": {
+      "label": "Gọi thử không liên lạc được",
+      "advice": {
+        "title": "Không gọi được",
+        "text": "Gọi lại vào giờ khác. Nếu vẫn không được thì đừng trả tiền trước."
+      },
+      "strength": "weak",
+      "points": {
+        "phone": 10
+      },
+      "needs_all": [
+        "call"
+      ],
+      "optional": true
+    }
+  },
+  "levels": {
+    "high": {
+      "label": "Nhiều dấu hiệu rủi ro",
+      "verdict": "Nên dừng lại, chưa chuyển tiền.",
+      "advice": {
+        "title": "Trước hết",
+        "text": "Chưa chuyển tiền cho người dùng số này."
+      }
+    },
+    "caution": {
+      "label": "Cần thận trọng",
+      "verdict": "Nên làm rõ trước khi chuyển tiền.",
+      "advice": {
+        "title": "Trước hết",
+        "text": "Làm rõ các điểm dưới đây rồi mới quyết định chuyển tiền."
+      }
+    },
+    "insufficient": {
+      "label": "Chưa đủ dữ liệu",
+      "verdict": "Cần xem cả checkscam.vn và Google rồi mới kết luận được.",
+      "advice": {
+        "title": "Trong lúc chờ",
+        "text": "Chưa nên dựa vào kết quả này để chuyển tiền."
+      }
+    },
+    "few_signs": {
+      "label": "Ít dấu hiệu rủi ro",
+      "verdict": "Chưa thấy ai tố số này, nhưng số mới thường chưa có ai tố.",
+      "advice": {
+        "title": "Khi mua",
+        "text": "Nhận và kiểm tra hàng rồi mới trả tiền."
+      }
+    },
+    "none_seen": {
+      "label": "Chưa thấy ai tố số này",
+      "verdict": "Số mới thường chưa có ai tố, nên đây không có nghĩa là an toàn.",
+      "advice": {
+        "title": "Khi mua",
+        "text": "Nhận và kiểm tra hàng rồi mới trả tiền."
+      }
+    }
+  }
+}

@@ -13,6 +13,8 @@
   <script src="shared/photos.js" defer></script>
   <script src="shared/review.js" defer></script>
   <script src="social.js" defer></script>
+  <script src="phone-number.js" defer></script>
+  <script src="phone.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 
@@ -133,7 +135,66 @@
                   <summary>Thêm ảnh (không bắt buộc)</summary>
                   <div id="optionalSlots" class="slots"></div>
                 </details>
+              </div>
 
+              <!-- Kiểm tra số điện thoại: người mua tự xem các trang tra cứu rồi trả lời -->
+              <div id="phonePanel" hidden>
+                <p id="phoneKind" class="phonekind" role="status" hidden></p>
+
+                <div id="phoneSteps" hidden>
+                  <div id="phoneForeign" hidden>
+                    <span class="label">Người bán có nói đang bán hàng ở Việt Nam không?</span>
+                    <div class="segment" data-ask="athome" role="group"><button type="button" value="yes" aria-pressed="false">Có</button><button type="button" value="no" aria-pressed="false">Không</button></div>
+                  </div>
+
+                  <span class="label">Tra số này ở hai nơi</span>
+                  <p class="microhint">Khi bạn bấm mở, trang đó sẽ thấy số điện thoại này. ShieldPay không nhận số. Chỉ tính bài tố ghi đúng số này.</p>
+                  <div class="slots">
+                  <div class="slot">
+                    <b>checkscam.vn</b>
+                    <p>Xem có bài tố nào ghi đúng số này không.</p>
+                    <button type="button" class="secondary" data-open="checkscam">Mở checkscam.vn</button>
+                    <div class="segment" data-ask="checkscam" role="group"><button type="button" value="none" aria-pressed="false">Không có ai tố</button><button type="button" value="found" aria-pressed="false">Có người tố</button></div>
+                  </div>
+                  <div class="slot">
+                    <b>Google</b>
+                    <p>Đọc vài kết quả đầu, tìm bài tố lừa đảo có số này.</p>
+                    <button type="button" class="secondary" data-open="google">Mở Google</button>
+                    <div class="segment" data-ask="google" role="group"><button type="button" value="none" aria-pressed="false">Không có ai tố</button><button type="button" value="found" aria-pressed="false">Có người tố</button></div>
+                  </div>
+                  </div>
+
+                  <details class="moreslots">
+                    <summary>Kiểm tra thêm (không bắt buộc)</summary>
+                    <div class="slots">
+                  <div class="slot">
+                    <b>checkaduytin.vn</b>
+                    <p>Một trang tố cáo khác.</p>
+                    <button type="button" class="secondary" data-open="checkaduytin">Mở checkaduytin.vn</button>
+                    <div class="segment" data-ask="checkaduytin" role="group"><button type="button" value="none" aria-pressed="false">Không có ai tố</button><button type="button" value="found" aria-pressed="false">Có người tố</button></div>
+                  </div>
+                  <div class="slot">
+                    <b>Ứng dụng nTrust</b>
+                    <p>Mở nTrust trên điện thoại, gõ số này vào ô tra cứu.</p>
+                    <div class="segment" data-ask="ntrust" role="group"><button type="button" value="clear" aria-pressed="false">Không cảnh báo</button><button type="button" value="warned" aria-pressed="false">Có cảnh báo</button></div>
+                  </div>
+                  <div class="slot">
+                    <b>Gọi thử</b>
+                    <p>Gọi số này xem có liên lạc được không.</p>
+                    <div class="segment" data-ask="call" role="group"><button type="button" value="ok" aria-pressed="false">Gọi được</button><button type="button" value="failed" aria-pressed="false">Không gọi được</button></div>
+                  </div>
+                    </div>
+                  </details>
+
+                  <div id="phoneReports" hidden>
+                    <span class="label">Trong 12 tháng gần đây, có mấy người khác nhau tố số này?</span>
+                    <p class="microhint">Một người tố ở nhiều trang chỉ tính là một.</p>
+                    <div class="segment stack" data-ask="reports" role="group"><button type="button" value="one" aria-pressed="false">Một người</button><button type="button" value="many" aria-pressed="false">Từ hai người</button><button type="button" value="old" aria-pressed="false">Không ai, chỉ có bài cũ hơn</button></div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="codeWrap" hidden>
                 <label class="label" for="inviteCode">Mã mời dùng thử</label>
                 <input id="inviteCode" class="field" type="text" autocomplete="off" spellcheck="false">
               </div>
@@ -289,8 +350,8 @@
       <section class="page" id="page-reading" hidden>
         <div class="empty" role="status">
           <div class="spinner" aria-hidden="true"></div>
-          <h3>Đang đọc ảnh</h3>
-          <p>Thường mất 10 đến 30 giây.</p>
+          <h3 id="readingTitle">Đang đọc ảnh</h3>
+          <p id="readingNote">Thường mất 10 đến 30 giây.</p>
           <button type="button" id="cancelRead" class="secondary">Dừng</button>
         </div>
       </section>

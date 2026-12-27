@@ -9,6 +9,7 @@ Bảng quy tắc (rules.json của từng cách kiểm tra) gồm:
   photos                        {tên ảnh: tên hiển thị}
   required_photos               {loại: [ảnh bắt buộc]}; cách kiểm tra không cần ảnh thì để []
   optional_photos               [ảnh không bắt buộc]
+  missing_titles                {unclear, missing}: tiêu đề lời nhắc khi thiếu dữ liệu, null thì không nhắc; không ghi thì nhắc chụp ảnh
   signals                       {mã: {label, unclear, advice, strength, points: {loại: điểm},
                                 needs_all hoặc needs_any, optional, must_confirm, replaced_by}}
 """
@@ -149,8 +150,9 @@ def _advice(rules: dict, level: str, found: list, photos_to_retake: list, unread
     if level == "insufficient":
         unclear = {p for s in unreadable if rules["signals"][s]["strength"] != "weak"
                    for p in evidence_photos(rules["signals"][s])} - set(photos_to_retake)
-        for title, photos in (("Chụp lại rõ hơn", unclear), ("Chụp thêm", photos_to_retake)):
-            if photos:
+        titles = rules.get("missing_titles", {"unclear": "Chụp lại rõ hơn", "missing": "Chụp thêm"})
+        for title, photos in ((titles["unclear"], unclear), (titles["missing"], photos_to_retake)):
+            if title and photos:
                 names = ", ".join(label for p, label in rules["photos"].items() if p in photos)
                 advice.insert(0, {"title": title, "text": names + "."})
     return advice + [rules["signals"][s["id"]]["advice"] for s in found]

@@ -19,6 +19,8 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from shieldpay.phone.scoring import RULES as PHONE_RULES
+from shieldpay.phone.scoring import read_answers, score_phone
 from shieldpay.shared.images import BadImage
 from shieldpay.shared.providers import AiError, used_up
 from shieldpay.shared.records import OUTCOMES, Store
@@ -29,7 +31,7 @@ from shieldpay.social.scoring import RULES as SOCIAL_RULES
 from shieldpay.social.scoring import score_account
 
 # Mỗi cách kiểm tra có một hàm chấm điểm. Thêm vào đây thì có sẵn lệnh chấm lại và lưu bản ghi.
-SCORERS = {"social": score_account}
+SCORERS = {"social": score_account, "phone": score_phone}
 
 MAX_IMAGES = 12
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
@@ -142,6 +144,16 @@ async def read_social(request: Request) -> dict:
         check = {"account_type": account_type, **blank_check(SOCIAL_RULES, account_type, list(files)), "reached_page_end": False}
     check = {"read_by": "ai", **check}
     return {"check": check, "questions": questions(SOCIAL_RULES, check), "problem": problem, "result": score_account(check)}
+
+
+@app.post("/v1/phone/read")
+async def read_phone(request: Request) -> dict:
+    """Không gọi AI nên không trừ lượt. Số điện thoại không được gửi lên."""
+    invite_code(request)
+    check = read_answers(await body(request, MAX_SMALL_BYTES))
+    result = score_phone(check)
+    log.info("read phone level=%s", result["level"])
+    return {"check": check, "questions": questions(PHONE_RULES, check), "problem": None, "result": result}
 
 
 @app.post("/v1/{method}/score")

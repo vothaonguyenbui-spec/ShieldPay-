@@ -1,6 +1,6 @@
-# ShieldPay: kiểm tra tài khoản Facebook của người bán
+# ShieldPay: kiểm tra tài khoản Facebook và số điện thoại của người bán
 
-Back-end hiện có: AI đọc ảnh chụp, các phần phụ kiểm tra lại AI, rồi quy tắc cố định cộng điểm rủi ro. Máy chủ nối phần này với extension trong thư mục `ShieldPay`, hiện chỉ chạy trên máy của bạn.
+Với tài khoản Facebook, AI đọc ảnh chụp, các phần phụ kiểm tra lại AI, rồi quy tắc cố định cộng điểm rủi ro. Với số điện thoại, người mua tự tra và trả lời, không dùng AI. Máy chủ nối phần này với extension trong thư mục `ShieldPay`, hiện chỉ chạy trên máy của bạn.
 
 **Bản thử nghiệm.** Mức điểm chưa được kiểm chứng trên người bán thật. Hồ sơ giả lập chỉ cho biết mã làm đúng quy tắc, không cho biết quy tắc đúng.
 
@@ -83,12 +83,20 @@ Riêng kiểm tra tài khoản Facebook, trong `shieldpay/social/`:
 - `shieldpay/social/scoring.py`: đưa bảng điểm đó vào cách chấm chung.
 - `shieldpay/social/reading.py`: câu hỏi cho AI, và cách đổi câu trả lời thành dấu hiệu.
 
+Riêng kiểm tra số điện thoại, trong `shieldpay/phone/`:
+
+- `rules.json`: bảng điểm, mốc điểm và câu chữ. Đổi điểm thì sửa ở đây và đổi `version`.
+- `scoring.py`: đưa bảng điểm vào cách chấm chung, và chỉ giữ lại các câu trả lời hợp lệ. Số điện thoại không được gửi lên máy chủ.
+
+Đầu số hay bị cảnh báo nằm trong `ShieldPay/phone-number.js`, vì máy chủ không biết số. Danh sách này lấy từ các cảnh báo, không phải bằng chứng số đó lừa đảo.
+
 Công cụ và kiểm tra:
 
 - `compare_ai.py`, `tests/evaluation.py`: so kết quả của AI với đáp án.
 - `tests/render_mocks.py`, `tests/hard_comments.py`, `tests/hard_posts.py`, `tests/impersonation_pairs.py`: vẽ ảnh chụp giả lập, bình luận khó, câu bán hàng khó và cặp trang mạo danh.
 - `tests/mock_profiles.json`: hồ sơ giả lập và kết quả tính tay. Mọi tên và link đều là bịa.
-- `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_providers.py`, `tests/test_server.py`: kiểm tra tự động.
+- `tests/mock_phones.json`: câu trả lời giả về số điện thoại và kết quả tính tay.
+- `tests/test_phone.py`, `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_providers.py`, `tests/test_server.py`: kiểm tra tự động.
 
 ## Cách chọn kết quả
 

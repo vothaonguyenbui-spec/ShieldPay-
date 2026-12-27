@@ -1,7 +1,7 @@
 'use strict';
 
-/* ShieldPay QuickCheck v0.5 — chỉ lưu khi người dùng chủ động bấm.
- * Kiểm tra tài khoản Facebook dùng máy chủ ShieldPay (xem social.js). Các mục khác chạy cục bộ:
+/* ShieldPay QuickCheck v0.6 — chỉ lưu khi người dùng chủ động bấm.
+ * Kiểm tra tài khoản Facebook (social.js) và số điện thoại (phone.js) dùng máy chủ ShieldPay. Các mục khác chạy cục bộ:
  * điểm chỉ là ví dụ giả lập, và thông tin người dùng tự nhập không được chấm điểm.
  * KHÔNG phải công cụ xác minh tài khoản ngân hàng, phân loại lừa đảo hay phát hiện ảnh AI.
  */
@@ -33,7 +33,7 @@
   };
 
   // Cách kiểm tra đã có máy chủ. Những cách còn lại vẫn là mô phỏng.
-  const SERVER_CHECKS = { social: ShieldPaySocial };
+  const SERVER_CHECKS = { social: ShieldPaySocial, phone: ShieldPayPhone };
 
   // Mức do máy chủ trả về, đổi sang màu đèn. Chưa đủ dữ liệu thì không sáng đèn nào.
   const SERVER_COLORS = { high: 'high', caution: 'medium', few_signs: 'low', none_seen: 'low', insufficient: 'unknown' };
@@ -227,9 +227,12 @@
       $('singleBankExtra').hidden = next !== 'bank';
       $('activeTabUrl').hidden = next !== 'social';
       $('socialPanel').hidden = next !== 'social';
+      $('phonePanel').hidden = next !== 'phone';
+      $('codeWrap').hidden = !SERVER_CHECKS[next];
       if (previous !== next) {
         $('singleValue').value = '';
         $('singleBank').value = '';
+        if (next === 'phone') ShieldPayPhone.refresh();
       }
     }
 
@@ -266,6 +269,7 @@
       $('singleBank').value = sc.bank;
     } else if (mode === 'phone') {
       $('singleValue').value = sc.phone;
+      ShieldPayPhone.refresh();
     } else if (mode === 'social') {
       $('singleValue').value = sc.social;
     } else if (mode === 'chat') {
@@ -443,7 +447,10 @@
     }
     if (values.social && !isUrl(values.social)) return 'Link chưa hợp lệ. Link cần bắt đầu bằng https://';
     if (values.bankAccount && !/^([0-9]{7,20}|DEMO-STK-[A-Z0-9]+)$/i.test(values.bankAccount)) return 'Số tài khoản cần 7–20 chữ số.';
-    if (values.phone && !/^(\+?\d[\d\s.-]{8,18}|DEMO-SDT-[A-Z0-9]+)$/i.test(values.phone)) return 'Số điện thoại chưa đúng định dạng.';
+    if (values.phone && !/^DEMO-SDT-[A-Z0-9]+$/i.test(values.phone)) {
+      const { error } = ShieldPayPhoneNumber.parse(values.phone);
+      if (error) return error;
+    }
     if (values.productLink && !isUrl(values.productLink)) return 'Link ảnh/video chưa hợp lệ.';
     if (values.price && Number(numberValue(values.price)) <= 0) return 'Giá seller đưa ra phải lớn hơn 0.';
     if (values.market && Number(numberValue(values.market)) <= 0) return 'Giá bạn biết chưa hợp lệ.';
@@ -644,7 +651,8 @@
       verdict: result.verdict,
       score: result.level === 'insufficient' ? null : result.score,
       formula: (points.length ? 'Điểm = ' + points.join(' + ') + ' = ' + points.reduce((a, b) => a + b, 0) + '. ' : 'Không có dấu hiệu nào được cộng điểm. ') +
-        'Đỏ: có một dấu hiệu mạnh, hoặc từ 45 điểm với ít nhất hai dấu hiệu vừa. Vàng: từ 20 điểm. Xanh: dưới 20 điểm và đọc đủ ảnh. Thiếu ảnh hoặc không đọc rõ dấu hiệu quan trọng thì đèn không sáng.',
+        'Đỏ: có một dấu hiệu mạnh, hoặc từ 45 điểm với ít nhất hai dấu hiệu vừa. Vàng: từ 20 điểm. ' +
+        (SERVER_CHECKS[key].scoring || 'Xanh: dưới 20 điểm và đọc đủ ảnh. Thiếu ảnh hoặc không đọc rõ dấu hiệu quan trọng thì đèn không sáng.'),
       factors: result.signals.map(s => ({ cat: key, short: s.label, note: s.quote || '', points: s.points, sev: s.strength === 'weak' ? 'warn' : 'bad' })),
       data: { values: { [key]: target }, attachments: {}, categories: [key] },
       scope: [key],
@@ -1072,6 +1080,7 @@
   $('pasteBtn').addEventListener('click', async () => {
     try {
       $('singleValue').value = await navigator.clipboard.readText();
+      if (mode === 'phone') ShieldPayPhone.refresh();
       toast('Đã dán.');
     } catch (e) {
       toast('Nhấn Ctrl+V để dán nếu Chrome chưa cho phép.');

@@ -1,6 +1,6 @@
-# ShieldPay QuickCheck — Chrome Extension Prototype v0.5
+# ShieldPay QuickCheck — Chrome Extension Prototype v0.6
 
-**Bản thử nghiệm.** Mục **Link** kiểm tra tài khoản Facebook bằng máy chủ ShieldPay trong thư mục `backend`. Sáu mục còn lại vẫn là mô phỏng chạy trên máy: chưa có API ngân hàng hay đối chiếu nguồn ảnh/video.
+**Bản thử nghiệm.** Mục **Link** kiểm tra tài khoản Facebook bằng máy chủ ShieldPay trong thư mục `backend`. Mục **SĐT** hướng dẫn người mua tra số rồi chấm điểm câu trả lời. Năm mục còn lại vẫn là mô phỏng chạy trên máy: chưa có API ngân hàng hay đối chiếu nguồn ảnh/video.
 
 ## Kiểm tra tài khoản Facebook (từ v0.4)
 
@@ -12,6 +12,15 @@
 
 Ảnh được gửi tới AI Gemini của Google sau khi người dùng đồng ý. Máy chủ không lưu ảnh, tên hay link. Phần chấm điểm chỉ được lưu khi người dùng bấm đồng ý sau kết quả, và xóa được trong tab **Đã lưu**. Mức điểm chưa được kiểm chứng trên người bán thật.
 
+## Kiểm tra số điện thoại (từ v0.6)
+
+1. Chạy máy chủ theo `backend/README.md`. Mục này không dùng AI.
+2. Chọn **SĐT** và nhập số. Tiện ích cho biết đó là loại số gì, và đầu số có hay bị cảnh báo không.
+3. Bấm **Mở checkscam.vn** và **Mở Google**. Số được điền sẵn. Xem có ai tố đúng số này không rồi chọn câu trả lời. checkaduytin.vn, nTrust và gọi thử là không bắt buộc.
+4. Nhập mã mời rồi bấm **Kiểm tra**. Muốn đổi câu trả lời thì bấm **Sửa câu trả lời**.
+
+Máy chủ ShieldPay không nhận số điện thoại, chỉ nhận các câu trả lời có hoặc không. Trang tra cứu mà người mua bấm mở thì có thấy số đó. Chưa ai tố một số không có nghĩa là số đó an toàn. Mức điểm chưa được kiểm chứng trên người bán thật.
+
 ## 1. Cài vào Chrome
 
 1. Tải kho mã này về máy.
@@ -20,7 +29,7 @@
 4. Nhấn **Load unpacked** → chọn thư mục `ShieldPay` (thư mục có `manifest.json`).
 5. Ghim ShieldPay lên thanh công cụ, nhấn biểu tượng để mở **Side Panel**.
 
-Nếu đang có v0.1 / v0.2: Chrome coi đây là Extension khác, hãy tắt hoặc xóa bản cũ để tránh nhầm. Yêu cầu Chrome 116 trở lên. Chỉ mục Link với tài khoản thật cần máy chủ.
+Nếu đang có v0.1 / v0.2: Chrome coi đây là Extension khác, hãy tắt hoặc xóa bản cũ để tránh nhầm. Yêu cầu Chrome 116 trở lên. Mục Link và mục SĐT với dữ liệu thật cần máy chủ.
 
 ## 2. Thay đổi ở v0.3 (theo góp ý: “nhiều chữ, không biết bắt đầu từ đâu”)
 
@@ -55,8 +64,8 @@ Chọn một loại riêng lẻ (ví dụ Tài khoản) rồi bấm A/B/C vẫn 
 
 ## 4. Quyền riêng tư và giới hạn
 
-- **Không tự động lưu.** Dữ liệu đang nhập chỉ nằm trong phiên; bấm **Lưu hồ sơ** mới ghi vào IndexedDB của Extension **trên máy này**. Chỉ mục Link gửi dữ liệu lên máy chủ, như mô tả ở trên.
-- **Sáu mục mô phỏng không chấm điểm thông tin thật.** Chỉ dữ liệu khớp hoàn toàn bộ mẫu mới có điểm; thông tin tự nhập hiện **Chưa đủ dữ liệu**. Điểm là phép cộng/trừ trọng số demo trên dữ liệu hư cấu, không dùng để quyết định chuyển tiền.
+- **Không tự động lưu.** Dữ liệu đang nhập chỉ nằm trong phiên; bấm **Lưu hồ sơ** mới ghi vào IndexedDB của Extension **trên máy này**. Chỉ mục Link và mục SĐT gửi dữ liệu lên máy chủ, như mô tả ở trên.
+- **Năm mục mô phỏng không chấm điểm thông tin thật.** Chỉ dữ liệu khớp hoàn toàn bộ mẫu mới có điểm; thông tin tự nhập hiện **Chưa đủ dữ liệu**. Điểm là phép cộng/trừ trọng số demo trên dữ liệu hư cấu, không dùng để quyết định chuyển tiền.
 - Chỉ khi bấm **Dùng link trang đang mở** hoặc **Chụp màn hình này**, extension mới xem link hoặc chụp thẻ hiện tại. Extension không đọc tin nhắn, không quét trang nền, không gửi request tự động.
 - Ảnh/video chỉ xem trước trên máy (tối đa 8 MB); chỉ được lưu nếu bạn bấm Lưu hồ sơ. Nên che thông tin cá nhân trước khi đính kèm minh chứng thật.
 - “Giao dịch thành công” và “Nghi bị lừa” là **tự khai**, chưa được kiểm duyệt. “Nghi bị lừa” mở website ShieldPay trong tab mới; cần tự chọn **Giao dịch → Bước 5 Scam SOS**. Chưa nộp báo cáo.
@@ -71,6 +80,8 @@ Chọn một loại riêng lẻ (ví dụ Tài khoản) rồi bấm A/B/C vẫn 
 - `shared/photos.js` — chụp, chọn, che và xóa ảnh
 - `shared/review.js` — hiện dấu hiệu, sửa, xin lưu, hỏi kết cục
 - `social.js` — phần riêng của kiểm tra tài khoản Facebook
+- `phone.js` — phần riêng của kiểm tra số điện thoại
+- `phone-number.js` — nhận dạng loại số và đầu số, chạy trên máy
 - `sidepanel.html` — giao diện (3 tab)
 - `styles.css` — bảng màu thương hiệu + màu đèn giao thông
 - `app.js` — điều hướng, dữ liệu mẫu, chấm điểm minh họa, lưu/xóa hồ sơ, đánh giá

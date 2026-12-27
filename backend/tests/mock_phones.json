@@ -1,0 +1,20 @@
+[
+  {"id": "S01", "about": "Số di động, hai trang không có gì", "seen": ["checkscam", "google"], "yes": [], "score": 0, "level": "none_seen"},
+  {"id": "S02", "about": "Mới xem một trang", "seen": ["checkscam"], "yes": [], "score": 0, "level": "insufficient"},
+  {"id": "S03", "about": "Chưa xem trang nào", "seen": [], "yes": [], "score": 0, "level": "insufficient"},
+  {"id": "S04", "about": "Một người tố", "seen": ["checkscam", "google"], "yes": ["one_report"], "score": 25, "level": "caution"},
+  {"id": "S05", "about": "Hai người tố", "seen": ["checkscam", "google"], "yes": ["many_reports"], "score": 45, "level": "high"},
+  {"id": "S06", "about": "Hai người tố, chưa xem Google", "seen": ["checkscam"], "yes": ["many_reports"], "score": 45, "level": "high"},
+  {"id": "S07", "about": "Chỉ có bài cũ", "seen": ["checkscam", "google"], "yes": ["old_report"], "score": 20, "level": "caution"},
+  {"id": "S08", "about": "Số bàn 024 hoặc 028", "seen": ["checkscam", "google"], "yes": ["warned_prefix"], "score": 20, "level": "caution"},
+  {"id": "S09", "about": "Số bàn, một người tố: 45 điểm nhưng chỉ một dấu hiệu vừa", "seen": ["checkscam", "google"], "yes": ["warned_prefix", "one_report"], "score": 45, "level": "caution"},
+  {"id": "S10", "about": "Số nước ngoài, bán trong nước", "seen": ["checkscam", "google"], "yes": ["foreign_number"], "score": 15, "level": "few_signs"},
+  {"id": "S11", "about": "Mã nước hay bị cảnh báo, bán trong nước", "seen": ["checkscam", "google"], "yes": ["foreign_number", "warned_prefix"], "score": 35, "level": "caution"},
+  {"id": "S12", "about": "Số nước ngoài, một người tố, gọi không được", "seen": ["checkscam", "google", "call"], "yes": ["foreign_number", "one_report", "unreachable"], "score": 50, "level": "high"},
+  {"id": "S13", "about": "Số internet", "seen": ["checkscam", "google"], "yes": ["internet_number"], "score": 10, "level": "few_signs"},
+  {"id": "S14", "about": "Số internet, gọi không được", "seen": ["checkscam", "google", "call"], "yes": ["internet_number", "unreachable"], "score": 20, "level": "caution"},
+  {"id": "S15", "about": "nTrust cảnh báo, không ai tố", "seen": ["checkscam", "google", "ntrust"], "yes": ["ntrust_warning"], "score": 25, "level": "caution"},
+  {"id": "S16", "about": "nTrust cảnh báo và một người tố", "seen": ["checkscam", "google", "ntrust"], "yes": ["ntrust_warning", "one_report"], "score": 50, "level": "high"},
+  {"id": "S17", "about": "Đã xem hết, không có gì", "seen": ["checkscam", "google", "checkaduytin", "ntrust", "call"], "yes": [], "score": 0, "level": "none_seen"},
+  {"id": "S18", "about": "Đầu số bị cảnh báo, chưa xem trang nào", "seen": [], "yes": ["warned_prefix"], "score": 20, "level": "caution"}
+]

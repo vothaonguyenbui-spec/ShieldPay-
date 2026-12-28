@@ -10,6 +10,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
+from shieldpay import VERSION
 from shieldpay.bank import names
 from shieldpay.bank.scoring import RULES, read_answers, score_bank
 from shieldpay.phone import websearch
@@ -24,7 +25,8 @@ ACCOUNT, BIN, NAME = "900000000001", "970415", "NGUYEN VAN GIA LAP"
 # Chép tay từ bảng Nora duyệt 2026-12-28.
 APPROVED = {
     "bank_warning": ("strong", 45), "many_reports": ("strong", 45), "one_report": ("medium", 25),
-    "ntrust_warning": ("medium", 25), "name_mismatch": ("medium", 20), "personal_account": ("weak", 10),
+    "ntrust_warning": ("medium", 25), "name_mismatch": ("medium", 20), "name_partial": ("weak", 10),
+    "personal_account": ("weak", 10),
 }
 
 
@@ -78,8 +80,8 @@ class Scoring(BankTest):
         self.assertEqual({s for c in CASES for s in c["yes"]}, set(APPROVED))
 
     def test_missing_answers_are_named(self):
-        advice = score_bank(read_answers(sent({"seen": ["checkscam", "name"], "yes": []})))["advice"][0]
-        self.assertEqual(advice, {"title": "Xem thêm", "text": "App ngân hàng có cảnh báo không."})
+        advice = score_bank(read_answers(sent({"seen": ["bank_app", "name", "web"], "yes": []})))["advice"][0]
+        self.assertEqual(advice, {"title": "Xem thêm", "text": "checkscam.vn."})
 
     def test_wording_agreed_with_nora(self):
         text = json.dumps(RULES, ensure_ascii=False)
@@ -104,6 +106,13 @@ class Scoring(BankTest):
         self.assertIn('"method": "bank"', rows)
         for secret in (ACCOUNT, NAME):
             self.assertNotIn(secret, answer.text + rows)
+
+
+class Version(unittest.TestCase):
+    def test_extension_asks_for_this_server(self):
+        config = (Path(__file__).parents[2] / "ShieldPay" / "config.js").read_text(encoding="utf-8")
+        self.assertIn(f"SHIELDPAY_SERVER_VERSION = {VERSION};", config)
+        self.assertEqual(TestClient(server.app).post("/v1/version").json(), {"version": VERSION})
 
 
 class Names(BankTest):

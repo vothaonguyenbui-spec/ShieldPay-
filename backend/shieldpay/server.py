@@ -20,6 +20,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from shieldpay import VERSION
 from shieldpay.bank import names
 from shieldpay.bank.scoring import RULES as BANK_RULES
 from shieldpay.bank.scoring import read_answers as read_bank_answers
@@ -137,6 +138,11 @@ def scorer(method: str):
     if method not in SCORERS:
         raise HTTPException(404, "Not Found")
     return SCORERS[method]
+
+
+@app.post("/v1/version")
+async def version() -> dict:
+    return {"version": VERSION}
 
 
 @app.post("/v1/social/read")

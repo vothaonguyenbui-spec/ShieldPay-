@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-28.2",
+  "version": "2026-12-28.5",
   "thresholds": {
     "high": 45,
     "high_min_medium": 2,
@@ -8,21 +8,21 @@
   },
   "photos": {
     "bank_app": "App ngân hàng có cảnh báo không",
-    "name": "So tên chủ tài khoản với tên người bán trên mạng xã hội",
+    "name": "So tên chủ tài khoản với tên người bán trên mạng xã hội hoặc tên chủ shop",
     "checkscam": "checkscam.vn",
     "web": "Tìm trên web",
     "google": "Google",
     "ntrust": "Ứng dụng nTrust",
-    "business": "Loại người bán"
+    "business": "Shop nói là công ty, tài khoản đứng tên ai"
   },
   "required_photos": {
     "bank": [
-      "bank_app",
-      "name",
       "checkscam"
     ]
   },
   "optional_photos": [
+    "bank_app",
+    "name",
     "web",
     "google",
     "ntrust",
@@ -43,6 +43,7 @@
       "points": {
         "bank": 45
       },
+      "optional": true,
       "needs_all": [
         "bank_app"
       ]
@@ -96,15 +97,31 @@
       "optional": true
     },
     "name_mismatch": {
-      "label": "Tên chủ tài khoản khác tên người bán trên mạng xã hội",
+      "label": "Tên chủ tài khoản khác tên người bán trên mạng xã hội hoặc tên chủ shop",
       "advice": {
         "title": "Tên không khớp",
-        "text": "Hỏi chủ tài khoản là ai và vì sao không phải người bán. Có thể là người nhà, nhưng kẻ gian cũng hay thuê tài khoản của người khác."
+        "text": "Khác tên chưa phải là lừa đảo, vì tên trên mạng có thể là biệt danh, hoặc tài khoản là của người nhà. Hãy hỏi chủ tài khoản là ai, vì kẻ gian cũng hay thuê tài khoản của người khác."
       },
       "strength": "medium",
       "points": {
         "bank": 20
       },
+      "optional": true,
+      "needs_all": [
+        "name"
+      ]
+    },
+    "name_partial": {
+      "label": "Tên chủ tài khoản chỉ trùng một phần với tên người bán trên mạng xã hội hoặc tên chủ shop",
+      "advice": {
+        "title": "Tên trùng một phần",
+        "text": "Có thể là biệt danh, cũng có thể là hai người khác nhau. Hãy hỏi chủ tài khoản là ai."
+      },
+      "strength": "weak",
+      "points": {
+        "bank": 10
+      },
+      "optional": true,
       "needs_all": [
         "name"
       ]

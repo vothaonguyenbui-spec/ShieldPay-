@@ -1,7 +1,8 @@
 'use strict';
 
 /* So tên chủ tài khoản với tên người bán trên mạng xã hội. Chạy trên máy người mua, tên người bán không gửi đi đâu.
- * Tên trên mạng thường là tên shop hay biệt danh, nên máy chỉ kết luận "khác" khi cả hai trông như tên người.
+ * Trùng tên gọi nhưng phần còn lại khác là trùng một phần. Không có gì chung, hoặc chỉ chung họ hay chữ đệm, là khác.
+ * Tên shop, công ty, tên viết tắt hoặc chỉ có tên gọi thì chưa chắc.
  */
 globalThis.ShieldPayBankNames = (() => {
 
@@ -17,10 +18,39 @@ globalThis.ShieldPayBankNames = (() => {
     // Trên mạng hay viết họ ở cuối, ví dụ "Lan Anh Nguyễn".
     const person = !has(COMPANY) && !has(SHOP) && words.length >= 2 && words.length <= 6 &&
       words.every(word => /^[a-z]+$/.test(word)) && (SURNAMES.has(words[0]) || SURNAMES.has(words.at(-1)));
-    return { company: has(COMPANY), person, words };
+    return { company: has(COMPANY), shop: has(SHOP), person, words };
   }
 
-  /* 'same' giống, 'different' khác, 'unclear' thì hỏi người mua. */
+  // Tài khoản đứng tên ai: 'company', 'person', hoặc undefined khi không chắc.
+  function kindOf(owner) {
+    const { company, person } = read(owner);
+    return company ? 'company' : person ? 'person' : undefined;
+  }
+
+  function looksLikeShop(seller) {
+    const { company, shop } = read(seller);
+    return company || shop;
+  }
+
+  // Chữ này chỉ gồm các phần của tên kia: "lan", "lan99", "tranlan", chữ đầu như "T", hoặc "ttl", "ttlan" cho "Trần Thị Lan".
+  function isPartOf(word, name) {
+    if (name.some(part => part.startsWith(word))) return true;
+    const first = name.map(part => part[0]).join('');
+    if (word === first || word === first.slice(0, -1) + name.at(-1)) return true;
+    return /^\d*$/.test([...name].sort((a, b) => b.length - a.length).reduce((rest, part) => rest.replace(part, ''), word));
+  }
+
+  // "belan" có chứa "lan". "khanh" không tính là chứa "anh", vì phần thừa "kh" không thành tiếng.
+  function glued(word, given) {
+    return given.length > 2 && word.includes(given) && word.split(given).every(rest => !rest || /^\d+$/.test(rest) || /[aeiouy]/.test(rest));
+  }
+
+  // Tên gọi ở cuối, trừ khi viết họ ở cuối. Biệt danh thì không rõ thứ tự nên xét mọi chữ.
+  function givenNames({ person, words }) {
+    return !person ? words : SURNAMES.has(words.at(-1)) ? words.slice(-2) : words.slice(-1);
+  }
+
+  /* 'same' giống, 'partial' trùng một phần, 'different' khác, 'unclear' chưa chắc nên không cộng điểm. */
   function compare(owner, seller) {
     const a = read(owner), b = read(seller);
     if (!a.words.length || !b.words.length) return 'unclear';
@@ -29,11 +59,13 @@ globalThis.ShieldPayBankNames = (() => {
     const equal = inside && short.length === long.length && [...short].sort().join(' ') === [...long].sort().join(' ');
     // "Lan Anh" hoặc "Anh Nguyễn" với "Nguyễn Thị Lan Anh": đủ từ hai chữ, cùng tên gọi ở cuối hoặc đủ cả họ và tên gọi.
     const shorter = inside && short.length > 1 && (short.at(-1) === long.at(-1) || short.includes(long[0]) && short.includes(long.at(-1)));
-    if (equal || shorter) return a.company === b.company ? 'same' : 'unclear';
-    // Chỉ có "Lan", hoặc viết tắt như "Ng V Nam".
-    if (short.every(word => long.some(other => other.startsWith(word) || word.startsWith(other)))) return 'unclear';
-    return a.person && b.person ? 'different' : 'unclear';
+    const joined = a.words.join('') === b.words.join('');
+    if (equal || shorter || joined) return a.company === b.company ? 'same' : 'unclear';
+    if (a.company || b.company || b.shop) return 'unclear';
+    if (b.words.every(word => isPartOf(word, a.words))) return 'unclear';
+    const given = a.words.at(-1);
+    return givenNames(b).some(word => word === given || glued(word, given)) ? 'partial' : 'different';
   }
 
-  return { compare };
+  return { compare, kindOf, looksLikeShop };
 })();

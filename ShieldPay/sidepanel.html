@@ -119,9 +119,25 @@
 
                 <div id="ownerBox" class="ownerbox" role="status" hidden></div>
 
-                <label class="label" for="sellerName">Tên người bán trên Facebook, Zalo...</label>
-                <input id="sellerName" class="field" type="text" placeholder="Ví dụ: Nguyễn Văn A, Shop Lan Anh" autocomplete="off" spellcheck="false">
-                <p class="microhint">Để so với tên chủ tài khoản ngay trên máy bạn, không gửi đi đâu.</p>
+                <span class="label">Bạn đang mua của ai?</span>
+                <div id="sellerKind" class="segment" role="group" aria-label="Bạn đang mua của ai?">
+                  <button type="button" value="person" aria-pressed="true">Cá nhân</button>
+                  <button type="button" value="shop" aria-pressed="false">Shop</button>
+                </div>
+
+                <div id="personSeller">
+                  <label class="label" for="sellerName">Tên người bán trên Facebook, Zalo...</label>
+                  <input id="sellerName" class="field" type="text" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="off" spellcheck="false">
+                  <p class="microhint">Để so với tên chủ tài khoản ngay trên máy bạn, không gửi đi đâu.</p>
+                  <div id="shopHint" class="ownerbox" role="status" hidden></div>
+                </div>
+
+                <div id="shopSeller" hidden>
+                  <label class="label" for="shopOwner">Tên chủ shop (nếu biết)</label>
+                  <input id="shopOwner" class="field" type="text" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="off" spellcheck="false">
+                  <p class="microhint">Tìm trên trang của shop, bài đăng hoặc hóa đơn. Đừng dùng tên shop vừa nhắn kèm số tài khoản, vì tên đó thường đã khớp sẵn. Tên chỉ được so trên máy bạn.</p>
+                  <label class="tick"><input id="shopCompany" type="checkbox"> Shop nói là công ty hoặc hộ kinh doanh</label>
+                </div>
               </div>
 
               <button type="button" id="activeTabUrl" class="textbtn" hidden>Dùng link trang đang mở</button>

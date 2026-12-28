@@ -15,7 +15,12 @@ RULES = scoring.load_rules(Path(__file__).with_name("rules.json"))
 
 
 def score_bank(check: dict) -> dict:
-    return scoring.score(RULES, "bank", "bank", check)
+    result = scoring.score(RULES, "bank", "bank", check)
+    # Phần không bắt buộc mà thiếu nguồn thì bộ chấm chung bỏ qua. Ở đây câu "có" không được mất lặng lẽ.
+    for signal_id in result["not_checked"]:
+        if check["signals"].get(signal_id, {}).get("state") == "yes":
+            raise scoring.InvalidCheck(f"{signal_id} ghi là có, nhưng chưa xem nguồn của dấu hiệu này")
+    return result
 
 
 def read_answers(sent: dict) -> dict:

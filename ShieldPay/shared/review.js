@@ -5,7 +5,7 @@
  * Mỗi cách kiểm tra đưa vào một "method":
  *   id              tên trong địa chỉ máy chủ, ví dụ 'social' cho /v1/social/read
  *   photos          {tên ảnh: [tên hiển thị, hướng dẫn]}
- *   optional        [ảnh không bắt buộc]
+ *   optional        [ảnh không bắt buộc]; không cần khi words.closed để trống
  *   manyPeople      [mã dấu hiệu có câu trích gồm lời của nhiều người]
  *   hiddenBy        {mã dấu hiệu: mã hoặc [các mã] dấu hiệu khác, khi có thì ẩn dòng này}
  *   unclearChoices  {mã dấu hiệu: [[chữ trên nút, 'yes' | 'no', true]]}, dùng khi Có/Không dễ hiểu ngược
@@ -33,6 +33,7 @@ globalThis.ShieldPayReview = (() => {
     readingNote: 'Thường mất 10 đến 30 giây.',
     found: 'Dấu hiệu phát hiện trong ảnh',
     absent: 'Dấu hiệu không phát hiện trong ảnh',
+    // Để trống thì không hiện khung này, khi các chỗ còn thiếu đã được hỏi ở nơi khác.
     closed: 'Chưa kiểm tra vì thiếu ảnh hoặc ảnh không đọc được',
     need: 'Cần ảnh: ',
     privacy: 'Không lưu ảnh, tên hay link.',
@@ -49,6 +50,22 @@ globalThis.ShieldPayReview = (() => {
 
   let running = null;           // AbortController của lượt đang đọc
 
+  // Máy chủ đang chạy vẫn giữ mã cũ sau khi cập nhật, nên hỏi trước để không chấm bằng bảng điểm cũ.
+  async function checkServer(signal) {
+    let version = 0;
+    try {
+      ({ version } = await call('POST', 'version', undefined, signal));
+    } catch (e) {
+      if (e.status !== 404) throw e;   // máy chủ trước khi có lệnh này trả về 404
+    }
+    if (version < SHIELDPAY_SERVER_VERSION) {
+      throw new Error('Máy chủ ShieldPay còn chạy bản cũ. Trong Terminal, bấm Control + C, chạy lại bash run_server.sh, đợi hiện Uvicorn running rồi kiểm tra lại.');
+    }
+    if (version > SHIELDPAY_SERVER_VERSION) {
+      throw new Error('Tiện ích ShieldPay còn là bản cũ. Hãy mở chrome://extensions, bấm nút tải lại ở ShieldPay rồi kiểm tra lại.');
+    }
+  }
+
   /* Gửi dữ liệu cho máy chủ đọc rồi hiện kết quả.
    * method  cách kiểm tra, xem "method" ở dưới
    * target  thứ được kiểm tra, ví dụ link, hiện ở đầu kết quả
@@ -62,6 +79,7 @@ globalThis.ShieldPayReview = (() => {
     $('readingNote').textContent = words.readingNote;
     app.nav('reading');
     try {
+      await checkServer(mine.signal);
       const sent = typeof data === 'function' ? await data(mine.signal) : data;
       const answer = await call('POST', method.id + '/read', sent, mine.signal);
       if (running !== mine) return;
@@ -234,7 +252,7 @@ globalThis.ShieldPayReview = (() => {
       boxes.push(group(byBuyer ? 'Bạn thấy gì trong ảnh?' : 'Dấu hiệu chưa đọc rõ', byBuyer ? '' : 'Nếu bạn thấy rõ trong ảnh thì chọn giúp.',
         unclear.map(q => signalRow(q, { title: q.unclear, evidence: true, actions: method.unclearChoices[q.id] || [['Có', 'yes', true], ['Không', 'no', true]] }))));
     }
-    if (closed.length) {
+    if (closed.length && words.closed) {
       boxes.push(group(words.closed, '', closed.map(q => signalRow(q, {
         title: q.unclear,
         note: words.need + q.photos.filter(n => check.photos[n] !== 'ok').map(n => method.photos[n][0] + (method.optional.includes(n) ? ' (không bắt buộc)' : '')).join(', ') + '.',

@@ -235,7 +235,7 @@
       if (previous !== next) {
         $('singleValue').value = '';
         $('singleBank').value = '';
-        $('sellerName').value = '';
+        ShieldPayBank.clearSeller();
         SERVER_CHECKS[next]?.refresh?.();
       }
     }

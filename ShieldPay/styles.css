@@ -1290,6 +1290,10 @@ select option { background: var(--deep); color: #fff; }
 
 .ownerbox b { overflow-wrap: anywhere; }
 
+.tick { display: flex; align-items: center; gap: 10px; min-height: 42px; margin-top: 6px; font-size: 13.5px; cursor: pointer; }
+
+.tick input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--primrose); }
+
 .signal > .segment { margin-top: 10px; }
 
 .segment.stack { grid-template-columns: 1fr; }

@@ -29,13 +29,13 @@ Bài tìm trên web là máy tự lọc nên có thể nhầm. Khi người mua 
 
 1. Chạy máy chủ theo `backend/README.md`. Mục này không dùng AI.
 2. Chọn **Tài khoản**, nhập số và chọn ngân hàng. Tên chủ tài khoản hiện ra ngay, lần đầu ShieldPay hỏi đồng ý trước.
-3. Nhập tên người bán trên Facebook, Zalo rồi bấm **Kiểm tra**.
-4. Trả lời ngay dưới kết quả: app ngân hàng của bạn có cảnh báo tài khoản này không. Thiếu câu này thì đèn xanh không sáng.
-5. Xem bài tố tìm được rồi bấm **Đúng** hoặc **Sai**. Máy so tên sai thì bấm lại **Khớp**, **Khác** hoặc **Là tên shop**. Điểm và đèn đổi theo.
+3. Chọn đang mua của **Cá nhân** hay **Shop**. Cá nhân thì nhập tên người bán trên Facebook, Zalo. Shop thì nhập tên chủ shop nếu biết, và đánh dấu nếu shop nói là công ty hoặc hộ kinh doanh. Rồi bấm **Kiểm tra**.
+4. Trả lời ngay dưới kết quả: app ngân hàng của bạn có cảnh báo tài khoản này không. Điểm và đèn đã hiện sẵn, bấm **Có cảnh báo** thì máy chấm lại.
+5. Xem bài tố tìm được rồi bấm **Đúng** hoặc **Sai**. Điểm và đèn đổi theo.
 
 **Nơi tra.** Tiện ích hỏi thẳng checkscam.vn. Máy chủ ShieldPay tìm trên web bằng Brave Search và lấy tên chủ tài khoản bằng VietQR của Casso. Không nơi nào nhận tên người bán, tên này chỉ được so trên máy. Máy chủ không lưu số tài khoản hay tên.
 
-**So tên.** Máy chỉ kết luận hai tên khác nhau khi cả hai trông như tên người. Tên shop hay biệt danh thì hỏi người mua. Tên khớp không được trừ điểm, vì kẻ gian có thể chọn tài khoản trùng tên.
+**So tên.** Hai tên không có gì chung, hoặc chỉ chung họ hay chữ đệm, thì cộng 20 điểm, kể cả khi tên trên mạng là biệt danh. Trùng tên gọi nhưng phần còn lại khác thì cộng 10 điểm. Tên shop hay công ty nhận ra được, tên viết tắt và chỉ có tên gọi thì không cộng điểm. Không có tên chủ shop thì không cộng điểm, và máy nhắc hỏi shop chủ tài khoản là ai. Shop nói là công ty mà tài khoản đứng tên cá nhân thì cộng 10 điểm. Gõ sai tên thì sửa ở màn hình nhập. Tên khớp không được trừ điểm, vì kẻ gian có thể chọn tài khoản trùng tên.
 
 **Lượt lấy tên.** ShieldPay chỉ lấy tên khi chọn ngân hàng, dán số hoặc rời ô số, không lấy khi đang gõ. Cùng một tài khoản thì không lấy lại cho đến khi đóng tiện ích.
 
@@ -95,7 +95,7 @@ Chọn một loại riêng lẻ (ví dụ Giá) rồi bấm A/B/C vẫn chạy �
 
 - `manifest.json` — Manifest V3
 - `background.js` — mở Side Panel khi nhấn biểu tượng
-- `config.js` — địa chỉ máy chủ
+- `config.js` — địa chỉ máy chủ, và bản máy chủ cần có để tiện ích nhắc chạy lại khi máy chủ còn là bản cũ
 - `shared/tools.js` — đồ dùng chung: gọi máy chủ, nhớ trên máy, xem ảnh lớn, hỏi đồng ý
 - `shared/photos.js` — chụp, chọn, che và xóa ảnh
 - `shared/review.js` — hiện dấu hiệu, sửa, xin lưu, hỏi kết cục

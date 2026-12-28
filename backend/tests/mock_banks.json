@@ -1,7 +1,7 @@
 [
   {"id": "B01", "about": "Tra đủ, không có gì", "seen": ["bank_app", "name", "checkscam", "web"], "yes": [], "score": 0, "level": "none_seen"},
-  {"id": "B02", "about": "Chưa trả lời app ngân hàng: không được sáng đèn xanh", "seen": ["name", "checkscam", "web"], "yes": [], "score": 0, "level": "insufficient"},
-  {"id": "B03", "about": "Chưa so được tên", "seen": ["bank_app", "checkscam", "web"], "yes": [], "score": 0, "level": "insufficient"},
+  {"id": "B02", "about": "Chưa trả lời app ngân hàng: vẫn có điểm và đèn ngay", "seen": ["name", "checkscam", "web"], "yes": [], "score": 0, "level": "none_seen"},
+  {"id": "B03", "about": "Máy chưa chắc hai tên là một: không cộng điểm, đèn vẫn sáng", "seen": ["checkscam", "web"], "yes": [], "score": 0, "level": "none_seen"},
   {"id": "B04", "about": "checkscam.vn lỗi, web không có gì: không được coi là không ai tố", "seen": ["bank_app", "name", "web"], "yes": [], "score": 0, "level": "insufficient"},
   {"id": "B05", "about": "Chưa tra được gì", "seen": [], "yes": [], "score": 0, "level": "insufficient"},
   {"id": "B06", "about": "Chỉ có app ngân hàng cảnh báo: đỏ dù thiếu phần khác", "seen": ["bank_app"], "yes": ["bank_warning"], "score": 45, "level": "high"},
@@ -16,5 +16,7 @@
   {"id": "B15", "about": "nTrust cảnh báo", "seen": ["bank_app", "name", "checkscam", "ntrust"], "yes": ["ntrust_warning"], "score": 25, "level": "caution"},
   {"id": "B16", "about": "nTrust cảnh báo và tên không khớp", "seen": ["bank_app", "name", "checkscam", "ntrust"], "yes": ["ntrust_warning", "name_mismatch"], "score": 45, "level": "high"},
   {"id": "B17", "about": "nTrust cảnh báo và một bài tố", "seen": ["bank_app", "name", "checkscam", "web", "ntrust"], "yes": ["ntrust_warning", "one_report"], "score": 50, "level": "high"},
-  {"id": "B18", "about": "Mọi dấu hiệu: 45 + 45 + 25 + 20 + 10 = 145, hiện tối đa 100", "seen": ["bank_app", "name", "checkscam", "web", "ntrust", "business"], "yes": ["bank_warning", "many_reports", "ntrust_warning", "name_mismatch", "personal_account"], "score": 100, "level": "high"}
+  {"id": "B18", "about": "Mọi dấu hiệu: 45 + 45 + 25 + 20 + 10 = 145, hiện tối đa 100", "seen": ["bank_app", "name", "checkscam", "web", "ntrust", "business"], "yes": ["bank_warning", "many_reports", "ntrust_warning", "name_mismatch", "personal_account"], "score": 100, "level": "high"},
+  {"id": "B19", "about": "Tên trùng một phần: riêng nó vẫn xanh", "seen": ["name", "checkscam", "web"], "yes": ["name_partial"], "score": 10, "level": "few_signs"},
+  {"id": "B20", "about": "Tên trùng một phần và một bài tố", "seen": ["name", "checkscam", "web"], "yes": ["name_partial", "one_report"], "score": 35, "level": "caution"}
 ]

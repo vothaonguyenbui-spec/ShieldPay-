@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-28.1",
+  "version": "2026-12-28.2",
   "thresholds": {
     "high": 45,
     "high_min_medium": 2,
@@ -8,7 +8,7 @@
   },
   "photos": {
     "bank_app": "App ngân hàng có cảnh báo không",
-    "name": "Tên chủ tài khoản có khớp không",
+    "name": "So tên chủ tài khoản với tên người bán trên mạng xã hội",
     "checkscam": "checkscam.vn",
     "web": "Tìm trên web",
     "google": "Google",
@@ -96,10 +96,10 @@
       "optional": true
     },
     "name_mismatch": {
-      "label": "Tên chủ tài khoản khác tên người bán đưa",
+      "label": "Tên chủ tài khoản khác tên người bán trên mạng xã hội",
       "advice": {
         "title": "Tên không khớp",
-        "text": "Hỏi chủ tài khoản là ai và vì sao tên khác. Nếu người bán nói đó là biệt danh thì không đúng, vì ngân hàng đã bỏ biệt danh từ 1/4/2026."
+        "text": "Hỏi chủ tài khoản là ai và vì sao không phải người bán. Có thể là người nhà, nhưng kẻ gian cũng hay thuê tài khoản của người khác."
       },
       "strength": "medium",
       "points": {

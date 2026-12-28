@@ -1,12 +1,13 @@
 'use strict';
 
-/* Kiểm tra tài khoản ngân hàng: tự tìm bài tố và tên chủ tài khoản, so tên ngay trên máy, rồi máy chủ chấm điểm.
+/* Kiểm tra tài khoản ngân hàng: hiện tên chủ tài khoản khi đã có số và ngân hàng, tự tìm bài tố, rồi máy chủ chấm điểm.
+ * Tên chủ tài khoản được so với tên người bán trên mạng xã hội ngay trên máy.
  * Người mua trả lời ngay dưới kết quả những gì máy không tra được, trước hết là app ngân hàng có cảnh báo không.
- * Lệnh chấm điểm và bản ghi không có số tài khoản hay tên. Tên người bán đưa không rời khỏi máy.
+ * Lệnh chấm điểm và bản ghi không có số tài khoản hay tên. Tên người bán không rời khỏi máy.
  */
 globalThis.ShieldPayBank = (() => {
 
-  const { $, el, button, stored, keep, call, withConsent } = ShieldPayTools;
+  const { $, el, button, stored, keep, call, hasConsent, withConsent } = ShieldPayTools;
   const { place, postRow } = ShieldPaySources;
   const lookup = ShieldPayPhoneLookup;
   const banks = ShieldPayBanks;
@@ -27,7 +28,7 @@ globalThis.ShieldPayBank = (() => {
     words: {
       reading: 'Đang tra tài khoản', readingNote: 'Thường mất vài giây.',
       found: 'Dấu hiệu tìm thấy', absent: 'Dấu hiệu không thấy', closed: 'Chưa kiểm tra', need: 'Chưa có câu trả lời: ',
-      privacy: 'Không lưu số tài khoản hay tên.', edit: 'Sửa số, ngân hàng hoặc tên', sources: 'Kiểm tra tài khoản này'
+      privacy: 'Không lưu số tài khoản hay tên.', edit: 'Sửa thông tin đã nhập', sources: 'Kiểm tra tài khoản này'
     }
   };
 
@@ -49,27 +50,41 @@ globalThis.ShieldPayBank = (() => {
   };
 
   let app = null;
-  let reminded = false;        // đã nhắc một lần là chưa có tên người bán đưa
+  let reminded = false;        // đã nhắc một lần là chưa có tên người bán
   let last = null;             // lượt tra gần nhất, để không tra lại cùng một tài khoản
+  let consentAsked = false;    // đã tự mở hộp hỏi đồng ý một lần, sau đó chỉ mở khi người mua bấm
   const names = new Map();     // {số BIN và số tài khoản: câu trả lời}, vì mỗi lần lấy tên trừ một lượt không cấp lại
 
 
   // ---------- Tra cứu ----------
 
-  async function askName({ digits, bank }, signal) {
-    if (!bank.bin) return { status: 'unsupported', name: null };
-    const key = bank.bin + ':' + digits;
-    if (names.has(key)) return names.get(key);
-    let found;
-    try {
-      found = await call('POST', 'bank/name', { digits, bin: bank.bin }, signal);
-    } catch (e) {
-      // Mã mời sai hay bị hủy thì dừng cả lượt. Lỗi khác chỉ mất phần tên.
-      if (signal.aborted || e.status === 401) throw e;
-      return { status: 'error', name: null };
+  const nameKey = ({ digits, bank }) => bank.bin + ':' + digits;
+
+  // Lượt lấy tên khi đang nhập và lượt khi bấm Kiểm tra dùng chung một câu trả lời.
+  function askName(account) {
+    if (!account.bank.bin) return Promise.resolve({ status: 'unsupported', name: null });
+    const key = nameKey(account);
+    if (!names.has(key)) {
+      const asking = fetchName(account).then(found => {
+        if (found.status !== 'ok' && found.status !== 'none') names.delete(key);
+        return found;
+      }, error => {
+        names.delete(key);
+        throw error;
+      });
+      names.set(key, asking);
     }
-    if (found.status === 'ok' || found.status === 'none') names.set(key, found);
-    return found;
+    return names.get(key);
+  }
+
+  async function fetchName({ digits, bank }) {
+    try {
+      return await call('POST', 'bank/name', { digits, bin: bank.bin });
+    } catch (e) {
+      // Mã mời sai thì dừng cả lượt. Lỗi khác chỉ mất phần tên.
+      if (e.status === 401) throw e;
+      return { status: 'error', name: null, message: e.message };
+    }
   }
 
   async function lookUp(view, signal) {
@@ -78,7 +93,7 @@ globalThis.ShieldPayBank = (() => {
     const [checkscam, web, name] = await Promise.all([
       ask('checkscam', () => lookup.askCheckscam(digits, signal)),
       ask('web', () => lookup.askServer('bank/search', { digits }, signal)),
-      ask('name', () => askName(view, signal))
+      ask('name', () => askName(view))
     ]);
     signal.throwIfAborted();
     view.looked = { checkscam, web: lookup.withoutRepeats(checkscam, web), name };
@@ -109,7 +124,8 @@ globalThis.ShieldPayBank = (() => {
     return sure || Number(kept.length > 0);
   }
 
-  // Máy so tên, người mua sửa được. Chưa rõ thì là undefined.
+  /* Máy so tên, người mua sửa được. Chưa rõ thì là undefined.
+   * 'shop' là người mua cho biết đó là tên shop: coi như đã xem, không cộng điểm. */
   function nameAnswer({ answers, looked, seller }) {
     if (answers.name) return answers.name;
     if (looked.name.status !== 'ok' || !seller) return undefined;
@@ -144,10 +160,61 @@ globalThis.ShieldPayBank = (() => {
   }
 
 
+  // ---------- Hiện tên chủ tài khoản ngay khi nhập ----------
+
+  function typedAccount() {
+    const digits = toDigits($('singleValue').value);
+    const bank = banks.find($('singleBank').value);
+    return /^[0-9]{6,19}$/.test(digits) && bank?.bin ? { digits, bank } : null;
+  }
+
+  function showOwner(...nodes) {
+    $('ownerBox').hidden = !nodes.length;
+    $('ownerBox').replaceChildren(...nodes);
+  }
+
+  // Số hay ngân hàng đổi thì tên đang hiện không còn đúng.
+  function refresh() { showOwner(); }
+
+  /* Chỉ gọi khi đã nhập xong: chọn ngân hàng, dán số, hoặc rời ô số. Đang gõ dở thì không gọi, để không mất lượt. */
+  function previewOwner() {
+    const account = typedAccount();
+    if (!account) return refresh();
+    const code = $('inviteCode').value.trim();
+    if (!code) return showOwner(el('p', '', 'Nhập mã mời ở dưới để hiện tên chủ tài khoản.'));
+    const isCurrent = () => {
+      const now = typedAccount();
+      return now && nameKey(now) === nameKey(account);
+    };
+    const load = async () => {
+      keep('sp-code', code);
+      showOwner(el('p', '', 'Đang lấy tên chủ tài khoản...'));
+      let found;
+      try { found = await askName(account); } catch (e) { found = { status: 'error', message: e.message }; }
+      if (!isCurrent()) return;
+      if (found.status === 'ok') {
+        const line = el('p', '', 'Chủ tài khoản: ');
+        line.append(el('b', '', found.name));
+        return showOwner(line);
+      }
+      showOwner(el('p', '', found.message || NAME_PROBLEMS[found.status] || NAME_PROBLEMS.error),
+        ...(found.status === 'error' ? [button('textbtn', 'Thử lại', load)] : []));
+    };
+    if (hasConsent('bank')) return load();
+    showOwner(button('textbtn', 'Hiện tên chủ tài khoản', () => withConsent('bank', load)));
+    if (!consentAsked) {
+      consentAsked = true;
+      withConsent('bank', load);
+    }
+  }
+
+
   // ---------- Bấm Kiểm tra ----------
 
+  function toDigits(text) { return text.replace(/[\s.-]/g, ''); }
+
   function start(text) {
-    const digits = text.replace(/[\s.-]/g, '');
+    const digits = toDigits(text);
     const bank = banks.find($('singleBank').value);
     const seller = $('sellerName').value.trim();
     const code = $('inviteCode').value.trim();
@@ -156,7 +223,7 @@ globalThis.ShieldPayBank = (() => {
     if (!code) return app.showError('Hãy nhập mã mời dùng thử.');
     if (!seller && !reminded) {
       reminded = true;
-      return app.showError('Chưa có tên người bán đưa. Hãy hỏi người bán tên chủ tài khoản, hoặc bấm Kiểm tra lần nữa để bỏ qua.');
+      return app.showError('Chưa có tên người bán trên Facebook, Zalo. Hãy nhập tên đó để so với tên chủ tài khoản, hoặc bấm Kiểm tra lần nữa để bỏ qua.');
     }
     withConsent('bank', () => {
       keep('sp-code', code);
@@ -225,14 +292,16 @@ globalThis.ShieldPayBank = (() => {
     const answer = nameAnswer(view);
     let text;
     if (name.status !== 'ok') {
-      text = `${NAME_PROBLEMS[name.status] || NAME_PROBLEMS.error} Xem tên hiện trong app ngân hàng rồi so với tên người bán đưa${seller ? ` (${seller})` : ''}.`;
+      text = `${NAME_PROBLEMS[name.status] || NAME_PROBLEMS.error} Xem tên hiện trong app ngân hàng, rồi so với tên người bán trên mạng xã hội${seller ? ` (${seller})` : ''}.`;
     } else if (!seller) {
-      text = `Chủ tài khoản: ${name.name}. Có đúng tên người bán đưa cho bạn không?`;
+      text = `Chủ tài khoản: ${name.name}. Có giống tên người bán trên Facebook, Zalo không?`;
     } else {
-      const said = { same: 'Hai tên khớp nhau.', different: 'Hai tên khác nhau.' }[answer] || 'Máy chưa chắc hai tên này là một, bạn chọn giúp.';
-      text = `Chủ tài khoản: ${name.name}. Người bán đưa: ${seller}. ${said}`;
+      const said = {
+        same: 'Hai tên khớp nhau.', different: 'Hai tên khác nhau.', shop: 'Tên shop nên không so được, không tính điểm.'
+      }[answer] || 'Máy chưa chắc hai tên này là một, bạn chọn giúp.';
+      text = `Chủ tài khoản: ${name.name}. Tên trên mạng xã hội: ${seller}. ${said}`;
     }
-    return place('Tên chủ tài khoản', text, '', [choices(view, 'name', [['Khớp', 'same'], ['Khác', 'different']], answer)]);
+    return place('Tên chủ tài khoản', text, '', [choices(view, 'name', [['Khớp', 'same'], ['Khác', 'different'], ['Là tên shop', 'shop']], answer)]);
   }
 
   function more(view) {
@@ -257,6 +326,7 @@ globalThis.ShieldPayBank = (() => {
   function reset() {
     reminded = false;
     last = null;
+    refresh();
     $('inviteCode').value = stored('sp-code', '');
   }
 
@@ -270,11 +340,18 @@ globalThis.ShieldPayBank = (() => {
       return node;
     };
     $('singleBank').append(group('Hay dùng', banks.common), group('Ngân hàng và ví khác', banks.more), new Option('Không có trong danh sách', 'OTHER'));
+    $('singleBank').addEventListener('change', previewOwner);
+    const inBank = run => () => { if (!$('singleBankExtra').hidden) run(); };
+    $('singleValue').addEventListener('input', inBank(refresh));
+    $('singleValue').addEventListener('change', inBank(previewOwner));
+    // Dán thì có ngay cả số, không cần chờ rời ô.
+    $('singleValue').addEventListener('paste', inBank(() => setTimeout(previewOwner)));
+    $('inviteCode').addEventListener('change', inBank(previewOwner));
     reset();
   }
 
   return {
-    init, start, reset,
-    scoring: 'Xanh: dưới 20 điểm, đã tra được checkscam.vn, đã so tên và đã trả lời về app ngân hàng. Thiếu một trong ba thì đèn không sáng, trừ khi đã có đủ điểm.'
+    init, start, reset, refresh,
+    scoring: 'Xanh: dưới 20 điểm, đã tra được checkscam.vn, đã xem tên và đã trả lời về app ngân hàng. Thiếu một trong ba thì đèn không sáng, trừ khi đã có đủ điểm.'
   };
 })();

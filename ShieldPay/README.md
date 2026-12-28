@@ -28,11 +28,16 @@ Bài tìm trên web là máy tự lọc nên có thể nhầm. Khi người mua 
 ## Kiểm tra tài khoản ngân hàng (từ v0.8)
 
 1. Chạy máy chủ theo `backend/README.md`. Mục này không dùng AI.
-2. Chọn **Tài khoản**, nhập số, chọn ngân hàng, nhập tên người bán đưa và mã mời, rồi bấm **Kiểm tra**. Lần đầu ShieldPay hỏi đồng ý gửi số đi tra.
-3. Trả lời ngay dưới kết quả: app ngân hàng của bạn có cảnh báo tài khoản này không. Thiếu câu này thì đèn xanh không sáng.
-4. Xem bài tố tìm được rồi bấm **Đúng** hoặc **Sai**. Máy so tên sai thì bấm lại **Khớp** hoặc **Khác**. Điểm và đèn đổi theo.
+2. Chọn **Tài khoản**, nhập số và chọn ngân hàng. Tên chủ tài khoản hiện ra ngay, lần đầu ShieldPay hỏi đồng ý trước.
+3. Nhập tên người bán trên Facebook, Zalo rồi bấm **Kiểm tra**.
+4. Trả lời ngay dưới kết quả: app ngân hàng của bạn có cảnh báo tài khoản này không. Thiếu câu này thì đèn xanh không sáng.
+5. Xem bài tố tìm được rồi bấm **Đúng** hoặc **Sai**. Máy so tên sai thì bấm lại **Khớp**, **Khác** hoặc **Là tên shop**. Điểm và đèn đổi theo.
 
-**Nơi tra.** Tiện ích hỏi thẳng checkscam.vn. Máy chủ ShieldPay tìm trên web bằng Brave Search và lấy tên chủ tài khoản bằng VietQR của Casso. Không nơi nào nhận tên người bán đưa, tên này chỉ được so trên máy. Máy chủ không lưu số tài khoản hay tên.
+**Nơi tra.** Tiện ích hỏi thẳng checkscam.vn. Máy chủ ShieldPay tìm trên web bằng Brave Search và lấy tên chủ tài khoản bằng VietQR của Casso. Không nơi nào nhận tên người bán, tên này chỉ được so trên máy. Máy chủ không lưu số tài khoản hay tên.
+
+**So tên.** Máy chỉ kết luận hai tên khác nhau khi cả hai trông như tên người. Tên shop hay biệt danh thì hỏi người mua. Tên khớp không được trừ điểm, vì kẻ gian có thể chọn tài khoản trùng tên.
+
+**Lượt lấy tên.** ShieldPay chỉ lấy tên khi chọn ngân hàng, dán số hoặc rời ô số, không lấy khi đang gõ. Cùng một tài khoản thì không lấy lại cho đến khi đóng tiện ích.
 
 **Cách đếm bài tố.** Bài cũ vẫn tính như bài mới. Bài chỉ ghi một ngân hàng khác thì không tính, trừ khi người mua bấm **Đúng**. Bài trên web chưa được xác nhận, và cảnh báo trên checkscam.vn không ghi ngân hàng, gộp lại chỉ bằng một bài nên không tự làm đèn đỏ. Mức điểm chưa được kiểm chứng trên người bán thật.
 
@@ -100,7 +105,7 @@ Chọn một loại riêng lẻ (ví dụ Giá) rồi bấm A/B/C vẫn chạy �
 - `phone-lookup.js` — tự tra checkscam.vn và tìm trên web, dùng cho cả SĐT và Tài khoản
 - `bank.js` — phần riêng của kiểm tra tài khoản ngân hàng
 - `banks.js` — danh sách ngân hàng, mã BIN và các cách viết tên
-- `bank-names.js` — so tên chủ tài khoản với tên người bán đưa, chạy trên máy
+- `bank-names.js` — so tên chủ tài khoản với tên người bán trên mạng xã hội, chạy trên máy
 - `official-numbers.js` — số chính thức của các đơn vị, kèm trang nguồn
 - `phone-number.js` — nhận dạng loại số và đầu số, chạy trên máy
 - `sidepanel.html` — giao diện (3 tab)

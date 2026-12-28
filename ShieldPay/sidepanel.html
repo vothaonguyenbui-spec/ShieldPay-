@@ -117,9 +117,11 @@
                   <option value="">Chọn ngân hàng</option>
                 </select>
 
-                <label class="label" for="sellerName">Tên chủ tài khoản do người bán đưa</label>
-                <input id="sellerName" class="field" type="text" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="off" spellcheck="false">
-                <p class="microhint">Tên này chỉ dùng để so trên máy bạn, không gửi đi đâu.</p>
+                <div id="ownerBox" class="ownerbox" role="status" hidden></div>
+
+                <label class="label" for="sellerName">Tên người bán trên Facebook, Zalo...</label>
+                <input id="sellerName" class="field" type="text" placeholder="Ví dụ: Nguyễn Văn A, Shop Lan Anh" autocomplete="off" spellcheck="false">
+                <p class="microhint">Để so với tên chủ tài khoản ngay trên máy bạn, không gửi đi đâu.</p>
               </div>
 
               <button type="button" id="activeTabUrl" class="textbtn" hidden>Dùng link trang đang mở</button>
@@ -628,8 +630,8 @@
 
   <dialog data-consent="bank" class="modal">
     <div class="modalheading">Tự tra tài khoản này trên mạng?</div>
-    <p>ShieldPay gửi số tài khoản tới checkscam.vn, và qua máy chủ ShieldPay tới Brave Search ở Mỹ để tìm bài tố.</p>
-    <p>Số tài khoản và ngân hàng cũng được gửi tới VietQR của công ty Casso để lấy tên chủ tài khoản.</p>
+    <p>Khi bạn nhập số và chọn ngân hàng, ShieldPay gửi hai thông tin này tới VietQR của công ty Casso để hiện tên chủ tài khoản.</p>
+    <p>Khi bạn bấm Kiểm tra, số tài khoản được gửi tới checkscam.vn, và qua máy chủ ShieldPay tới Brave Search ở Mỹ để tìm bài tố.</p>
     <p>ShieldPay không lưu số hay tên. Brave giữ câu tìm tối đa 90 ngày. checkscam.vn có đếm số lần một số được tra.</p>
     <div class="modalbuttons">
       <button type="button" class="secondary">Quay lại</button>

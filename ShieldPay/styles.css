@@ -1282,6 +1282,14 @@ select option { background: var(--deep); color: #fff; }
 
 .slot > .segment { margin-top: 8px; }
 
+.ownerbox { margin: 10px 0 0; padding: 10px 12px; border: 1px solid #8fd3b08c; border-radius: 10px; background: #122d51b3; font-size: 13.5px; line-height: 1.45; }
+
+.ownerbox[hidden] { display: none; }
+
+.ownerbox p { margin: 0; }
+
+.ownerbox b { overflow-wrap: anywhere; }
+
 .signal > .segment { margin-top: 10px; }
 
 .segment.stack { grid-template-columns: 1fr; }

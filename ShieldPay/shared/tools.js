@@ -7,7 +7,7 @@ globalThis.ShieldPayTools = (() => {
   const $ = id => document.getElementById(id);
   const API = globalThis.SHIELDPAY_API;
   // Mỗi hộp hỏi đồng ý trong sidepanel.html có một tên để nhớ. Đổi nơi nhận dữ liệu thì đổi tên để hỏi lại người dùng.
-  const CONSENTS = { photos: 'sp-consent-google', phone: 'sp-consent-checkscam-brave', bank: 'sp-consent-bank-checkscam-brave-casso' };
+  const CONSENTS = { photos: 'sp-consent-google', phone: 'sp-consent-checkscam-brave', bank: 'sp-consent-bank-checkscam-brave-casso-2' };
 
   let asking = null;            // {kind, next} đang chờ người dùng trả lời
 
@@ -67,9 +67,11 @@ globalThis.ShieldPayTools = (() => {
     return node;
   }
 
+  function hasConsent(kind) { return stored(CONSENTS[kind], false); }
+
   // Chạy next sau khi người dùng đồng ý. Đã đồng ý một lần thì không hỏi lại.
   function withConsent(kind, next) {
-    if (stored(CONSENTS[kind], false)) return next();
+    if (hasConsent(kind)) return next();
     asking = { kind, next };
     dialogOf(kind).showModal();
   }
@@ -89,5 +91,5 @@ globalThis.ShieldPayTools = (() => {
     }
   }
 
-  return { $, el, button, stored, keep, call, thumbnail, withConsent, init };
+  return { $, el, button, stored, keep, call, thumbnail, hasConsent, withConsent, init };
 })();

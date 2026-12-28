@@ -236,7 +236,7 @@
         $('singleValue').value = '';
         $('singleBank').value = '';
         $('sellerName').value = '';
-        if (next === 'phone') ShieldPayPhone.refresh();
+        SERVER_CHECKS[next]?.refresh?.();
       }
     }
 
@@ -271,6 +271,7 @@
     if (mode === 'bank') {
       $('singleValue').value = sc.bankAccount;
       $('singleBank').value = sc.bank;
+      ShieldPayBank.refresh();
     } else if (mode === 'phone') {
       $('singleValue').value = sc.phone;
       ShieldPayPhone.refresh();
@@ -1090,7 +1091,7 @@
   $('pasteBtn').addEventListener('click', async () => {
     try {
       $('singleValue').value = await navigator.clipboard.readText();
-      if (mode === 'phone') ShieldPayPhone.refresh();
+      for (const type of ['input', 'change']) $('singleValue').dispatchEvent(new Event(type, { bubbles: true }));
       toast('Đã dán.');
     } catch (e) {
       toast('Nhấn Ctrl+V để dán nếu Chrome chưa cho phép.');

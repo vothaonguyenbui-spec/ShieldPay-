@@ -94,7 +94,7 @@ Riêng kiểm tra tài khoản ngân hàng, trong `shieldpay/bank/`:
 - `rules.json`, `scoring.py`: như phần số điện thoại.
 - `names.py`: lấy tên chủ tài khoản. Mỗi lần gọi trừ một lượt, kể cả khi không thấy tài khoản. Tên mẫu của khóa công khai luôn bị từ chối.
 
-Phần tìm trên web dùng chung `phone/websearch.py`. Tên được so trong `ShieldPay/bank-names.js`, vì lệnh chấm điểm không nhận tên.
+Phần tìm trên web dùng chung `phone/websearch.py`. Tên chủ tài khoản được so với tên người bán trên mạng xã hội trong `ShieldPay/bank-names.js`, vì lệnh chấm điểm không nhận tên.
 
 Đầu số hay bị cảnh báo nằm trong `ShieldPay/phone-number.js`, vì lệnh chấm điểm không nhận số. Danh sách này lấy từ các cảnh báo, không phải bằng chứng số đó lừa đảo.
 

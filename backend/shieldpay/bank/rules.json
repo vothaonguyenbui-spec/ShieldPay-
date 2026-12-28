@@ -1,0 +1,170 @@
+{
+  "version": "2026-12-28.1",
+  "thresholds": {
+    "high": 45,
+    "high_min_medium": 2,
+    "caution": 20,
+    "max_shown": 100
+  },
+  "photos": {
+    "bank_app": "App ngân hàng có cảnh báo không",
+    "name": "Tên chủ tài khoản có khớp không",
+    "checkscam": "checkscam.vn",
+    "web": "Tìm trên web",
+    "google": "Google",
+    "ntrust": "Ứng dụng nTrust",
+    "business": "Loại người bán"
+  },
+  "required_photos": {
+    "bank": [
+      "bank_app",
+      "name",
+      "checkscam"
+    ]
+  },
+  "optional_photos": [
+    "web",
+    "google",
+    "ntrust",
+    "business"
+  ],
+  "missing_titles": {
+    "unclear": null,
+    "missing": "Xem thêm"
+  },
+  "signals": {
+    "bank_warning": {
+      "label": "App ngân hàng cảnh báo hoặc chặn tài khoản nhận",
+      "advice": {
+        "title": "Ngân hàng đã cảnh báo",
+        "text": "Dừng lại, đừng bấm chuyển tiếp. Cảnh báo này dựa trên danh sách của cơ quan chức năng và ngân hàng."
+      },
+      "strength": "strong",
+      "points": {
+        "bank": 45
+      },
+      "needs_all": [
+        "bank_app"
+      ]
+    },
+    "many_reports": {
+      "label": "Từ hai bài tố khác nhau",
+      "advice": {
+        "title": "Nhiều bài tố",
+        "text": "Đừng chuyển tiền. Mở các bài tố bên dưới, xem có đúng số tài khoản và ngân hàng này không."
+      },
+      "strength": "strong",
+      "points": {
+        "bank": 45
+      },
+      "needs_any": [
+        "checkscam",
+        "web",
+        "google"
+      ]
+    },
+    "one_report": {
+      "label": "Một bài tố",
+      "advice": {
+        "title": "Có bài tố",
+        "text": "Đọc kỹ bài tố đó và hỏi thẳng người bán. Chưa rõ thì đừng chuyển tiền trước."
+      },
+      "strength": "medium",
+      "points": {
+        "bank": 25
+      },
+      "needs_any": [
+        "checkscam",
+        "web",
+        "google"
+      ],
+      "replaced_by": "many_reports"
+    },
+    "ntrust_warning": {
+      "label": "nTrust cảnh báo tài khoản này",
+      "advice": {
+        "title": "nTrust cảnh báo",
+        "text": "Ứng dụng không cho xem bằng chứng, nên hãy tìm thêm bài tố và chưa chuyển tiền trong lúc đó."
+      },
+      "strength": "medium",
+      "points": {
+        "bank": 25
+      },
+      "needs_all": [
+        "ntrust"
+      ],
+      "optional": true
+    },
+    "name_mismatch": {
+      "label": "Tên chủ tài khoản khác tên người bán đưa",
+      "advice": {
+        "title": "Tên không khớp",
+        "text": "Hỏi chủ tài khoản là ai và vì sao tên khác. Nếu người bán nói đó là biệt danh thì không đúng, vì ngân hàng đã bỏ biệt danh từ 1/4/2026."
+      },
+      "strength": "medium",
+      "points": {
+        "bank": 20
+      },
+      "needs_all": [
+        "name"
+      ]
+    },
+    "personal_account": {
+      "label": "Shop xưng là công ty hoặc hộ kinh doanh nhưng nhận tiền vào tài khoản cá nhân",
+      "advice": {
+        "title": "Tài khoản cá nhân",
+        "text": "Xin tài khoản đứng tên công ty hoặc hộ kinh doanh đó."
+      },
+      "strength": "weak",
+      "points": {
+        "bank": 10
+      },
+      "needs_all": [
+        "business"
+      ],
+      "optional": true
+    }
+  },
+  "levels": {
+    "high": {
+      "label": "Nhiều dấu hiệu rủi ro",
+      "verdict": "Nên dừng lại, chưa chuyển tiền.",
+      "advice": {
+        "title": "Trước hết",
+        "text": "Chưa chuyển tiền vào tài khoản này."
+      }
+    },
+    "caution": {
+      "label": "Cần thận trọng",
+      "verdict": "Nên làm rõ trước khi chuyển tiền.",
+      "advice": {
+        "title": "Trước hết",
+        "text": "Làm rõ các điểm dưới đây rồi mới quyết định chuyển tiền."
+      }
+    },
+    "insufficient": {
+      "label": "Chưa đủ dữ liệu",
+      "verdict": "Còn thiếu thông tin ghi ở phần Xem thêm nên chưa kết luận được.",
+      "advice": {
+        "title": "Trong lúc chờ",
+        "text": "Chưa nên dựa vào kết quả này để chuyển tiền."
+      }
+    },
+    "few_signs": {
+      "label": "Ít dấu hiệu rủi ro",
+      "verdict": "Chưa thấy ai tố tài khoản này, nhưng tài khoản mới thường chưa có ai tố.",
+      "advice": {
+        "title": "Khi mua",
+        "text": "Nhận và kiểm tra hàng rồi mới trả tiền."
+      }
+    },
+    "none_seen": {
+      "label": "Chưa thấy dấu hiệu rủi ro",
+      "verdict": "Mới tra ở những nơi ghi bên dưới. Tài khoản mới thường chưa có ai tố, nên đây không có nghĩa là an toàn.",
+      "advice": {
+        "title": "Khi mua",
+        "text": "Nhận và kiểm tra hàng rồi mới trả tiền."
+      }
+    }
+  }
+}

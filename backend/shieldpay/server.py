@@ -20,9 +20,14 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from shieldpay.bank import names
+from shieldpay.bank.scoring import RULES as BANK_RULES
+from shieldpay.bank.scoring import read_answers as read_bank_answers
+from shieldpay.bank.scoring import score_bank
 from shieldpay.phone import websearch
 from shieldpay.phone.scoring import RULES as PHONE_RULES
-from shieldpay.phone.scoring import read_answers, score_phone
+from shieldpay.phone.scoring import read_answers as read_phone_answers
+from shieldpay.phone.scoring import score_phone
 from shieldpay.shared.images import BadImage
 from shieldpay.shared.providers import AiError, used_up
 from shieldpay.shared.records import OUTCOMES, Store
@@ -33,7 +38,7 @@ from shieldpay.social.scoring import RULES as SOCIAL_RULES
 from shieldpay.social.scoring import score_account
 
 # Mỗi cách kiểm tra có một hàm chấm điểm. Thêm vào đây thì có sẵn lệnh chấm lại và lưu bản ghi.
-SCORERS = {"social": score_account, "phone": score_phone}
+SCORERS = {"social": score_account, "phone": score_phone, "bank": score_bank}
 
 MAX_IMAGES = 12
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
@@ -46,6 +51,8 @@ CHECKS_PER_CODE = int(os.environ.get("SHIELDPAY_CHECKS_PER_CODE", "20"))
 CHECKS_PER_DAY = int(os.environ.get("SHIELDPAY_CHECKS_PER_DAY", "120"))
 # Brave tặng khoảng 1.000 lượt tìm mỗi tháng.
 SEARCHES_PER_DAY = int(os.environ.get("SHIELDPAY_SEARCHES_PER_DAY", "30"))
+# Casso cho cá nhân 500 lượt tra tên, chỉ cấp một lần.
+NAMES_PER_DAY = int(os.environ.get("SHIELDPAY_NAMES_PER_DAY", "20"))
 store = Store(os.environ.get("SHIELDPAY_DB", "shieldpay.db"))
 
 log = logging.getLogger("uvicorn.error")
@@ -150,24 +157,15 @@ async def read_social(request: Request) -> dict:
     return {"check": check, "questions": questions(SOCIAL_RULES, check), "problem": problem, "result": score_account(check)}
 
 
-@app.post("/v1/phone/read")
-async def read_phone(request: Request) -> dict:
-    """Chấm điểm từ những gì đã tra được. Lệnh này không cần và không nhận số điện thoại."""
-    invite_code(request)
-    check = read_answers(await body(request, MAX_SMALL_BYTES))
-    result = score_phone(check)
-    log.info("read phone level=%s", result["level"])
-    return {"check": check, "questions": questions(PHONE_RULES, check), "problem": None, "result": result}
+def told_answer(method: str, rules: dict, check: dict) -> dict:
+    """Chấm điểm từ những gì tiện ích đã tra được."""
+    result = SCORERS[method](check)
+    log.info("read %s level=%s", method, result["level"])
+    return {"check": check, "questions": questions(rules, check), "problem": None, "result": result}
 
 
-@app.post("/v1/phone/search")
-async def search_phone(request: Request) -> dict:
+async def find_on_web(method: str, code: str, finder, *args) -> dict:
     """Tìm bài tố trên web. status: ok, off (chưa có khóa), limit (hết lượt) hoặc error. Không lưu số."""
-    code = invite_code(request)
-    sent = await body(request, MAX_SMALL_BYTES)
-    digits, foreign = sent.get("digits"), sent.get("foreign")
-    if not isinstance(digits, str) or not re.fullmatch(r"[0-9]{7,15}", digits) or not isinstance(foreign, bool):
-        raise HTTPException(400, "Số điện thoại sai khuôn")
     posts, status = [], "ok"
     if not websearch.enabled():
         status = "off"
@@ -175,12 +173,74 @@ async def search_phone(request: Request) -> dict:
         status = "limit"
     else:
         try:
-            posts = await run_in_threadpool(websearch.find_reports, digits, foreign)
+            posts = await run_in_threadpool(finder, *args)
         except websearch.SearchError as error:
             status = "limit" if websearch.used_up(error) else "error"
             log.warning("%s", error)
-    log.info("search phone status=%s posts=%d", status, len(posts))
+    log.info("search %s status=%s posts=%d", method, status, len(posts))
     return {"status": status, "posts": posts}
+
+
+@app.post("/v1/phone/read")
+async def read_phone(request: Request) -> dict:
+    """Lệnh này không cần và không nhận số điện thoại."""
+    invite_code(request)
+    return told_answer("phone", PHONE_RULES, read_phone_answers(await body(request, MAX_SMALL_BYTES)))
+
+
+@app.post("/v1/phone/search")
+async def search_phone(request: Request) -> dict:
+    code = invite_code(request)
+    sent = await body(request, MAX_SMALL_BYTES)
+    digits, foreign = sent.get("digits"), sent.get("foreign")
+    if not isinstance(digits, str) or not re.fullmatch(r"[0-9]{7,15}", digits) or not isinstance(foreign, bool):
+        raise HTTPException(400, "Số điện thoại sai khuôn")
+    return await find_on_web("phone", code, websearch.find_reports, digits, foreign)
+
+
+@app.post("/v1/bank/read")
+async def read_bank(request: Request) -> dict:
+    """Lệnh này không cần và không nhận số tài khoản hay tên."""
+    invite_code(request)
+    return told_answer("bank", BANK_RULES, read_bank_answers(await body(request, MAX_SMALL_BYTES)))
+
+
+def account_digits(sent: dict) -> str:
+    digits = sent.get("digits")
+    if not isinstance(digits, str) or not re.fullmatch(r"[0-9]{6,19}", digits):
+        raise HTTPException(400, "Số tài khoản sai khuôn")
+    return digits
+
+
+@app.post("/v1/bank/search")
+async def search_bank(request: Request) -> dict:
+    code = invite_code(request)
+    digits = account_digits(await body(request, MAX_SMALL_BYTES))
+    return await find_on_web("bank", code, websearch.find_account_reports, digits)
+
+
+@app.post("/v1/bank/name")
+async def name_bank(request: Request) -> dict:
+    """Lấy tên chủ tài khoản. status: ok, none (không thấy tài khoản), off, limit, sample hoặc error. Không lưu số hay tên."""
+    code = invite_code(request)
+    sent = await body(request, MAX_SMALL_BYTES)
+    digits, bank_bin = account_digits(sent), sent.get("bin")
+    if not isinstance(bank_bin, str) or not re.fullmatch(r"[0-9]{6}", bank_bin):
+        raise HTTPException(400, "Mã ngân hàng sai khuôn")
+    name, status = None, "ok"
+    if not names.enabled():
+        status = "off"
+    elif store.take_turn(code, NAMES_PER_DAY, NAMES_PER_DAY, today(), kind="name:"):
+        status = "limit"
+    else:
+        try:
+            name = await run_in_threadpool(names.find_name, bank_bin, digits)
+            status = "ok" if name else "none"
+        except names.LookupFailed as error:
+            status = "limit" if names.used_up(error) else "sample" if names.is_sample(error) else "error"
+            log.warning("%s", error)
+    log.info("name bank status=%s", status)
+    return {"status": status, "name": name}
 
 
 @app.post("/v1/{method}/score")

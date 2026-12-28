@@ -1,9 +1,9 @@
 'use strict';
 
-/* ShieldPay QuickCheck v0.7 — chỉ lưu khi người dùng chủ động bấm.
- * Kiểm tra tài khoản Facebook (social.js) và số điện thoại (phone.js) dùng máy chủ ShieldPay. Các mục khác chạy cục bộ:
+/* ShieldPay QuickCheck v0.8 — chỉ lưu khi người dùng chủ động bấm.
+ * Kiểm tra tài khoản Facebook (social.js), số điện thoại (phone.js) và tài khoản ngân hàng (bank.js) dùng máy chủ ShieldPay. Các mục khác chạy cục bộ:
  * điểm chỉ là ví dụ giả lập, và thông tin người dùng tự nhập không được chấm điểm.
- * KHÔNG phải công cụ xác minh tài khoản ngân hàng, phân loại lừa đảo hay phát hiện ảnh AI.
+ * KHÔNG phải công cụ xác minh người bán, phân loại lừa đảo hay phát hiện ảnh AI.
  */
 (() => {
 
@@ -33,7 +33,10 @@
   };
 
   // Cách kiểm tra đã có máy chủ. Những cách còn lại vẫn là mô phỏng.
-  const SERVER_CHECKS = { social: ShieldPaySocial, phone: ShieldPayPhone };
+  const SERVER_CHECKS = { social: ShieldPaySocial, phone: ShieldPayPhone, bank: ShieldPayBank };
+
+  // Tên trường chứa thứ được kiểm tra. Ở mục Tài khoản, trường 'bank' là ngân hàng.
+  const mainField = key => key === 'bank' ? 'bankAccount' : key;
 
   // Mức do máy chủ trả về, đổi sang màu đèn. Chưa đủ dữ liệu thì không sáng đèn nào.
   const SERVER_COLORS = { high: 'high', caution: 'medium', few_signs: 'low', none_seen: 'low', official: 'low', insufficient: 'unknown' };
@@ -232,6 +235,7 @@
       if (previous !== next) {
         $('singleValue').value = '';
         $('singleBank').value = '';
+        $('sellerName').value = '';
         if (next === 'phone') ShieldPayPhone.refresh();
       }
     }
@@ -446,7 +450,7 @@
       return 'Hãy nhập thông tin hoặc bấm A, B, C để dùng mẫu.';
     }
     if (values.social && !isUrl(values.social)) return 'Link chưa hợp lệ. Link cần bắt đầu bằng https://';
-    if (values.bankAccount && !/^([0-9]{7,20}|DEMO-STK-[A-Z0-9]+)$/i.test(values.bankAccount)) return 'Số tài khoản cần 7–20 chữ số.';
+    if (values.bankAccount && !/^([0-9]{6,19}|DEMO-STK-[A-Z0-9]+)$/i.test(values.bankAccount.replace(/[\s.]|-(?=\d)/g, ''))) return 'Số tài khoản cần 6–19 chữ số.';
     if (values.phone && !/^DEMO-SDT-[A-Z0-9]+$/i.test(values.phone)) {
       const { error } = ShieldPayPhoneNumber.parse(values.phone);
       if (error) return error;
@@ -654,7 +658,7 @@
         'Đỏ: có một dấu hiệu mạnh, hoặc từ 45 điểm với ít nhất hai dấu hiệu vừa. Vàng: từ 20 điểm. ' +
         (SERVER_CHECKS[key].scoring || 'Xanh: dưới 20 điểm và đọc đủ ảnh. Thiếu ảnh hoặc không đọc rõ dấu hiệu quan trọng thì đèn không sáng.'),
       factors: result.signals.map(s => ({ cat: key, short: s.label, note: s.quote || '', points: s.points, sev: s.strength === 'weak' ? 'warn' : 'bad' })),
-      data: { values: { [key]: target }, attachments: {}, categories: [key] },
+      data: { values: { [mainField(key)]: target }, attachments: {}, categories: [key] },
       scope: [key],
       createdAt: Date.now(),
       target,
@@ -1144,7 +1148,7 @@
       return;
     }
     if (SERVER_CHECKS[mode] && !sampleMatches(data)) {
-      SERVER_CHECKS[mode].start(data.values[mode]);
+      SERVER_CHECKS[mode].start(data.values[mainField(mode)]);
       return;
     }
     showResult(data);

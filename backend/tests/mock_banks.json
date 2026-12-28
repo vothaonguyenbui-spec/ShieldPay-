@@ -1,0 +1,20 @@
+[
+  {"id": "B01", "about": "Tra đủ, không có gì", "seen": ["bank_app", "name", "checkscam", "web"], "yes": [], "score": 0, "level": "none_seen"},
+  {"id": "B02", "about": "Chưa trả lời app ngân hàng: không được sáng đèn xanh", "seen": ["name", "checkscam", "web"], "yes": [], "score": 0, "level": "insufficient"},
+  {"id": "B03", "about": "Chưa so được tên", "seen": ["bank_app", "checkscam", "web"], "yes": [], "score": 0, "level": "insufficient"},
+  {"id": "B04", "about": "checkscam.vn lỗi, web không có gì: không được coi là không ai tố", "seen": ["bank_app", "name", "web"], "yes": [], "score": 0, "level": "insufficient"},
+  {"id": "B05", "about": "Chưa tra được gì", "seen": [], "yes": [], "score": 0, "level": "insufficient"},
+  {"id": "B06", "about": "Chỉ có app ngân hàng cảnh báo: đỏ dù thiếu phần khác", "seen": ["bank_app"], "yes": ["bank_warning"], "score": 45, "level": "high"},
+  {"id": "B07", "about": "Hai bài tố, chưa trả lời app ngân hàng", "seen": ["checkscam", "web"], "yes": ["many_reports"], "score": 45, "level": "high"},
+  {"id": "B08", "about": "Một bài tố", "seen": ["bank_app", "name", "checkscam", "web"], "yes": ["one_report"], "score": 25, "level": "caution"},
+  {"id": "B09", "about": "Một bài tố, checkscam.vn lỗi", "seen": ["bank_app", "name", "web"], "yes": ["one_report"], "score": 25, "level": "caution"},
+  {"id": "B10", "about": "Tên không khớp", "seen": ["bank_app", "name", "checkscam"], "yes": ["name_mismatch"], "score": 20, "level": "caution"},
+  {"id": "B11", "about": "Một bài tố và tên không khớp: 45 điểm với hai dấu hiệu vừa", "seen": ["bank_app", "name", "checkscam", "web"], "yes": ["one_report", "name_mismatch"], "score": 45, "level": "high"},
+  {"id": "B12", "about": "Shop xưng công ty, tài khoản cá nhân", "seen": ["bank_app", "name", "checkscam", "business"], "yes": ["personal_account"], "score": 10, "level": "few_signs"},
+  {"id": "B13", "about": "Tên không khớp, shop xưng công ty", "seen": ["bank_app", "name", "checkscam", "business"], "yes": ["name_mismatch", "personal_account"], "score": 30, "level": "caution"},
+  {"id": "B14", "about": "Một bài tố, shop xưng công ty", "seen": ["bank_app", "name", "checkscam", "business"], "yes": ["one_report", "personal_account"], "score": 35, "level": "caution"},
+  {"id": "B15", "about": "nTrust cảnh báo", "seen": ["bank_app", "name", "checkscam", "ntrust"], "yes": ["ntrust_warning"], "score": 25, "level": "caution"},
+  {"id": "B16", "about": "nTrust cảnh báo và tên không khớp", "seen": ["bank_app", "name", "checkscam", "ntrust"], "yes": ["ntrust_warning", "name_mismatch"], "score": 45, "level": "high"},
+  {"id": "B17", "about": "nTrust cảnh báo và một bài tố", "seen": ["bank_app", "name", "checkscam", "web", "ntrust"], "yes": ["ntrust_warning", "one_report"], "score": 50, "level": "high"},
+  {"id": "B18", "about": "Mọi dấu hiệu: 45 + 45 + 25 + 20 + 10 = 145, hiện tối đa 100", "seen": ["bank_app", "name", "checkscam", "web", "ntrust", "business"], "yes": ["bank_warning", "many_reports", "ntrust_warning", "name_mismatch", "personal_account"], "score": 100, "level": "high"}
+]

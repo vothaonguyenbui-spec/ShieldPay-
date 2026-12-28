@@ -1,6 +1,6 @@
-# ShieldPay QuickCheck — Chrome Extension Prototype v0.7
+# ShieldPay QuickCheck — Chrome Extension Prototype v0.8
 
-**Bản thử nghiệm.** Mục **Link** kiểm tra tài khoản Facebook bằng máy chủ ShieldPay trong thư mục `backend`. Mục **SĐT** tự tra số trên checkscam.vn và trên web rồi chấm điểm. Năm mục còn lại vẫn là mô phỏng chạy trên máy: chưa có API ngân hàng hay đối chiếu nguồn ảnh/video.
+**Bản thử nghiệm.** Mục **Link** kiểm tra tài khoản Facebook bằng máy chủ ShieldPay trong thư mục `backend`. Mục **SĐT** tự tra số trên checkscam.vn và trên web rồi chấm điểm. Mục **Tài khoản** tự tìm bài tố số tài khoản và lấy tên chủ tài khoản để so. Bốn mục còn lại vẫn là mô phỏng chạy trên máy.
 
 ## Kiểm tra tài khoản Facebook (từ v0.4)
 
@@ -25,6 +25,17 @@
 
 Bài tìm trên web là máy tự lọc nên có thể nhầm. Khi người mua chưa bấm **Đúng**, tất cả bài đó chỉ tính bằng một bài và không tự làm đèn đỏ. Mức điểm chưa được kiểm chứng trên người bán thật.
 
+## Kiểm tra tài khoản ngân hàng (từ v0.8)
+
+1. Chạy máy chủ theo `backend/README.md`. Mục này không dùng AI.
+2. Chọn **Tài khoản**, nhập số, chọn ngân hàng, nhập tên người bán đưa và mã mời, rồi bấm **Kiểm tra**. Lần đầu ShieldPay hỏi đồng ý gửi số đi tra.
+3. Trả lời ngay dưới kết quả: app ngân hàng của bạn có cảnh báo tài khoản này không. Thiếu câu này thì đèn xanh không sáng.
+4. Xem bài tố tìm được rồi bấm **Đúng** hoặc **Sai**. Máy so tên sai thì bấm lại **Khớp** hoặc **Khác**. Điểm và đèn đổi theo.
+
+**Nơi tra.** Tiện ích hỏi thẳng checkscam.vn. Máy chủ ShieldPay tìm trên web bằng Brave Search và lấy tên chủ tài khoản bằng VietQR của Casso. Không nơi nào nhận tên người bán đưa, tên này chỉ được so trên máy. Máy chủ không lưu số tài khoản hay tên.
+
+**Cách đếm bài tố.** Bài cũ vẫn tính như bài mới. Bài chỉ ghi một ngân hàng khác thì không tính, trừ khi người mua bấm **Đúng**. Bài trên web chưa được xác nhận, và cảnh báo trên checkscam.vn không ghi ngân hàng, gộp lại chỉ bằng một bài nên không tự làm đèn đỏ. Mức điểm chưa được kiểm chứng trên người bán thật.
+
 ## 1. Cài vào Chrome
 
 1. Tải kho mã này về máy.
@@ -33,7 +44,7 @@ Bài tìm trên web là máy tự lọc nên có thể nhầm. Khi người mua 
 4. Nhấn **Load unpacked** → chọn thư mục `ShieldPay` (thư mục có `manifest.json`).
 5. Ghim ShieldPay lên thanh công cụ, nhấn biểu tượng để mở **Side Panel**.
 
-Nếu đang có v0.1 / v0.2: Chrome coi đây là Extension khác, hãy tắt hoặc xóa bản cũ để tránh nhầm. Yêu cầu Chrome 116 trở lên. Mục Link và mục SĐT với dữ liệu thật cần máy chủ.
+Nếu đang có v0.1 / v0.2: Chrome coi đây là Extension khác, hãy tắt hoặc xóa bản cũ để tránh nhầm. Yêu cầu Chrome 116 trở lên. Mục Link, SĐT và Tài khoản với dữ liệu thật cần máy chủ.
 
 ## 2. Thay đổi ở v0.3 (theo góp ý: “nhiều chữ, không biết bắt đầu từ đâu”)
 
@@ -64,13 +75,13 @@ Giữ nguyên bảng màu và font. Giảm chữ, làm rõ điểm bắt đầu.
 3. Xem đèn giao thông, hộp trọng điểm và hộp “Nên làm gì?”.
 4. Bấm **Lưu hồ sơ** → tab **Đã lưu** → chọn hồ sơ → cập nhật kết quả giao dịch.
 
-Chọn một loại riêng lẻ (ví dụ Tài khoản) rồi bấm A/B/C vẫn chạy được; khi đó chỉ tính các yếu tố của nhóm đó nên điểm khác điểm đầy đủ.
+Chọn một loại riêng lẻ (ví dụ Giá) rồi bấm A/B/C vẫn chạy được; khi đó chỉ tính các yếu tố của nhóm đó nên điểm khác điểm đầy đủ.
 
 ## 4. Quyền riêng tư và giới hạn
 
-- **Không tự động lưu.** Dữ liệu đang nhập chỉ nằm trong phiên; bấm **Lưu hồ sơ** mới ghi vào IndexedDB của Extension **trên máy này**. Chỉ mục Link và mục SĐT gửi dữ liệu lên máy chủ, như mô tả ở trên.
-- **Năm mục mô phỏng không chấm điểm thông tin thật.** Chỉ dữ liệu khớp hoàn toàn bộ mẫu mới có điểm; thông tin tự nhập hiện **Chưa đủ dữ liệu**. Điểm là phép cộng/trừ trọng số demo trên dữ liệu hư cấu, không dùng để quyết định chuyển tiền.
-- Chỉ khi bấm **Dùng link trang đang mở** hoặc **Chụp màn hình này**, extension mới xem link hoặc chụp thẻ hiện tại. Extension không đọc tin nhắn, không quét trang nền. Chỉ khi bấm **Kiểm tra** ở mục SĐT, extension mới gửi số đi tra.
+- **Không tự động lưu.** Dữ liệu đang nhập chỉ nằm trong phiên; bấm **Lưu hồ sơ** mới ghi vào IndexedDB của Extension **trên máy này**. Chỉ các mục Link, SĐT và Tài khoản gửi dữ liệu lên máy chủ, như mô tả ở trên.
+- **Bốn mục mô phỏng không chấm điểm thông tin thật.** Chỉ dữ liệu khớp hoàn toàn bộ mẫu mới có điểm; thông tin tự nhập hiện **Chưa đủ dữ liệu**. Điểm là phép cộng/trừ trọng số demo trên dữ liệu hư cấu, không dùng để quyết định chuyển tiền.
+- Chỉ khi bấm **Dùng link trang đang mở** hoặc **Chụp màn hình này**, extension mới xem link hoặc chụp thẻ hiện tại. Extension không đọc tin nhắn, không quét trang nền. Chỉ khi bấm **Kiểm tra** ở mục SĐT hoặc Tài khoản, extension mới gửi số đi tra.
 - Ảnh/video chỉ xem trước trên máy (tối đa 8 MB); chỉ được lưu nếu bạn bấm Lưu hồ sơ. Nên che thông tin cá nhân trước khi đính kèm minh chứng thật.
 - “Giao dịch thành công” và “Nghi bị lừa” là **tự khai**, chưa được kiểm duyệt. “Nghi bị lừa” mở website ShieldPay trong tab mới; cần tự chọn **Giao dịch → Bước 5 Scam SOS**. Chưa nộp báo cáo.
 - Xóa hồ sơ trong tab **Đã lưu** sẽ xóa cả dữ liệu đính kèm. Hồ sơ lưu từ v0.2 (cùng thư mục) vẫn đọc được.
@@ -83,9 +94,13 @@ Chọn một loại riêng lẻ (ví dụ Tài khoản) rồi bấm A/B/C vẫn 
 - `shared/tools.js` — đồ dùng chung: gọi máy chủ, nhớ trên máy, xem ảnh lớn, hỏi đồng ý
 - `shared/photos.js` — chụp, chọn, che và xóa ảnh
 - `shared/review.js` — hiện dấu hiệu, sửa, xin lưu, hỏi kết cục
+- `shared/sources.js` — hộp nơi đã tra và từng bài tố
 - `social.js` — phần riêng của kiểm tra tài khoản Facebook
 - `phone.js` — phần riêng của kiểm tra số điện thoại
-- `phone-lookup.js` — tự tra checkscam.vn, đếm bài tố
+- `phone-lookup.js` — tự tra checkscam.vn và tìm trên web, dùng cho cả SĐT và Tài khoản
+- `bank.js` — phần riêng của kiểm tra tài khoản ngân hàng
+- `banks.js` — danh sách ngân hàng, mã BIN và các cách viết tên
+- `bank-names.js` — so tên chủ tài khoản với tên người bán đưa, chạy trên máy
 - `official-numbers.js` — số chính thức của các đơn vị, kèm trang nguồn
 - `phone-number.js` — nhận dạng loại số và đầu số, chạy trên máy
 - `sidepanel.html` — giao diện (3 tab)

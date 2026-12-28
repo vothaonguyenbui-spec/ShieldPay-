@@ -113,6 +113,19 @@ def blank_check(rules: dict, kind: str, given: list) -> dict:
     }
 
 
+def read_answers(rules: dict, kind: str, sent: dict) -> dict:
+    """Dùng khi tiện ích tự tra. Chỉ chép ra những trường máy chủ cần, nên số hay tên lỡ gửi kèm sẽ dừng ở đây."""
+    signals, photos = sent.get("signals"), sent.get("photos")
+    if not isinstance(signals, dict) or not isinstance(photos, dict):
+        raise InvalidCheck("Dữ liệu gửi lên sai khuôn")
+    check = blank_check(rules, kind, [])
+    for name, answer in signals.items():
+        state = answer.get("state") if isinstance(answer, dict) else None
+        check["signals"][name] = {"state": state, "quote": "", "confirmed_by_buyer": state == "yes"}
+    check["photos"].update(photos)
+    return check
+
+
 def questions(rules: dict, check: dict) -> list:
     """Những gì extension cần để hỏi lại người mua về từng dấu hiệu."""
     rows = []

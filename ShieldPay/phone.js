@@ -6,7 +6,8 @@
  */
 globalThis.ShieldPayPhone = (() => {
 
-  const { $, el, button, stored, keep, withConsent } = ShieldPayTools;
+  const { $, stored, keep, withConsent } = ShieldPayTools;
+  const { place, postRow } = ShieldPaySources;
   const { parse } = ShieldPayPhoneNumber;
   const lookup = ShieldPayPhoneLookup;
 
@@ -113,7 +114,7 @@ globalThis.ShieldPayPhone = (() => {
     const ask = (name, run) => before[name]?.status === 'ok' ? before[name] : run();
     const [checkscam, web] = await Promise.all([
       ask('checkscam', () => lookup.askCheckscam(current.digits, signal)),
-      ask('web', () => lookup.askWeb(current, signal))
+      ask('web', () => lookup.askServer('phone/search', { digits: current.digits, foreign: current.foreign }, signal))
     ]);
     signal.throwIfAborted();
     looked = { checkscam, web: lookup.withoutRepeats(checkscam, web) };
@@ -153,47 +154,17 @@ globalThis.ShieldPayPhone = (() => {
   function sources() {
     const { checkscam, web } = looked;
     if (!checkscam) return [];
+    const text = ({ status, posts }, problems, none, some) => problems[status] || (posts.length ? some(posts.length) : none);
+    const rows = found => found.posts.map(post => postRow(post, verdicts[post.url], judge));
     return [
-      place('checkscam.vn', checkscam, STATUS.checkscam, 'Chưa có cảnh báo nào về số này.', n => `Có ${n} cảnh báo về số này.`),
-      place('Tìm trên web', web, STATUS.web, 'Không thấy bài tố nào ghi đúng số này.',
-        n => `Tìm thấy ${n} bài có thể tố số này. Máy chỉ đọc đoạn trích nên có thể nhầm, hãy mở xem rồi chọn.`)
+      place('checkscam.vn', text(checkscam, STATUS.checkscam, 'Chưa có cảnh báo nào về số này.', n => `Có ${n} cảnh báo về số này.`),
+        lookup.checkscamUrl(number().digits), rows(checkscam)),
+      place('Tìm trên web', text(web, STATUS.web, 'Không thấy bài tố nào ghi đúng số này.',
+        n => `Tìm thấy ${n} bài có thể tố số này. Máy chỉ đọc đoạn trích nên có thể nhầm, hãy mở xem rồi chọn.`), '', rows(web))
     ];
   }
 
-  function place(name, { status, posts }, problems, none, some) {
-    const box = el('div', 'signal');
-    box.append(el('b', '', name), el('p', 'signalnote', problems[status] || (posts.length ? some(posts.length) : none)));
-    if (name === 'checkscam.vn') box.append(link(lookup.checkscamUrl(number().digits), 'Mở trang này'));
-    box.append(...posts.map(postRow));
-    return box;
-  }
-
-  function link(url, text) {
-    const node = el('a', 'postlink', text);
-    node.href = url;
-    node.target = '_blank';
-    node.rel = 'noopener noreferrer';
-    return node;
-  }
-
-  function postRow(post) {
-    const verdict = verdicts[post.url];
-    const row = el('div', 'post' + (verdict === 'no' ? ' dropped' : ''));
-    const day = post.date ? post.date.split('-').reverse().join('/') : 'không rõ ngày';
-    row.append(link(post.url, post.title || post.url), el('span', 'postdate', day));
-    if (post.text) row.append(el('p', 'posttext', post.text));
-    const tools = el('div', 'signaltools');
-    for (const [label, value] of [['Đúng', 'yes'], ['Sai', 'no']]) {
-      const node = button('secondary', label, () => judge(post.url, verdict === value ? undefined : value));
-      node.setAttribute('aria-label', `${label}: ${post.title}, ${day}`);
-      node.setAttribute('aria-pressed', String(verdict === value));
-      tools.append(node);
-    }
-    row.append(tools);
-    return row;
-  }
-
-  // Người mua chọn Đúng hoặc Sai cho một bài. Bấm lại nút đang chọn thì bỏ chọn.
+  // Người mua chọn Đúng hoặc Sai cho một bài.
   async function judge(url, value) {
     // Đã gõ số khác ở màn hình nhập thì những gì đã tra không còn.
     if (!looked.checkscam) return app.toast('Số điện thoại đã đổi. Hãy bấm Kiểm tra lại.');

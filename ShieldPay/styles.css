@@ -1262,7 +1262,7 @@ select option { background: var(--deep); color: #fff; }
 
 .absent .signaltools .secondary { min-width: 52px; }
 
-/* ---------- Kiểm tra số điện thoại ---------- */
+/* ---------- Kiểm tra số điện thoại và tài khoản ngân hàng ---------- */
 
 .post { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
 
@@ -1281,6 +1281,8 @@ select option { background: var(--deep); color: #fff; }
 .slot > .secondary { width: 100%; min-height: 40px; margin-top: 9px; padding: 8px; }
 
 .slot > .segment { margin-top: 8px; }
+
+.signal > .segment { margin-top: 10px; }
 
 .segment.stack { grid-template-columns: 1fr; }
 

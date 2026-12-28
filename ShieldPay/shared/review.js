@@ -12,6 +12,7 @@
  *   extraCheck(check, editedTo)  các trường riêng gửi kèm khi chấm lại; editedTo(mã) là câu người mua đã sửa, hoặc false
  *   editInForm      true khi người mua sửa ở màn hình nhập, nên kết quả chỉ có nút quay lại đó
  *   sources()       (không bắt buộc) các phần tử cho hộp "Đã tra ở đâu", vẽ lại mỗi khi điểm đổi
+ *   sourcesFirst    true khi hộp đó có câu hỏi cho người mua, nên đứng trên các dấu hiệu
  *   words           câu chữ khác với WORDS ở dưới, khi cách kiểm tra không dùng ảnh hay AI
  */
 globalThis.ShieldPayReview = (() => {
@@ -132,22 +133,26 @@ globalThis.ShieldPayReview = (() => {
   }
 
   // Nguồn tra cứu đổi, ví dụ người mua bỏ một bài tố không đúng: thay trạng thái dấu hiệu rồi chấm lại tại chỗ.
-  // states là {mã dấu hiệu: trạng thái}. Trả về false khi không chấm lại được, và khi đó giữ nguyên như cũ.
-  async function replaceSignals(states) {
+  // states là {mã dấu hiệu: trạng thái}, photos (không bắt buộc) là các nguồn đã xem khi có nguồn mới được trả lời.
+  // Trả về false khi không chấm lại được, và khi đó giữ nguyên như cũ.
+  async function replaceSignals(states, photos = reading.check.photos) {
     if (busy) return false;
     const mine = reading;
-    const before = mine.answers;
-    mine.answers = { ...before, ...states };
+    const before = { answers: mine.answers, photos: mine.check.photos };
+    mine.answers = { ...before.answers, ...states };
+    mine.check.photos = photos;
     busy = true;
     try {
       const result = await call('POST', mine.method.id + '/score', currentCheck());
       if (reading !== mine) return false;
       for (const [id, state] of Object.entries(states)) mine.check.signals[id].state = state;
+      for (const q of mine.questions) if (q.id in states) q.can_answer = states[q.id] !== 'unreadable';
       mine.result = result;
       await app.showResult(mine.method.id, mine.target, result, true);
       app.toast(result.level === 'insufficient' ? 'Đã sửa: ' + result.label : `Đã sửa: ${result.score}/100, ${result.label}`);
     } catch (e) {
-      mine.answers = before;
+      mine.answers = before.answers;
+      mine.check.photos = before.photos;
       app.toast(e.message);
       return false;
     } finally {
@@ -248,6 +253,7 @@ globalThis.ShieldPayReview = (() => {
 
   function renderSources(words) {
     const nodes = reading.method.sources?.() || [];
+    $('foundBox')[reading.method.sourcesFirst ? 'before' : 'after']($('sourcesBox'));
     $('sourcesBox').hidden = !nodes.length;
     $('sourcesBox').replaceChildren(el('div', 'boxtitle', words.sources), ...nodes);
   }

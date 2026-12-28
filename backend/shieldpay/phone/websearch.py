@@ -1,6 +1,6 @@
-"""Tìm bài tố một số điện thoại trên web bằng Brave Search.
+"""Tìm bài tố một số điện thoại hoặc số tài khoản trên web bằng Brave Search.
 
-Khóa chỉ đọc từ biến môi trường BRAVE_API_KEY. Không có khóa thì phần này tự tắt. Số điện thoại
+Khóa chỉ đọc từ biến môi trường BRAVE_API_KEY. Không có khóa thì phần này tự tắt. Số được tra
 và kết quả tìm chỉ nằm trong bộ nhớ khi đang xử lý, không ghi ra đĩa hay nhật ký.
 
 Máy chỉ giữ kết quả ghi đúng số đó và có lời tố. Đoạn trích ngắn nên vẫn có thể nhầm, vì vậy
@@ -47,6 +47,11 @@ def find_reports(digits: str, foreign: bool) -> list:
     """Trả về [{url, title, text, date}]. date là YYYY-MM-DD, hoặc None khi Brave không biết ngày."""
     shown = "+" + digits if foreign else digits
     return pick_reports(search(f'"{shown}" lừa đảo'), digits, foreign)
+
+
+def find_account_reports(digits: str) -> list:
+    """Như find_reports, cho số tài khoản: chỉ khớp đúng dãy số đó, không thử đầu +84."""
+    return pick_reports(search(f'"{digits}" lừa đảo'), digits, True)
 
 
 def search(query: str) -> list:

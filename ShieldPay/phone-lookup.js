@@ -1,12 +1,13 @@
 'use strict';
 
-/* Tự tra số điện thoại: checkscam.vn được hỏi thẳng từ máy người mua, tìm trên web thì qua máy chủ ShieldPay.
+/* Tự tra số điện thoại và số tài khoản: checkscam.vn được hỏi thẳng từ máy người mua, tìm trên web thì qua máy chủ ShieldPay.
  *
  * Mỗi nơi trả về {status, posts}. status:
  *   ok     tra được, posts có thể rỗng
  *   error  không tra được. Không bao giờ được hiểu là "không ai tố"
  *   limit  hết lượt hôm nay;  off  máy chủ chưa có khóa tìm kiếm
  * Mỗi bài là {url, title, text, date}, date là YYYY-MM-DD hoặc null khi không rõ ngày.
+ * Bài trên checkscam.vn có thêm about là chữ trong khối của bài đó, để biết bài nói về ngân hàng nào.
  */
 globalThis.ShieldPayPhoneLookup = (() => {
 
@@ -53,8 +54,8 @@ globalThis.ShieldPayPhoneLookup = (() => {
       if (!(heading.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
       const url = reportUrl(link.getAttribute('href'));
       if (!url || posts.some(p => p.url === url)) continue;
-      const date = dateNear(link, url);
-      if (date) posts.push({ url, title: 'Cảnh báo trên checkscam.vn', text: '', date });
+      const found = blockOf(link, url);
+      if (found) posts.push({ url, title: 'Cảnh báo trên checkscam.vn', text: '', ...found });
     }
     while (posts.length < Math.min(count, 20)) posts.push({ url: checkscamUrl(digits), title: 'Cảnh báo trên checkscam.vn', text: '', date: null });
     return posts;
@@ -66,19 +67,28 @@ globalThis.ShieldPayPhoneLookup = (() => {
     return url.protocol === 'https:' && url.hostname === 'checkscam.vn' && /^\/[a-z0-9-]+\/$/.test(url.pathname) ? url.origin + url.pathname : null;
   }
 
-  // Ngày nằm trong khối nhỏ nhất chứa link này mà chưa chứa link của cảnh báo khác.
-  function dateNear(link, url) {
+  // Khối nhỏ nhất có ngày, chứa link này mà chưa chứa link của cảnh báo khác.
+  function blockOf(link, url) {
     for (let node = link; node && node.tagName !== 'BODY'; node = node.parentElement) {
       if ([...node.querySelectorAll('a[href]')].some(a => ![null, url].includes(reportUrl(a.getAttribute('href'))))) return null;
       const found = node.textContent.match(DATE);
-      if (found) return `${found[3]}-${found[2]}-${found[1]}`;
+      if (found) return { date: `${found[3]}-${found[2]}-${found[1]}`, about: spacedText(node) };
     }
     return null;
   }
 
-  async function askWeb(current, signal) {
+  // textContent dính chữ của hai ô cạnh nhau, ví dụ "Vietcombank01/02/2026".
+  function spacedText(node) {
+    const walker = node.ownerDocument.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const parts = [];
+    while (walker.nextNode()) parts.push(walker.currentNode.data);
+    return parts.join(' ').normalize('NFC').replace(/\s+/g, ' ').trim();
+  }
+
+  // Tìm trên web qua máy chủ, path ví dụ 'phone/search'.
+  async function askServer(path, data, signal) {
     try {
-      return await call('POST', 'phone/search', { digits: current.digits, foreign: current.foreign }, signal);
+      return await call('POST', path, data, signal);
     } catch (e) {
       // Mã mời sai hay bị hủy thì dừng cả lượt. Lỗi khác chỉ mất phần tìm trên web.
       if (signal.aborted || e.status === 401) throw e;
@@ -113,5 +123,5 @@ globalThis.ShieldPayPhoneLookup = (() => {
     return { ...web, posts: web.posts.filter(p => new URL(p.url).hostname.replace(/^www\./, '') !== 'checkscam.vn') };
   }
 
-  return { askCheckscam, askWeb, readCheckscam, withoutRepeats, countReports, checkscamUrl };
+  return { askCheckscam, askServer, readCheckscam, withoutRepeats, countReports, checkscamUrl };
 })();

@@ -12,11 +12,15 @@
   <script src="shared/tools.js" defer></script>
   <script src="shared/photos.js" defer></script>
   <script src="shared/review.js" defer></script>
+  <script src="shared/sources.js" defer></script>
   <script src="social.js" defer></script>
   <script src="phone-number.js" defer></script>
   <script src="official-numbers.js" defer></script>
   <script src="phone-lookup.js" defer></script>
   <script src="phone.js" defer></script>
+  <script src="banks.js" defer></script>
+  <script src="bank-names.js" defer></script>
+  <script src="bank.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 
@@ -111,12 +115,11 @@
                 <label class="label" for="singleBank">Ngân hàng</label>
                 <select id="singleBank" class="field">
                   <option value="">Chọn ngân hàng</option>
-                  <option value="MB">MB Bank</option>
-                  <option value="VCB">Vietcombank</option>
-                  <option value="TCB">Techcombank</option>
-                  <option value="BIDV">BIDV</option>
-                  <option value="OTHER">Ngân hàng khác</option>
                 </select>
+
+                <label class="label" for="sellerName">Tên chủ tài khoản do người bán đưa</label>
+                <input id="sellerName" class="field" type="text" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="off" spellcheck="false">
+                <p class="microhint">Tên này chỉ dùng để so trên máy bạn, không gửi đi đâu.</p>
               </div>
 
               <button type="button" id="activeTabUrl" class="textbtn" hidden>Dùng link trang đang mở</button>
@@ -620,6 +623,17 @@
     <div class="modalbuttons">
       <button type="button" class="secondary">Quay lại</button>
       <button type="button" class="primary"><span>Đồng ý, tra số</span></button>
+    </div>
+  </dialog>
+
+  <dialog data-consent="bank" class="modal">
+    <div class="modalheading">Tự tra tài khoản này trên mạng?</div>
+    <p>ShieldPay gửi số tài khoản tới checkscam.vn, và qua máy chủ ShieldPay tới Brave Search ở Mỹ để tìm bài tố.</p>
+    <p>Số tài khoản và ngân hàng cũng được gửi tới VietQR của công ty Casso để lấy tên chủ tài khoản.</p>
+    <p>ShieldPay không lưu số hay tên. Brave giữ câu tìm tối đa 90 ngày. checkscam.vn có đếm số lần một số được tra.</p>
+    <div class="modalbuttons">
+      <button type="button" class="secondary">Quay lại</button>
+      <button type="button" class="primary"><span>Đồng ý, tra tài khoản</span></button>
     </div>
   </dialog>
 

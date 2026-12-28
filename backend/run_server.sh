@@ -1,6 +1,6 @@
 #!/bin/bash
 # Chuẩn bị mọi thứ rồi chạy máy chủ ShieldPay trên máy này:  bash run_server.sh
-# Khóa Google và khóa Brave chỉ nằm trong cửa sổ Terminal đang chạy, không ghi ra tệp nào.
+# Các khóa chỉ nằm trong cửa sổ Terminal đang chạy, không ghi ra tệp nào.
 cd "$(dirname "$0")" || exit 1
 
 if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
@@ -31,6 +31,17 @@ if [ -z "$BRAVE_API_KEY" ]; then
   echo
 fi
 export BRAVE_API_KEY="${BRAVE_API_KEY//[[:space:]]/}"
+
+if [ -z "$CASSO_APP_ID" ]; then
+  read -r -s -p "Dán app_id của Casso rồi nhấn Enter (chưa có thì chỉ nhấn Enter): " CASSO_APP_ID
+  echo
+fi
+if [ -n "$CASSO_APP_ID" ] && [ -z "$CASSO_APP_SECRET" ]; then
+  read -r -s -p "Dán app_secret của Casso rồi nhấn Enter: " CASSO_APP_SECRET
+  echo
+fi
+export CASSO_APP_ID="${CASSO_APP_ID//[[:space:]]/}"
+export CASSO_APP_SECRET="${CASSO_APP_SECRET//[[:space:]]/}"
 export SHIELDPAY_INVITE_CODES="${SHIELDPAY_INVITE_CODES:-thu-nghiem}"
 
 echo "Đang thử khóa..."
@@ -71,18 +82,35 @@ PY
 from shieldpay.phone import websearch
 
 if not websearch.enabled():
-    print("Không có khóa Brave. Mục SĐT vẫn tra checkscam.vn, chỉ không tìm trên web.")
+    print("Không có khóa Brave. Mục SĐT và Tài khoản vẫn tra checkscam.vn, chỉ không tìm trên web.")
 else:
     try:
         websearch.search("ShieldPay")
         print("Khóa Brave dùng được.")
     except websearch.SearchError as error:
         if websearch.used_up(error):
-            print("Brave đã hết lượt miễn phí tháng này. Mục SĐT vẫn tra checkscam.vn.")
+            print("Brave đã hết lượt miễn phí tháng này. Mục SĐT và Tài khoản vẫn tra checkscam.vn.")
         elif error.status in (401, 403, 422):
-            print("Khóa Brave chưa đúng. Muốn dán lại thì nhấn Control + C rồi chạy lại. Mục SĐT vẫn tra checkscam.vn.")
+            print("Khóa Brave chưa đúng. Muốn dán lại thì nhấn Control + C rồi chạy lại. Mục SĐT và Tài khoản vẫn tra checkscam.vn.")
         else:
             print(f"Chưa thử được khóa Brave (mã lỗi: {error.status}). Máy chủ vẫn chạy.")
+PY
+
+# Chỉ lấy token để thử khóa, không trừ vào 500 lượt tra tên.
+.venv/bin/python - <<'PY'
+from shieldpay.bank import names
+
+if not names.enabled():
+    print("Không có khóa Casso. Mục Tài khoản vẫn chạy, chỉ không tự lấy tên chủ tài khoản.")
+else:
+    try:
+        names.token()
+        print("Khóa Casso dùng được.")
+    except names.LookupFailed as error:
+        if error.status in (400, 401, 403):
+            print(f"Khóa Casso chưa đúng ({error}). Muốn dán lại thì nhấn Control + C rồi chạy lại.")
+        else:
+            print(f"Chưa thử được khóa Casso ({error}). Máy chủ vẫn chạy.")
 PY
 
 echo

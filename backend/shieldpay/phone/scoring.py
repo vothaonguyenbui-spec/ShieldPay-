@@ -19,13 +19,4 @@ def score_phone(check: dict) -> dict:
 
 
 def read_answers(sent: dict) -> dict:
-    """Chỉ chép ra những trường máy chủ cần. Bên gửi có lỡ kèm số điện thoại thì nó dừng ở đây."""
-    signals, photos = sent.get("signals"), sent.get("photos")
-    if not isinstance(signals, dict) or not isinstance(photos, dict):
-        raise scoring.InvalidCheck("Dữ liệu gửi lên sai khuôn")
-    check = scoring.blank_check(RULES, "phone", [])
-    for name, answer in signals.items():
-        state = answer.get("state") if isinstance(answer, dict) else None
-        check["signals"][name] = {"state": state, "quote": "", "confirmed_by_buyer": state == "yes"}
-    check["photos"].update(photos)
-    return check
+    return scoring.read_answers(RULES, "phone", sent)

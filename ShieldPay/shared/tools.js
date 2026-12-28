@@ -7,7 +7,7 @@ globalThis.ShieldPayTools = (() => {
   const $ = id => document.getElementById(id);
   const API = globalThis.SHIELDPAY_API;
   // Mỗi hộp hỏi đồng ý trong sidepanel.html có một tên để nhớ. Đổi nơi nhận dữ liệu thì đổi tên để hỏi lại người dùng.
-  const CONSENTS = { photos: 'sp-consent-google', phone: 'sp-consent-checkscam-brave' };
+  const CONSENTS = { photos: 'sp-consent-google', phone: 'sp-consent-checkscam-brave', bank: 'sp-consent-bank-checkscam-brave-casso' };
 
   let asking = null;            // {kind, next} đang chờ người dùng trả lời
 

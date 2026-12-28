@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-27.1",
+  "version": "2026-12-28.1",
   "thresholds": {"high": 45, "high_min_medium": 2, "caution": 20, "max_shown": 100},
   "photos": {
     "profile_top": "Đầu trang",
@@ -31,34 +31,38 @@
       "verdict": "Chưa đọc đủ ảnh để kết luận.",
       "advice": {"title": "Trong lúc chờ", "text": "Chưa nên dựa vào kết quả này để chuyển tiền."}
     },
+    "too_new": {
+      "label": "Chưa đủ dữ liệu"
+    },
     "few_signs": {
       "label": "Ít dấu hiệu rủi ro",
       "verdict": "Ít dấu hiệu không có nghĩa là an toàn.",
-      "advice": {"title": "Khi mua", "text": "Nhận và kiểm tra hàng rồi mới trả tiền."}
+      "advice": {"title": "Khi mua", "text": "Nên kiểm tra hàng rồi mới trả tiền. Phải cọc hoặc đặt trước thì cọc phần nhỏ nhất có thể, hỏi ngày hàng về và cách hoàn tiền, rồi chụp lại câu trả lời."}
     },
     "none_seen": {
       "label": "Chưa thấy dấu hiệu rủi ro",
       "verdict": "Chưa thấy dấu hiệu không có nghĩa là an toàn.",
-      "advice": {"title": "Khi mua", "text": "Nhận và kiểm tra hàng rồi mới trả tiền."}
+      "advice": {"title": "Khi mua", "text": "Nên kiểm tra hàng rồi mới trả tiền. Phải cọc hoặc đặt trước thì cọc phần nhỏ nhất có thể, hỏi ngày hàng về và cách hoàn tiền, rồi chụp lại câu trả lời."}
     }
   },
   "signals": {
     "many_accusers": {
       "label": "Từ hai người khác nhau trở lên tố lừa đảo hoặc không giao hàng",
       "advice": {"title": "Nhiều người tố", "text": "Đừng chuyển tiền trước. Mở lại các bình luận đó, xem người bán trả lời thế nào và hỏi người tố nếu được."},
-      "strength": "strong", "points": {"personal": 45, "page": 45},
+      "direct": true, "strength": "strong", "points": {"personal": 45, "page": 45},
       "needs_all": ["comments"], "must_confirm": true
     },
     "impersonation": {
       "label": "Dùng tên và ảnh của thương hiệu hoặc người khác",
       "advice": {"title": "Nghi mạo danh", "text": "Nhắn cho tài khoản chính thức để hỏi trang này có phải của họ không. Chỉ mua qua kênh mà tài khoản đó công bố."},
-      "strength": "strong", "points": {"personal": 45, "page": 45},
+      "direct": true, "strength": "strong", "points": {"personal": 45, "page": 45},
       "needs_all": ["profile_top", "official_account"], "optional": true, "must_confirm": true
     },
     "one_accuser": {
       "label": "Một người tố lừa đảo hoặc không giao hàng",
       "advice": {"title": "Có người tố", "text": "Mở lại bình luận đó, xem người bán trả lời thế nào và hỏi người tố nếu được. Chưa rõ thì đừng chuyển tiền trước."},
-      "strength": "medium", "points": {"personal": 25, "page": 25},
+      "verdict": "Có người tố tài khoản này. Đọc lại bình luận đó trước khi chuyển tiền.",
+      "direct": true, "strength": "medium", "points": {"personal": 25, "page": 25},
       "needs_all": ["comments"], "must_confirm": true, "replaced_by": "many_accusers"
     },
     "content_change": {
@@ -80,8 +84,8 @@
       "needs_all": ["transparency"], "must_confirm": true
     },
     "similar_praise": {
-      "label": "Nhiều bình luận khen giống nhau",
-      "advice": {"title": "Lời khen giống nhau", "text": "Đừng dựa vào các lời khen này. Thử nhắn một người đã khen, hỏi họ mua gì và nhận hàng khi nào."},
+      "label": "Nhiều bình luận khen gần giống nhau",
+      "advice": {"title": "Lời khen gần giống nhau", "text": "Có thể là khen theo mẫu, cũng có thể là khen giả. Thử nhắn một người đã khen, hỏi họ mua gì và nhận hàng khi nào."},
       "strength": "medium", "points": {"personal": 15, "page": 15},
       "needs_all": ["comments"]
     },
@@ -102,17 +106,25 @@
       "unclear": "Chưa rõ tài khoản có bài cũ hơn 30 ngày hay không",
       "advice": {"title": "Chỉ có bài gần đây", "text": "Hỏi trước đây họ bán ở đâu và xin xem đánh giá cũ. Nếu vẫn mua, nên thử món nhỏ trước."},
       "strength": "weak", "points": {"personal": 10},
-      "needs_any": ["recent_posts", "old_posts"], "optional": true, "yes_needs_page_end": true
+      "needs_any": ["recent_posts", "old_posts"], "optional": true, "yes_needs_page_end": true,
+      "green_needs_no": {
+        "verdict": "Chưa thấy bài nào cũ hơn 30 ngày, nên chưa đủ để xét tài khoản này.",
+        "advice": {"title": "Chụp thêm", "text": "Một bài đăng cũ hơn 30 ngày. Nếu họ không có, hãy xin link bài check legit hoặc nhắn hỏi người từng mua trước khi trả tiền."}
+      }
     },
     "page_under_90_days": {
       "label": "Trang lập chưa đến 90 ngày",
       "advice": {"title": "Trang còn mới", "text": "Tìm đánh giá về shop ở nơi khác, vì Trang mới chưa có nhiều phản hồi. Nếu vẫn mua, nên thử món nhỏ trước."},
       "strength": "weak", "points": {"page": 10},
-      "needs_all": ["transparency"]
+      "needs_all": ["transparency"],
+      "green_needs_no": {
+        "verdict": "Trang này lập chưa đến 90 ngày, hoặc chưa đọc được ngày lập, nên chưa đủ để xét.",
+        "advice": {"title": "Xem thêm", "text": "Chụp rõ ngày tạo ở mục Tính minh bạch của Trang. Nếu Trang còn mới, hãy xin link bài check legit hoặc nhắn hỏi người từng mua trước khi trả tiền."}
+      }
     },
     "pressure_tactics": {
-      "label": "Bài đăng ép cọc, từ chối COD hoặc thúc giục mua ngay",
-      "advice": {"title": "Ép cọc hoặc từ chối COD", "text": "Đề nghị COD được kiểm hàng. Nếu họ từ chối, đừng chuyển trước toàn bộ tiền."},
+      "label": "Bài đăng từ chối COD hoặc thúc giục trả tiền ngay",
+      "advice": {"title": "Từ chối COD hoặc thúc giục", "text": "Đề nghị COD được kiểm hàng. Nếu họ từ chối, đừng chuyển trước toàn bộ tiền."},
       "strength": "weak", "points": {"personal": 10, "page": 10},
       "needs_any": ["recent_posts", "comments"]
     },

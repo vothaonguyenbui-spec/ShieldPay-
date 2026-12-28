@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-28.1",
+  "version": "2026-12-28.2",
   "thresholds": {
     "high": 45,
     "high_min_medium": 2,
@@ -37,8 +37,9 @@
       "label": "Từ hai bài tố khác nhau trở lên trong 12 tháng gần đây",
       "advice": {
         "title": "Nhiều bài tố",
-        "text": "Đừng chuyển tiền. Mở các bài tố ở trên, xem có đúng số này và có ảnh làm bằng chứng không."
+        "text": "Đừng chuyển tiền. Mở các bài tố bên dưới, xem có đúng số này và có ảnh làm bằng chứng không."
       },
+      "direct": true,
       "strength": "strong",
       "points": {
         "phone": 45
@@ -56,6 +57,8 @@
         "title": "Có bài tố",
         "text": "Đọc kỹ bài tố đó và hỏi thẳng người bán. Chưa rõ thì đừng chuyển tiền trước."
       },
+      "verdict": "Có người tố đúng số này. Đọc bài đó trước khi chuyển tiền.",
+      "direct": true,
       "strength": "medium",
       "points": {
         "phone": 25
@@ -68,12 +71,31 @@
       ],
       "replaced_by": "many_reports"
     },
+    "unsure_report": {
+      "label": "Có bài nhắc đúng số này, chưa chắc là bài tố",
+      "advice": {
+        "title": "Bài cần bạn đọc",
+        "text": "Mở bài ở mục Tìm trên web, đọc rồi chọn Đúng, Chỉ là tranh chấp hoặc Sai."
+      },
+      "verdict": "Có bài nhắc đúng số này. Đọc bài đó trước khi chuyển tiền.",
+      "strength": "medium",
+      "points": {
+        "phone": 25
+      },
+      "needs_any": [
+        "checkscam",
+        "web",
+        "google",
+        "checkaduytin"
+      ]
+    },
     "ntrust_warning": {
       "label": "nTrust cảnh báo số này",
       "advice": {
         "title": "nTrust cảnh báo",
         "text": "Ứng dụng không cho xem bằng chứng, nên hãy tìm thêm bài tố và chưa chuyển tiền trong lúc đó."
       },
+      "direct": true,
       "strength": "medium",
       "points": {
         "phone": 25
@@ -104,7 +126,7 @@
       "label": "Đầu số hay bị cảnh báo",
       "advice": {
         "title": "Đầu số hay bị cảnh báo",
-        "text": "Đây là cảnh báo về đầu số, không phải về riêng người bán này. Hãy tìm số trên trang chính thức của shop rồi tự gọi lại."
+        "text": "Đây là cảnh báo về đầu số, không phải về riêng số này. Hãy tìm số trên trang chính thức của nơi họ tự xưng rồi tự gọi lại."
       },
       "strength": "weak",
       "points": {
@@ -143,7 +165,7 @@
       ]
     },
     "unreachable": {
-      "label": "Gọi thử không liên lạc được",
+      "label": "Gọi thử thì số không tồn tại hoặc tắt máy",
       "advice": {
         "title": "Không gọi được",
         "text": "Gọi lại vào giờ khác. Nếu vẫn không được thì đừng trả tiền trước."
@@ -188,15 +210,15 @@
       "verdict": "Chưa thấy ai tố số này, nhưng số mới thường chưa có ai tố.",
       "advice": {
         "title": "Khi mua",
-        "text": "Nhận và kiểm tra hàng rồi mới trả tiền."
+        "text": "Nên kiểm tra hàng rồi mới trả tiền. Phải cọc hoặc đặt trước thì cọc phần nhỏ nhất có thể, hỏi ngày hàng về và cách hoàn tiền, rồi chụp lại câu trả lời."
       }
     },
     "none_seen": {
       "label": "Chưa thấy ai tố số này",
-      "verdict": "Mới tra ở những nơi ghi bên dưới. Số mới thường chưa có ai tố, nên đây không có nghĩa là an toàn.",
+      "verdict": "Số mới thường chưa có ai tố, nên đây không có nghĩa là an toàn.",
       "advice": {
         "title": "Khi mua",
-        "text": "Nhận và kiểm tra hàng rồi mới trả tiền."
+        "text": "Nên kiểm tra hàng rồi mới trả tiền. Phải cọc hoặc đặt trước thì cọc phần nhỏ nhất có thể, hỏi ngày hàng về và cách hoàn tiền, rồi chụp lại câu trả lời."
       }
     }
   }

@@ -38,6 +38,15 @@ globalThis.ShieldPayPhoneNumber = (() => {
     return '';
   }
 
+  /* Các dãy có thể là số điện thoại. Người bán hay gửi kèm chữ, ví dụ "📞 0900 000 001 (Lan 2k3)" hoặc "Zalo 1: 0900•000•001".
+   * Khoảng trắng, chấm, gạch và ngoặc nằm trong một số; mọi thứ khác tách hai số. */
+  function numbersIn(text) {
+    const runs = text.replace(/[\p{Cf}\uFE0F]/gu, '').replace(/[•·,_\u2010-\u2015]/g, ' ').split(/[^\d\s.()+-]+/)
+      .map(run => run.replace(/^[^\d+]+|\D+$/g, '')).filter(run => /\d/.test(run));
+    const long = runs.filter(run => run.replace(/\D/g, '').length > 6);
+    return long.length ? long : runs;
+  }
+
   /* Trả về {error} khi số không dùng được, hoặc
    *   key      dạng chuẩn, để biết hai cách viết là cùng một số
    *   digits   số để tra ở các trang tố cáo
@@ -46,8 +55,14 @@ globalThis.ShieldPayPhoneNumber = (() => {
    *   foreign  số nước ngoài;  warned  đầu số hay bị cảnh báo, hoặc ''
    */
   function parse(text) {
-    const raw = String(text || '').trim();
-    if (!/^\+?[\d\s.()-]+$/.test(raw)) return { error: 'Số điện thoại chỉ gồm chữ số. Hãy xem lại.' };
+    const found = numbersIn(String(text || '')).map(read);
+    if (!found.length) return { error: 'Hãy nhập một số điện thoại, chỉ gồm chữ số.' };
+    return found.every(number => number.key === found[0].key) ? found[0] : { error: 'Có vẻ có nhiều số ở đây. Hãy nhập từng số một.' };
+  }
+
+  function read(run) {
+    // Số 010 là số di động Hàn Quốc viết theo kiểu trong nước.
+    const raw = /^010[\s.-]?\d{4}[\s.-]?\d{4}$/.test(run) ? '+82 ' + run.slice(1) : run;
     let digits = raw.replace(/\D/g, '');
     let abroad = raw.startsWith('+');
     if (!abroad && digits.startsWith('00')) {

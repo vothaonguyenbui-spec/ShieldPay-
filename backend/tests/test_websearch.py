@@ -24,7 +24,7 @@ def found(**change):
 
 class PickReports(unittest.TestCase):
     def test_keeps_a_report_and_its_date(self):
-        self.assertEqual(found(), [{"url": REPORT["url"], "title": REPORT["title"], "text": REPORT["description"], "date": "2026-11-02"}])
+        self.assertEqual(found(), [{"url": REPORT["url"], "title": REPORT["title"], "text": REPORT["description"], "date": "2026-11-02", "accuses": True}])
         self.assertIsNone(found(page_age=None)[0]["date"])
 
     def test_every_way_to_write_the_number(self):
@@ -42,11 +42,26 @@ class PickReports(unittest.TestCase):
         self.assertEqual(len(websearch.pick_reports([post], "25261234567", True)), 1)
 
     def test_pages_that_accuse_nobody_are_dropped(self):
-        for title, text in (("Danh bạ", "0900000001 Cửa hàng hoa"), ("Số 0900000001 có lừa đảo không?", "Tra cứu số"),
-                            ("0900000001 là số lừa đảo hay không", ""), ("Tra số 0900000001 scam", "Chưa ghi nhận cảnh báo nào"),
-                            ("0900000001", "Số này không lừa đảo")):
+        for title, text in (("Số 0900000001 có lừa đảo không?", "Tra cứu số"), ("0900000001 là số lừa đảo hay không", ""),
+                            ("Tra số 0900000001 scam", "Chưa ghi nhận cảnh báo nào"), ("0900000001", "Số này không lừa đảo")):
             with self.subTest(title):
                 self.assertEqual(found(title=title, description=text), [])
+
+    def test_posts_written_the_way_merch_groups_write_are_kept(self):
+        for text in ("CBGD: bạn này ôm cọc slot, 0900000001, ib không rep", "Phốt GOM album, 0900000001, 5 tháng chưa trả hàng",
+                     "Né bạn này ra nha, 0900000001", "Cảnh báo giao dịch 0900000001, không giao hàng", "lừa mình 480k, 0900000001",
+                     "bùng kèo pass card, 0900000001", "lùa gà pre-order, 0900000001", "0900000001 chiếm tiền cọc", "bóc phốt 0900000001"):
+            with self.subTest(text):
+                self.assertEqual(len(found(title="Bài", description=text)), 1)
+
+    def test_pages_that_only_mention_the_number_are_marked_and_come_last(self):
+        for text in ("0900000001 Cửa hàng hoa", "Shop nhận cọc qua 0900000001, ib để chốt đơn", "GOM album đợt 3, cọc 50%, 0900000001",
+                     "Lịch trả hàng tháng 10, 0900000001, bạn nào chưa nhận hàng ib mình", "Mẹo né bom hàng cho người bán, 0900000001",
+                     "Check legit 0900000001 giúp mình với", "Pass card lựa thoải mái, 0900000001"):
+            with self.subTest(text):
+                self.assertEqual([p["accuses"] for p in found(title="Bài", description=text)], [False])
+        mention = {**REPORT, "url": "https://vidu.vn/bai-2", "title": "Shop hoa", "description": "gọi 0900000001"}
+        self.assertEqual([p["accuses"] for p in websearch.pick_reports([mention, REPORT], PHONE, False)], [True, False])
 
     def test_lookup_pages_and_unsafe_links_are_dropped(self):
         for url in ("https://checkscam.vn/thongtin/0900000001/", "https://vidu.vn/search?q=0900000001", "http://vidu.vn/bai", "javascript:alert(1)"):

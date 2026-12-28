@@ -11,7 +11,14 @@ Bảng quy tắc (rules.json của từng cách kiểm tra) gồm:
   optional_photos               [ảnh không bắt buộc]
   missing_titles                {unclear, missing}: tiêu đề lời nhắc khi thiếu dữ liệu, null thì không nhắc; không ghi thì nhắc chụp ảnh
   signals                       {mã: {label, unclear, advice, strength, points: {loại: điểm},
-                                needs_all hoặc needs_any, optional, must_confirm, replaced_by}}
+                                needs_all hoặc needs_any, optional, must_confirm, replaced_by,
+                                direct, verdict, green_needs_no}}
+
+Ba trường cuối quyết định màu đèn và câu kết luận:
+  direct          true khi dấu hiệu là bằng chứng trực tiếp, như có người tố hoặc ngân hàng cảnh báo.
+                  Không có dấu hiệu nào như vậy thì cộng bao nhiêu điểm cũng chỉ tới đèn vàng.
+  verdict         câu thay cho câu chung của mức "caution" khi có dấu hiệu này
+  green_needs_no  {verdict, advice}: chưa chắc chắn là "không" thì tắt đèn (mức "too_new") và hiện hai câu này
 """
 
 from __future__ import annotations
@@ -84,23 +91,28 @@ def score(rules: dict, method: str, kind: str, check: dict, doubted: tuple = ())
 
     photos_to_retake = [p for p in rules["required_photos"][kind] if photos[p] != "ok"]
     total = sum(s["points"] for s in found)
-    level = _choose_level(rules, total, found, photos_to_retake, unreadable)
+    not_sure_no = {*unreadable, *not_checked, *found_ids}
+    too_new = next((r["green_needs_no"] for k, r in rules["signals"].items() if k in not_sure_no and "green_needs_no" in r), None)
+    level = _choose_level(rules, total, found, photos_to_retake, unreadable, too_new is not None)
 
     found.sort(key=lambda s: -s["points"])
+    said = {**rules["levels"][level], **(too_new if level == "too_new" else {})}
+    if level == "caution":
+        said["verdict"] = next((r["verdict"] for r in (rules["signals"][s["id"]] for s in found) if "verdict" in r), said["verdict"])
 
     return {
         "method": method,
         "rules_version": rules["version"],
         "read_by": read_by,
         "level": level,
-        "label": rules["levels"][level]["label"],
+        "label": said["label"],
         "score": min(total, rules["thresholds"]["max_shown"]),
-        "verdict": rules["levels"][level]["verdict"],
+        "verdict": said["verdict"],
         "signals": found,
         "unreadable": unreadable,
         "not_checked": not_checked,
         "photos_to_retake": photos_to_retake,
-        "advice": _advice(rules, level, found, photos_to_retake, unreadable),
+        "advice": _advice(rules, level, said["advice"], found, photos_to_retake, unreadable),
     }
 
 
@@ -157,9 +169,9 @@ def has_evidence(rule: dict, photos: dict) -> bool:
     return all(photos.get(p) == "ok" for p in rule["needs_all"])
 
 
-def _advice(rules: dict, level: str, found: list, photos_to_retake: list, unreadable: list) -> list:
-    """Lời khuyên soạn sẵn cho từng dấu hiệu tìm thấy, dấu hiệu nặng điểm đứng trước."""
-    advice = [rules["levels"][level]["advice"]]
+def _advice(rules: dict, level: str, first: dict, found: list, photos_to_retake: list, unreadable: list) -> list:
+    """Lời khuyên chung của mức, rồi lời khuyên cho từng dấu hiệu tìm thấy, dấu hiệu nặng điểm đứng trước."""
+    advice = [first]
     if level == "insufficient":
         unclear = {p for s in unreadable if rules["signals"][s]["strength"] != "weak"
                    for p in evidence_photos(rules["signals"][s])} - set(photos_to_retake)
@@ -171,18 +183,24 @@ def _advice(rules: dict, level: str, found: list, photos_to_retake: list, unread
     return advice + [rules["signals"][s["id"]]["advice"] for s in found]
 
 
-def _choose_level(rules: dict, total: int, found: list, photos_to_retake: list, unreadable: list) -> str:
+def _choose_level(rules: dict, total: int, found: list, photos_to_retake: list, unreadable: list,
+                  too_new: bool = False) -> str:
     """Xét lần lượt từ trên xuống, dừng ở điều kiện đầu tiên đúng."""
     limits = rules["thresholds"]
     strengths = [s["strength"] for s in found]
     if "strong" in strengths:
         return "high"
-    if total >= limits["high"] and strengths.count("medium") >= limits["high_min_medium"]:
+    # Dấu hiệu gián tiếp, như đổi tên hay khen giống nhau, cộng lại vẫn không tự làm đèn đỏ.
+    direct = any(rules["signals"][s["id"]].get("direct") for s in found)
+    if direct and total >= limits["high"] and strengths.count("medium") >= limits["high_min_medium"]:
         return "high"
     if total >= limits["caution"]:
         return "caution"
     if photos_to_retake or any(rules["signals"][s]["strength"] != "weak" for s in unreadable):
         return "insufficient"
+    # Tài khoản quá mới thì chưa có gì để xét, nên không bật đèn xanh.
+    if too_new:
+        return "too_new"
     if total > 0:
         return "few_signs"
     return "none_seen"

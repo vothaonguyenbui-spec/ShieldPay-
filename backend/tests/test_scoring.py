@@ -1,4 +1,5 @@
 import unittest
+from itertools import combinations
 
 from shieldpay.shared import scoring
 from shieldpay.shared.scoring import InvalidCheck
@@ -6,14 +7,16 @@ from shieldpay.social.scoring import RULES, score_account
 from tests.mocks import PROFILES, to_check
 
 
-def personal(**changes):
-    check = {
-        "account_type": "personal",
-        "photos": {p: "ok" for p in RULES["required_photos"]["personal"]},
-        "signals": {k: {"state": "no"} for k, r in RULES["signals"].items() if "personal" in r["points"]},
+def clean(kind):
+    return {
+        "account_type": kind,
+        "photos": {p: "ok" for p in RULES["required_photos"][kind]},
+        "signals": {k: {"state": "no"} for k, r in RULES["signals"].items() if kind in r["points"]},
     }
-    check.update(changes)
-    return check
+
+
+def personal(**changes):
+    return {**clean("personal"), **changes}
 
 
 class MockProfiles(unittest.TestCase):
@@ -76,6 +79,29 @@ class SafetyRules(unittest.TestCase):
     def test_empty_check_is_never_reported_as_no_risk(self):
         self.assertEqual(score_account({"account_type": "personal"})["level"], "insufficient")
 
+    def test_no_green_light_for_a_new_account(self):
+        for kind, signal, words in (("personal", "only_recent_posts", "30 ngày"), ("page", "page_under_90_days", "90 ngày")):
+            for state, level in (("no", "none_seen"), ("unreadable", "too_new"), ("yes", "too_new")):
+                check = {**clean(kind), "reached_page_end": True}
+                check["signals"][signal] = {"state": state}
+                with self.subTest(kind=kind, state=state):
+                    result = score_account(check)
+                    self.assertEqual(result["level"], level)
+                    self.assertEqual(words in result["verdict"], level == "too_new")
+
+    def test_new_account_with_real_signs_is_still_yellow(self):
+        check = clean("page")
+        for signal in ("page_under_90_days", "one_accuser"):
+            check["signals"][signal] = {"state": "yes"}
+        self.assertEqual(score_account(check)["level"], "caution")
+
+    def test_yellow_names_the_accusation_first(self):
+        accused = score_account(personal(signals={**personal()["signals"], "one_accuser": {"state": "yes"}}))
+        other = score_account(personal(signals={**personal()["signals"], "similar_praise": {"state": "yes"}, "empty_profile": {"state": "yes"}}))
+        self.assertEqual((accused["level"], other["level"]), ("caution", "caution"))
+        self.assertIn("Có người tố", accused["verdict"])
+        self.assertEqual(other["verdict"], RULES["levels"]["caution"]["verdict"])
+
     def test_unanswered_signal_counts_as_unreadable(self):
         self.assertEqual(score_account(personal(signals={}))["level"], "insufficient")
 
@@ -83,6 +109,15 @@ class SafetyRules(unittest.TestCase):
         result = score_account(personal(signals={**personal()["signals"], "one_accuser": {"state": "yes", "quote": "x"}}))
         self.assertEqual((result["level"], result["score"]), ("caution", 25))
         self.assertFalse(result["signals"][0]["confirmed_by_buyer"])
+
+    def test_indirect_signs_alone_are_never_red(self):
+        for kind in ("personal", "page"):
+            indirect = [k for k, r in RULES["signals"].items() if kind in r["points"] and not r.get("direct")]
+            for size in range(1, len(indirect) + 1):
+                for names in combinations(indirect, size):
+                    found = [{"id": k, "strength": RULES["signals"][k]["strength"]} for k in names]
+                    total = sum(RULES["signals"][k]["points"][kind] for k in names)
+                    self.assertNotEqual(scoring._choose_level(RULES, total, found, [], []), "high", names)
 
     def test_every_signal_has_its_own_advice(self):
         texts = [r["advice"]["text"] for r in RULES["signals"].values()]
@@ -121,6 +156,9 @@ class SafetyRules(unittest.TestCase):
     def test_result_never_says_safe(self):
         for level in RULES["levels"].values():
             self.assertNotIn("an toàn", level["label"].lower())
+        texts = [s[key] for s in RULES["signals"].values() for key in ("label", "verdict") if key in s]
+        texts += [s["green_needs_no"]["verdict"] for s in RULES["signals"].values() if "green_needs_no" in s]
+        self.assertNotIn("an toàn", " ".join(texts).lower())
         for level in ("few_signs", "none_seen"):
             self.assertIn("không có nghĩa là an toàn", RULES["levels"][level]["verdict"])
         self.assertEqual(score_account(personal(read_by="buyer"))["read_by"], "buyer")

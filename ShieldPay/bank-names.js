@@ -6,10 +6,13 @@
  */
 globalThis.ShieldPayBankNames = (() => {
 
-  const COMPANY = /\b(cong ty|cty|co phan|trach nhiem huu han|tnhh|cp|mot thanh vien|mtv|doanh nghiep tu nhan|doanh nghiep|dntn|ho kinh doanh|hkd|hop tac xa|htx|chi nhanh)\b/g;
-  const SHOP = /\b(shop|cua hang|store|tiem|official|boutique|studio|mobile|audio|fashion|beauty|spa|sneaker|sneakers|authentic|order|sale|gia re|gia si|chinh hang|thoi trang|my pham|phu kien|dien thoai|giay dep|quan ao|tap hoa|xuong|kho)\b/g;
+  const COMPANY = /\b(cong ty|cty|ctcp|co phan|trach nhiem huu han|tnhh|cp (?:tm|dv|sx|thuong mai|dich vu|san xuat|dau tu|xay dung|cong nghe)|mot thanh vien|mtv|doanh nghiep tu nhan|doanh nghiep|dntn|ho kinh doanh|hkd|hop tac xa|htx|chi nhanh)\b/g;
+  const SHOP = /\b(shop|cua hang|store|tiem|official|boutique|studio|mobile|audio|fashion|beauty|spa|sneaker|sneakers|authentic|order|sale|gia re|gia si|chinh hang|thoi trang|my pham|phu kien|dien thoai|giay dep|quan ao|tap hoa|xuong|kho hang|kho si|merch|card|photocard|gom|corner)\b/g;
   const SURNAMES = new Set(('nguyen tran le pham hoang huynh phan vu vo dang bui do ho ngo duong ly dinh truong trinh dao doan luu luong ' +
     'mai to ha quach chau cao ta la tang thai lam tong kieu chu ton luc nghiem thach khuc diep mac van phung au').split(' '));
+
+  // Những họ hầu như không ai đặt làm tên gọi, nên đứng cuối là đang viết họ ở cuối.
+  const ONLY_SURNAMES = new Set('nguyen tran pham huynh phan vo bui ngo truong trinh doan'.split(' '));
 
   function read(text) {
     const plain = ShieldPayBanks.plain(text);
@@ -45,9 +48,12 @@ globalThis.ShieldPayBankNames = (() => {
     return given.length > 2 && word.includes(given) && word.split(given).every(rest => !rest || /^\d+$/.test(rest) || /[aeiouy]/.test(rest));
   }
 
-  // Tên gọi ở cuối, trừ khi viết họ ở cuối. Biệt danh thì không rõ thứ tự nên xét mọi chữ.
+  /* Tên gọi ở cuối, trừ khi viết họ ở cuối. Biệt danh thì không rõ thứ tự nên xét mọi chữ.
+   * Hà, Mai, Lâm vừa là họ vừa là tên gọi: "Nguyễn Văn Lâm" đã có họ ở đầu thì Lâm là tên gọi. */
   function givenNames({ person, words }) {
-    return !person ? words : SURNAMES.has(words.at(-1)) ? words.slice(-2) : words.slice(-1);
+    if (!person) return words;
+    const last = words.at(-1);
+    return ONLY_SURNAMES.has(last) || SURNAMES.has(last) && !SURNAMES.has(words[0]) ? words.slice(-2) : words.slice(-1);
   }
 
   /* 'same' giống, 'partial' trùng một phần, 'different' khác, 'unclear' chưa chắc nên không cộng điểm. */

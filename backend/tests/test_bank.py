@@ -25,8 +25,10 @@ ACCOUNT, BIN, NAME = "900000000001", "970415", "NGUYEN VAN GIA LAP"
 # Chép tay từ bảng Nora duyệt 2026-12-28.
 APPROVED = {
     "bank_warning": ("strong", 45), "many_reports": ("strong", 45), "one_report": ("medium", 25),
+    "unsure_report": ("medium", 25),   # điều 3 của bản góp ý, Nora duyệt cùng ngày
     "ntrust_warning": ("medium", 25), "name_mismatch": ("medium", 20), "name_partial": ("weak", 10),
     "personal_account": ("weak", 10),
+    "bank_unverified": ("medium", 20),   # điều 6 của bản góp ý, Nora duyệt cùng ngày
 }
 
 
@@ -181,6 +183,15 @@ class Search(BankTest):
             answer = self.web.post("/v1/bank/search", json={"digits": ACCOUNT}).json()
         self.assertEqual((answer["status"], [p["url"] for p in answer["posts"]]), ("ok", ["https://vidu1.vn/bai"]))
         search.assert_called_once_with(f'"{ACCOUNT}" lừa đảo')
+
+    def test_wallet_numbers_with_letters_can_be_searched(self):
+        wallet = "99ZP24M00012345678"
+        post = {"url": "https://vidu.vn/bai", "title": "Tố lừa đảo", "description": f"stk {wallet.lower()} zalopay"}
+        with mock.patch.object(websearch, "search", return_value=[post]):
+            self.assertEqual(len(self.web.post("/v1/bank/search", json={"digits": wallet}).json()["posts"]), 1)
+        self.assertEqual(self.name(digits=wallet).status_code, 400)
+        for bad in ("ABCDEFGH", "12345", "123456 OR x", "1" * 26):
+            self.assertEqual(self.web.post("/v1/bank/search", json={"digits": bad}).status_code, 400)
 
     def test_shares_the_daily_searches_with_phone(self):
         with mock.patch.object(websearch, "search", return_value=[]):

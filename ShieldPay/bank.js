@@ -7,8 +7,8 @@
  */
 globalThis.ShieldPayBank = (() => {
 
-  const { $, el, button, stored, keep, call, hasConsent, withConsent } = ShieldPayTools;
-  const { place, postRow } = ShieldPaySources;
+  const { $, el, button, inviteCode, keepCode, call, hasConsent, withConsent } = ShieldPayTools;
+  const { place, postRow, asker } = ShieldPaySources;
   const lookup = ShieldPayPhoneLookup;
   const banks = ShieldPayBanks;
 
@@ -19,11 +19,10 @@ globalThis.ShieldPayBank = (() => {
       ntrust: ['ứng dụng nTrust'], business: ['tài khoản đứng tên ai']
     },
     manyPeople: [],
-    hiddenBy: { one_report: 'many_reports', name_partial: 'name_mismatch', name_mismatch: 'name_partial' },
+    hiddenBy: { one_report: ['many_reports', 'unsure_report'], unsure_report: ['many_reports', 'one_report'], name_partial: 'name_mismatch', name_mismatch: 'name_partial' },
     unclearChoices: {},
     extraCheck: () => ({}),
     editInForm: true,
-    sourcesFirst: true,
     words: {
       reading: 'Đang tra tài khoản', readingNote: 'Thường mất vài giây.',
       found: 'Dấu hiệu tìm thấy', absent: 'Dấu hiệu không thấy', closed: '',
@@ -34,22 +33,13 @@ globalThis.ShieldPayBank = (() => {
   const REPORTS = [['Không có ai tố', 'none'], ['Một bài', 'one'], ['Từ hai bài', 'many']];
   const RANK = { none: 0, one: 1, many: 2 };
 
-  const WEB_PROBLEMS = {
-    off: 'Chưa bật, vì máy chủ chưa có khóa Brave Search.',
-    limit: 'Đã hết lượt tìm hôm nay.',
-    error: 'Chưa tìm được, hãy thử lại sau.'
-  };
+  // Vì sao chưa có tên chủ tài khoản. Lý do khác, như máy chủ hết lượt, thì người mua không sửa được nên chỉ nói chung.
   const NAME_PROBLEMS = {
-    off: 'Máy chủ chưa có khóa Casso nên chưa tự lấy được tên.',
-    limit: 'Đã hết lượt lấy tên.',
-    sample: 'Khóa Casso đang dùng chỉ trả về tên mẫu nên không dùng được.',
     unsupported: 'ShieldPay chưa lấy được tên ở ngân hàng này.',
-    none: 'VietQR không tìm thấy số này ở ngân hàng đã chọn. Hãy xem lại số và ngân hàng.',
-    error: 'Chưa lấy được tên.'
+    none: 'Không tìm thấy số này ở ngân hàng đã chọn. Hãy xem lại số và ngân hàng.'
   };
+  const nameProblem = status => NAME_PROBLEMS[status] || 'Chưa tự lấy được tên.';
 
-  let app = null;
-  let reminded = false;        // đã nhắc một lần là chưa có tên người bán
   let last = null;             // lượt tra gần nhất, để không tra lại cùng một tài khoản
   let consentAsked = false;    // đã tự mở hộp hỏi đồng ý một lần, sau đó chỉ mở khi người mua bấm
   const names = new Map();     // {số BIN và số tài khoản: câu trả lời}, vì mỗi lần lấy tên trừ một lượt không cấp lại
@@ -61,7 +51,7 @@ globalThis.ShieldPayBank = (() => {
 
   // Lượt lấy tên khi đang nhập và lượt khi bấm Kiểm tra dùng chung một câu trả lời.
   function askName(account) {
-    if (!account.bank.bin) return Promise.resolve({ status: 'unsupported', name: null });
+    if (!account.bank.bin || /[A-Z]/.test(account.digits)) return Promise.resolve({ status: 'unsupported', name: null });
     const key = nameKey(account);
     if (!names.has(key)) {
       const asking = fetchName(account).then(found => {
@@ -96,6 +86,8 @@ globalThis.ShieldPayBank = (() => {
     ]);
     signal.throwIfAborted();
     view.looked = { checkscam, web: lookup.withoutRepeats(checkscam, web), name };
+    // Máy đã tra được thì câu người mua trả lời thay lúc trước không còn dùng, và nút đó cũng không còn hiện.
+    if (checkscam.status === 'ok') delete view.answers.checkscam;
     last = view;
     return toCheck(view);
   }
@@ -103,37 +95,47 @@ globalThis.ShieldPayBank = (() => {
 
   // ---------- Đổi những gì đã tra và câu trả lời thành dấu hiệu, đúng tên trong rules.json của máy chủ ----------
 
-  // Cùng một dãy số có thể có ở hai ngân hàng, nên bài chỉ nhắc ngân hàng khác thì không tính.
+  // Cùng một dãy số có thể có ở hai ngân hàng, nên bài nhắc ngân hàng khác chỉ được tính là chưa chắc.
   function aboutBank(view, post) {
-    const codes = banks.named(`${post.title} ${post.text} ${post.about || ''}`);
+    const codes = banks.named(post.about || nearNumber(`${post.title} . ${post.text}`, view.digits));
     if (!codes.length || !view.bank.bin) return 'unknown';
     return codes.includes(view.bank.code) ? 'this' : 'other';
   }
 
-  function isIgnored(view, post) { return !view.verdicts[post.url] && aboutBank(view, post) === 'other'; }
+  // Bài hay nhắc ngân hàng ở chỗ khác, ví dụ tên sự kiện "VPBank K-Star Spark", nên chỉ đọc quanh dãy số.
+  function nearNumber(text, digits) {
+    const found = text.match(new RegExp(`(?<![0-9a-z])${[...digits].join('[\\s.()-]{0,2}')}(?![0-9a-z])`, 'i'));
+    return found ? text.slice(Math.max(0, found.index - 40), found.index + found[0].length + 40) : text;
+  }
+
+  function isOtherBank(view, post) { return !view.verdicts[post.url] && aboutBank(view, post) === 'other'; }
 
   /* Chắc chắn: người mua chọn Đúng, hoặc cảnh báo trên checkscam.vn có ghi đúng ngân hàng này.
-   * Bài chưa chắc thì tất cả gộp lại chỉ bằng một bài, không tự làm đèn đỏ. */
+   * Bài chưa chắc thì tất cả gộp lại chỉ bằng dấu hiệu unsure_report, không tự làm đèn đỏ. */
   function countReports(view) {
     const { checkscam, web } = view.looked;
     const isSure = (post, checked) => view.verdicts[post.url] === 'yes' || checked && aboutBank(view, post) === 'this';
     const kept = [...checkscam.posts.map(post => [post, true]), ...web.posts.map(post => [post, false])]
-      .filter(([post]) => view.verdicts[post.url] !== 'no' && !isIgnored(view, post));
+      .filter(([post]) => lookup.isReport(post, view.verdicts[post.url]));
     const sure = kept.filter(([post, checked]) => isSure(post, checked)).length;
-    return sure || Number(kept.length > 0);
+    return { sure, unsure: kept.length - sure };
   }
 
-  // Máy so tên. Chưa rõ, ví dụ tên shop hay biệt danh, thì là undefined và không cộng điểm.
-  function comparedNames({ looked: { name }, seller }) {
-    if (name.status !== 'ok' || !seller) return undefined;
-    const said = ShieldPayBankNames.compare(name.name, seller);
+  // Tên chủ tài khoản do VietQR trả về, không có thì là tên người mua gõ theo app ngân hàng.
+  function ownerOf({ looked: { name }, answers }) { return name.status === 'ok' ? name.name : answers.owner || ''; }
+
+  // Máy so tên. Chưa rõ, ví dụ tên shop hay tên gọi ngắn, thì là undefined và không cộng điểm.
+  function comparedNames(view) {
+    const owner = ownerOf(view);
+    if (!owner || !view.seller) return undefined;
+    const said = ShieldPayBankNames.compare(owner, view.seller);
     return said === 'unclear' ? undefined : said;
   }
 
   // Shop nói là công ty thì xem tài khoản đứng tên ai. Máy không chắc thì theo câu trả lời của người mua.
-  function accountKind({ looked: { name }, answers, company }) {
-    if (!company) return undefined;
-    return name.status === 'ok' && ShieldPayBankNames.kindOf(name.name) || answers.account_kind;
+  function accountKind(view) {
+    if (!view.company) return undefined;
+    return ShieldPayBankNames.kindOf(ownerOf(view)) || view.answers.account_kind;
   }
 
   function toCheck(view) {
@@ -148,14 +150,17 @@ globalThis.ShieldPayBank = (() => {
     };
     const state = (wasSeen, condition) => ({ state: !wasSeen ? 'unreadable' : condition ? 'yes' : 'no' });
     // Người mua và máy có thể thấy cùng một bài, nên lấy số lớn hơn chứ không cộng.
-    const reports = Math.max(countReports(view), RANK[answers.checkscam] || 0, RANK[answers.google] || 0);
+    const { sure, unsure } = countReports(view);
+    const reports = Math.max(sure, RANK[answers.checkscam] || 0, RANK[answers.google] || 0);
     const searched = seen.checkscam || seen.web || seen.google;
     return {
       photos: Object.fromEntries(Object.entries(seen).map(([source, value]) => [source, value ? 'ok' : 'missing'])),
       signals: {
         bank_warning:     state(seen.bank_app, answers.bank_app === 'warned'),
+        bank_unverified:  state(seen.bank_app, answers.bank_app === 'unverified'),
         many_reports:     state(searched, reports >= 2),
         one_report:       state(searched, reports === 1),
+        unsure_report:    state(searched, !reports && unsure > 0),
         ntrust_warning:   state(seen.ntrust, answers.ntrust === 'warned'),
         name_mismatch:    state(name, name === 'different'),
         name_partial:     state(name, name === 'partial'),
@@ -168,8 +173,8 @@ globalThis.ShieldPayBank = (() => {
   // ---------- Hiện tên chủ tài khoản ngay khi nhập ----------
 
   function typedAccount() {
-    const digits = toDigits($('singleValue').value);
-    const bank = banks.find($('singleBank').value);
+    const digits = accountIn($('bankNumber').value);
+    const bank = banks.find($('bankPick').value);
     return /^[0-9]{6,19}$/.test(digits) && bank?.bin ? { digits, bank } : null;
   }
 
@@ -178,21 +183,18 @@ globalThis.ShieldPayBank = (() => {
     $('ownerBox').replaceChildren(...nodes);
   }
 
-  // Số hay ngân hàng đổi thì tên đang hiện không còn đúng.
-  function refresh() { showOwner(); }
-
-  /* Chỉ gọi khi đã nhập xong: chọn ngân hàng, dán số, hoặc rời ô số. Đang gõ dở thì không gọi, để không mất lượt. */
-  function previewOwner() {
+  /* Chỉ gọi khi đã nhập xong: chọn ngân hàng, dán số, hoặc rời ô. Đang gõ dở thì không gọi, để không mất lượt.
+   * mayAsk: được tự mở hộp hỏi đồng ý. Rời ô thì không, vì hộp đó sẽ nuốt mất cú bấm Kiểm tra. */
+  function previewOwner(mayAsk) {
     const account = typedAccount();
-    if (!account) return refresh();
-    const code = $('inviteCode').value.trim();
-    if (!code) return showOwner(el('p', '', 'Nhập mã mời ở dưới để hiện tên chủ tài khoản.'));
+    if (!account) return showOwner();
+    if (!inviteCode()) return showOwner(el('p', '', 'Nhập mã mời ở dưới để hiện tên chủ tài khoản.'));
     const isCurrent = () => {
       const now = typedAccount();
       return now && nameKey(now) === nameKey(account);
     };
     const load = async () => {
-      keep('sp-code', code);
+      keepCode();
       showOwner(el('p', '', 'Đang lấy tên chủ tài khoản...'));
       let found;
       try { found = await askName(account); } catch (e) { found = { status: 'error', message: e.message }; }
@@ -202,12 +204,12 @@ globalThis.ShieldPayBank = (() => {
         line.append(el('b', '', found.name));
         return showOwner(line);
       }
-      showOwner(el('p', '', found.message || NAME_PROBLEMS[found.status] || NAME_PROBLEMS.error),
+      showOwner(el('p', '', found.message || nameProblem(found.status) + ' Bạn nhập được tên này sau khi bấm Kiểm tra.'),
         ...(found.status === 'error' ? [button('textbtn', 'Thử lại', load)] : []));
     };
     if (hasConsent('bank')) return load();
     showOwner(button('textbtn', 'Hiện tên chủ tài khoản', () => withConsent('bank', load)));
-    if (!consentAsked) {
+    if (mayAsk && !consentAsked) {
       consentAsked = true;
       withConsent('bank', load);
     }
@@ -229,150 +231,164 @@ globalThis.ShieldPayBank = (() => {
     const looksLikeShop = ShieldPayBankNames.looksLikeShop($('sellerName').value);
     if (looksLikeShop === !$('shopHint').hidden) return;
     $('shopHint').hidden = !looksLikeShop;
-    $('shopHint').replaceChildren(...(looksLikeShop ? [el('p', '', 'Đây có vẻ là tên shop.'), button('textbtn', 'Chuyển sang Shop', () => {
+    $('shopHint').replaceChildren(...(looksLikeShop ? [el('p', '', 'Đây có vẻ là tên shop. Chuyển sang Shop để nhập tên chủ.'), button('textbtn', 'Chuyển sang Shop', () => {
       chooseSeller('shop');
       $('shopOwner').focus();
     })] : []));
   }
 
-  function clearSeller() {
-    $('sellerName').value = $('shopOwner').value = '';
-    $('shopCompany').checked = false;
-    chooseSeller('person');
-    hintShop();
-  }
-
 
   // ---------- Bấm Kiểm tra ----------
 
-  function toDigits(text) { return text.replace(/[\s.-]/g, ''); }
+  // Số ví ZaloPay, MoMo có chữ, ví dụ 99ZP24M00012345678.
+  const WALLET = /^(?=(?:.*[0-9]){6})[0-9A-Z]{5,24}[0-9]$/;
 
-  function start(text) {
-    const digits = toDigits(text);
-    const bank = banks.find($('singleBank').value);
+  /* Số tài khoản trong những gì người mua dán, hoặc '' khi không thấy đúng một số.
+   * Người bán hay gửi kèm chữ, ví dụ "STK: 0123 456 789 MB NGUYEN VAN A". Không được ghép chữ đó vào số,
+   * vì tra một số không có thật thì đèn sẽ xanh sai, và tên sẽ bị gửi đi. */
+  function accountIn(text) {
+    const clean = text.replace(/\p{Cf}/gu, '').replace(/[^\p{L}\p{M}\d\s.-]/gu, '/').toUpperCase();
+    const mixed = clean.split(/[\s/]+/).filter(word => /\d/.test(word) && /\p{L}/u.test(word)).map(word => {
+      // "STK0123456789" hay "MB0123456789" chỉ thiếu dấu cách.
+      const [, name, digits] = word.match(/^([A-Z]+)(\d{6,19})$/) || [];
+      return digits && (/^(STK|TK|SO)$/.test(name) || banks.named(name).length) ? digits : word;
+    });
+    const plain = (clean.match(/(?<![\p{L}\d])\d(?:[\s.-]?\d){5,}(?![\p{L}\d])/gu) || []).map(run => run.replace(/\D/g, ''));
+    const found = [...new Set([...mixed, ...plain])];
+    // Hai số chỉ cách nhau một dấu cách thì không được nối thành một.
+    if (found.length !== 1 || /\d{8}[\s.-]\d{8}/.test(clean)) return '';
+    return /^\d{6,19}$/.test(found[0]) || WALLET.test(found[0]) && /[A-Z]/.test(found[0]) ? found[0] : '';
+  }
+
+  // Đọc màn hình nhập, xem run trong app.js.
+  function prepare() {
+    const digits = accountIn($('bankNumber').value);
+    const bank = banks.find($('bankPick').value);
     const shop = isShop();
     const seller = $(shop ? 'shopOwner' : 'sellerName').value.trim();
-    const company = shop && $('shopCompany').checked;
-    const code = $('inviteCode').value.trim();
-    if (!/^[0-9]{6,19}$/.test(digits)) return app.showError('Số tài khoản cần 6–19 chữ số.');
-    if (!bank) return app.showError('Hãy chọn ngân hàng.');
-    if (!code) return app.showError('Hãy nhập mã mời dùng thử.');
-    if (!shop && !seller && !reminded) {
-      reminded = true;
-      return app.showError('Chưa có tên người bán trên Facebook, Zalo. Hãy nhập tên đó để so với tên chủ tài khoản, hoặc bấm Kiểm tra lần nữa để bỏ qua.');
-    }
-    withConsent('bank', () => {
-      keep('sp-code', code);
-      const same = last?.digits === digits && last.bank === bank ? last : null;
-      // Mỗi kết quả giữ riêng dữ liệu của nó, nên sửa màn hình nhập không làm lẫn sang kết quả đang xem.
-      const view = { digits, bank, seller, shop, company, looked: { ...same?.looked }, verdicts: { ...same?.verdicts }, answers: { ...same?.answers }, more: false };
-      const method = { ...METHOD, sources: () => sources(view) };
-      ShieldPayReview.read(method, `${digits} · ${bank.name}`, signal => lookUp(view, signal), {});
-    });
+    if (!$('bankNumber').value.trim()) return { error: 'Hãy nhập số tài khoản.' };
+    if (!digits) return { error: 'Hãy dán đúng một số tài khoản, từ 6 đến 25 ký tự, không kèm tên hay số khác.' };
+    $('bankNumber').value = digits;
+    if (!bank) return { error: 'Hãy chọn ngân hàng.' };
+
+    const same = last?.digits === digits && last.bank === bank ? last : null;
+    // Mỗi kết quả giữ riêng dữ liệu của nó, nên sửa màn hình nhập không làm lẫn sang kết quả đang xem.
+    const view = {
+      digits, bank, seller, shop, company: shop && $('shopCompany').checked,
+      looked: { ...same?.looked }, verdicts: { ...same?.verdicts }, answers: { ...same?.answers }, more: false
+    };
+    const ask = asker(view, toCheck);
+    const method = {
+      ...METHOD,
+      tag: `STK ...${digits.slice(-4)}, ${bank.name}`,
+      labels: shop ? { name_mismatch: 'Tên chủ tài khoản khác tên chủ shop', name_partial: 'Tên chủ tài khoản chỉ trùng một phần với tên chủ shop' } : {},
+      places: check => [
+        ['app ngân hàng', check.photos.bank_app === 'ok'], ['tên chủ', ownerOf(view)],
+        ['checkscam.vn', check.photos.checkscam === 'ok'], ['web', [check.photos.web, check.photos.google].includes('ok')]
+      ],
+      remark: () => ownerOf(view) && !comparedNames(view) ? `Có tên chủ tài khoản nhưng chưa so được với tên ${shop ? 'chủ shop' : 'người bán'}.` : '',
+      sources: () => sources(view, ask),
+      saved: () => ({
+        facts: [['Tên chủ tài khoản', ownerOf(view)], [shop ? 'Tên chủ shop' : 'Tên người bán', seller]].filter(([, text]) => text),
+        links: lookup.keptPosts(view)
+      })
+    };
+    return {
+      method, target: `${digits} · ${bank.name}`, consent: 'bank', data: signal => lookUp(view, signal), shots: {},
+      remind: shop || seller ? '' : 'Chưa có tên người bán trên Facebook, Zalo. Hãy nhập tên đó để so với tên chủ tài khoản, hoặc bấm Kiểm tra lần nữa để bỏ qua.'
+    };
   }
 
 
   // ---------- Hộp câu hỏi và nơi đã tra dưới kết quả ----------
 
-  // Thay câu trả lời hoặc đánh giá bài tố, chấm lại, và quay về như cũ nếu không chấm lại được.
-  async function change(view, field, key, value, focus) {
-    const before = view[field];
-    view[field] = { ...before };
-    if (value) view[field][key] = value; else delete view[field][key];
-    const { photos, signals } = toCheck(view);
-    const states = Object.fromEntries(Object.entries(signals).map(([id, signal]) => [id, signal.state]));
-    if (!await ShieldPayReview.replaceSignals(states, photos)) view[field] = before;
-    else if (focus) document.querySelector(`[data-answer="${focus}"]`)?.focus({ preventScroll: true });
-  }
-
-  // Bấm lại nút đang chọn thì bỏ chọn, quay về chưa trả lời.
-  function choices(view, ask, options) {
-    const row = el('div', 'segment');
-    row.setAttribute('role', 'group');
-    row.style.gridTemplateColumns = `repeat(${options.length}, 1fr)`;
-    row.append(...options.map(([label, value]) => {
-      const node = button('', label, () => change(view, 'answers', ask, view.answers[ask] === value ? undefined : value, `${ask}-${value}`));
-      node.dataset.answer = `${ask}-${value}`;
-      node.setAttribute('aria-pressed', String(view.answers[ask] === value));
-      return node;
-    }));
-    return row;
-  }
-
-  function sources(view) {
-    const { checkscam, web } = view.looked;
-    const checkscamUrl = lookup.checkscamUrl(view.digits);
-    const posts = found => found.posts.map(post => postRow(post, view.verdicts[post.url],
-      (url, value) => change(view, 'verdicts', url, value),
-      isIgnored(view, post) ? 'Bài này ghi ngân hàng khác nên không tính. Nếu vẫn là tài khoản này thì bấm Đúng.' : ''));
+  function sources(view, ask) {
+    const { digits, answers, verdicts, looked: { checkscam, web } } = view;
+    const checkscamUrl = lookup.checkscamUrl(digits);
+    const google = 'https://www.google.com/search?q=' + encodeURIComponent(`"${digits}" lừa đảo`);
+    const posts = found => found.posts.map(post => postRow(post, verdicts[post.url], ask.judge, lookup.whyNotCounted(post, verdicts[post.url]),
+      isOtherBank(view, post) ? 'Bài nhắc đúng số này nhưng ghi ngân hàng khác. Mở xem rồi chọn.' : ''));
 
     return [
-      place('App ngân hàng của bạn có cảnh báo không?',
-        (view.answers.bank_app ? '' : 'Điểm ở trên chưa tính câu này. ') + 'Mở app ngân hàng, nhập số này như khi chuyển tiền rồi dừng ở bước xác nhận. Đừng chuyển.', '',
-        [choices(view, 'bank_app', [['Không cảnh báo', 'clear'], ['Có cảnh báo', 'warned']])]),
-      namePlace(view),
+      place('App ngân hàng có cảnh báo riêng tài khoản này không?',
+        'Mở app, nhập số này như khi chuyển tiền, dừng ở bước xác nhận. Đừng bấm chuyển.' + (answers.bank_app ? '' : ' Điểm chưa tính câu này.'), '',
+        [ask.choices('bank_app', [['Không cảnh báo', 'clear'], ['Chỉ ghi chưa xác thực', 'unverified'], ['Nghi lừa đảo, bị chặn', 'warned']])]),
+      namePlace(view, ask),
       checkscam.status === 'ok'
-        ? place('checkscam.vn', checkscam.posts.length ? `Có ${checkscam.posts.length} cảnh báo về số này.` : 'Chưa có cảnh báo nào về số này.', checkscamUrl, posts(checkscam))
-        : place('checkscam.vn', 'Chưa tra được. Hãy mở trang, xem có mấy bài tố đúng số và ngân hàng này rồi chọn.', checkscamUrl, [choices(view, 'checkscam', REPORTS)]),
-      place('Tìm trên web', WEB_PROBLEMS[web.status] || (web.posts.length
-        ? `Tìm thấy ${web.posts.length} bài có thể tố số này. Máy chỉ đọc đoạn trích nên có thể nhầm, hãy mở xem rồi chọn.`
-        : 'Không thấy bài tố nào ghi đúng số này.'), '', posts(web)),
-      more(view)
+        ? place('checkscam.vn', lookup.checkscamText(checkscam.posts), checkscamUrl, posts(checkscam))
+        : place('checkscam.vn', 'Chưa tra được. Hãy mở trang, xem có mấy bài tố đúng số và ngân hàng này rồi chọn.', checkscamUrl, [ask.choices('checkscam', REPORTS)]),
+      place('Tìm trên web', lookup.webText(web), '', posts(web)),
+      ask.more(
+        place('Google', 'Đọc vài kết quả đầu, đếm bài tố có đúng số và ngân hàng này.', google, [ask.choices('google', REPORTS)]),
+        place('Ứng dụng nTrust', 'Mở nTrust trên điện thoại, gõ số này vào ô tra cứu.', '',
+          [ask.choices('ntrust', [['Không cảnh báo', 'clear'], ['Có cảnh báo', 'warned']])])
+      )
     ];
   }
 
-  const NAME_RESULTS = { same: 'Hai tên khớp nhau.', partial: 'Hai tên chỉ trùng một phần.', different: 'Hai tên khác nhau.' };
+  const NAME_RESULTS = {
+    same: 'Hai tên khớp nhau, nhưng điều này chưa chứng minh được gì.',
+    partial: 'Hai tên chỉ trùng một phần.',
+    different: 'Hai tên khác nhau.'
+  };
 
-  function namePlace(view) {
+  function namePlace(view, ask) {
     const { looked: { name }, seller, shop, company } = view;
-    const known = name.status === 'ok';
-    const kind = known ? ShieldPayBankNames.kindOf(name.name) : undefined;
-    const label = shop ? 'Tên chủ shop' : 'Tên trên mạng xã hội';
+    const owner = ownerOf(view);
+    const kind = ShieldPayBankNames.kindOf(owner);
     const said = [];
-    if (!known) {
-      said.push(NAME_PROBLEMS[name.status] || NAME_PROBLEMS.error,
-        `Hãy xem tên hiện trong app ngân hàng, rồi so với ${shop ? 'tên chủ shop' : 'tên người bán trên mạng xã hội'}${seller ? ` (${seller})` : ''}.`);
+    const nodes = [];
+    if (name.status === 'ok') {
+      said.push(`Chủ tài khoản: ${owner}.`);
     } else {
-      said.push(`Chủ tài khoản: ${name.name}.`);
-      if (seller) said.push(`${label}: ${seller}.`);
-      if (kind === 'company') said.push('Tài khoản đứng tên công ty hoặc hộ kinh doanh, hãy xem có đúng là của người bán không.');
-      else if (seller) said.push(NAME_RESULTS[comparedNames(view)] || 'Đây có thể là tên shop hoặc tên gọi ngắn, nên máy không cộng điểm.');
-      else if (shop) said.push('Chưa có tên chủ shop nên máy chưa so được. Hãy hỏi shop người này là ai.');
-      else said.push('Bạn chưa nhập tên người bán trên mạng xã hội nên máy chưa so được.');
+      said.push(nameProblem(name.status), 'Hãy nhập tên hiện trong app ngân hàng vào đây, tên này chỉ được so trên máy bạn.');
+      nodes.push(ownerInput(owner, ask));
     }
-    const ask = company && !kind;
-    if (ask) said.push('Shop nói là công ty hoặc hộ kinh doanh, vậy tài khoản này đứng tên ai?');
-    return place('Tên chủ tài khoản', said.join(' '), '',
-      ask ? [choices(view, 'account_kind', [['Công ty, hộ kinh doanh', 'company'], ['Cá nhân', 'person']])] : []);
+    if (owner) {
+      if (seller) said.push(`${shop ? 'Tên chủ shop' : 'Tên trên mạng xã hội'}: ${seller}.`);
+      if (kind === 'company') said.push('Tài khoản đứng tên công ty hoặc hộ kinh doanh, hãy xem có đúng là của người bán không.');
+      else if (seller) said.push(NAME_RESULTS[comparedNames(view)] || 'Chưa so được, vì đây là tên shop hoặc tên gọi ngắn. Hãy hỏi chủ tài khoản là ai.');
+      else if (shop) said.push('Chưa có tên chủ shop nên chưa so được. Hãy hỏi shop người này là ai.');
+      else said.push('Bạn chưa nhập tên người bán trên mạng xã hội nên chưa so được.');
+    }
+    if (company && !kind) {
+      said.push('Shop nói là công ty hoặc hộ kinh doanh, vậy tài khoản này đứng tên ai?');
+      nodes.push(ask.choices('account_kind', [['Công ty, hộ kinh doanh', 'company'], ['Cá nhân', 'person']]));
+    }
+    return place('Tên chủ tài khoản', said.join(' '), '', nodes);
   }
 
-  function more(view) {
-    const box = el('details', 'moreslots');
-    box.open = view.more;
-    box.addEventListener('toggle', () => { view.more = box.open; });
-    const google = 'https://www.google.com/search?q=' + encodeURIComponent(`"${view.digits}" lừa đảo`);
-    box.append(
-      el('summary', '', 'Tự kiểm tra thêm (không bắt buộc)'),
-      place('Google', 'Đọc vài kết quả đầu, đếm bài tố có đúng số và ngân hàng này.', google, [choices(view, 'google', REPORTS)]),
-      place('Ứng dụng nTrust', 'Mở nTrust trên điện thoại, gõ số này vào ô tra cứu.', '',
-        [choices(view, 'ntrust', [['Không cảnh báo', 'clear'], ['Có cảnh báo', 'warned']])])
-    );
-    return box;
+  function ownerInput(owner, ask) {
+    const form = el('form', 'inputwrap');
+    const input = el('input');
+    input.type = 'text';
+    input.value = owner;
+    input.placeholder = 'Ví dụ: NGUYEN VAN A';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.dataset.answer = 'owner';
+    input.setAttribute('aria-label', 'Tên hiện trong app ngân hàng');
+    const compare = el('button', 'pastebtn', 'So tên');
+    form.append(input, compare);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      ask.answer('owner', input.value.trim());
+    });
+    return form;
   }
 
 
   // ---------- Khởi động ----------
 
+  // Các ô chữ đã được app.js xóa.
   function reset() {
-    reminded = false;
     last = null;
-    refresh();
-    clearSeller();
-    $('inviteCode').value = stored('sp-code', '');
+    showOwner();
+    chooseSeller('person');
+    hintShop();
   }
 
-  function init(functions) {
-    app = functions;
+  function init() {
     const options = list => list.map(bank => new Option(bank.name, bank.code));
     const group = (label, list) => {
       const node = el('optgroup');
@@ -380,21 +396,20 @@ globalThis.ShieldPayBank = (() => {
       node.append(...options(list));
       return node;
     };
-    $('singleBank').append(group('Hay dùng', banks.common), group('Ngân hàng và ví khác', banks.more), new Option('Không có trong danh sách', 'OTHER'));
-    $('singleBank').addEventListener('change', previewOwner);
+    $('bankPick').append(group('Hay dùng', banks.common), group('Ngân hàng và ví khác', banks.more), new Option('Không có trong danh sách', 'OTHER'));
+    $('bankPick').addEventListener('change', () => previewOwner(true));
+    // Số đổi thì tên đang hiện không còn đúng.
+    $('bankNumber').addEventListener('input', () => showOwner());
+    $('bankNumber').addEventListener('change', () => previewOwner(false));
+    // Dán thì có ngay cả số, không cần chờ rời ô.
+    $('bankNumber').addEventListener('paste', () => setTimeout(() => previewOwner(true)));
+    $('inviteCode').addEventListener('change', () => { if (!$('bankPanel').hidden) previewOwner(false); });
     for (const node of $('sellerKind').children) node.addEventListener('click', () => chooseSeller(node.value));
     $('sellerName').addEventListener('input', hintShop);
-    const inBank = run => () => { if (!$('singleBankExtra').hidden) run(); };
-    $('singleValue').addEventListener('input', inBank(refresh));
-    $('singleValue').addEventListener('change', inBank(previewOwner));
-    // Dán thì có ngay cả số, không cần chờ rời ô.
-    $('singleValue').addEventListener('paste', inBank(() => setTimeout(previewOwner)));
-    $('inviteCode').addEventListener('change', inBank(previewOwner));
-    reset();
   }
 
   return {
-    init, start, reset, refresh, clearSeller,
+    init, prepare, reset,
     scoring: 'Xanh: dưới 20 điểm và đã tra được checkscam.vn. Không tra được trang đó thì đèn không sáng, trừ khi đã có đủ điểm.'
   };
 })();

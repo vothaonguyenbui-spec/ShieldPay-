@@ -18,5 +18,7 @@
   {"id": "S17", "about": "nTrust cảnh báo, không ai tố", "seen": ["checkscam", "ntrust"], "yes": ["ntrust_warning"], "score": 25, "level": "caution"},
   {"id": "S18", "about": "nTrust cảnh báo và một bài tố", "seen": ["checkscam", "web", "ntrust"], "yes": ["ntrust_warning", "one_report"], "score": 50, "level": "high"},
   {"id": "S19", "about": "nTrust cảnh báo và chỉ có bài cũ", "seen": ["checkscam", "ntrust"], "yes": ["ntrust_warning", "old_report"], "score": 45, "level": "high"},
-  {"id": "S20", "about": "Người mua tự xem Google và checkaduytin.vn, checkscam.vn lỗi", "seen": ["google", "checkaduytin"], "yes": [], "score": 0, "level": "insufficient"}
+  {"id": "S20", "about": "Người mua tự xem Google và checkaduytin.vn, checkscam.vn lỗi", "seen": ["google", "checkaduytin"], "yes": [], "score": 0, "level": "insufficient"},
+  {"id": "S21", "about": "Có bài nhắc đúng số, người mua chưa đọc", "seen": ["checkscam", "web"], "yes": ["unsure_report"], "score": 25, "level": "caution"},
+  {"id": "S22", "about": "Bài chưa đọc, số nước ngoài, gọi không được: 50 điểm nhưng chưa có bằng chứng trực tiếp", "seen": ["checkscam", "web", "call"], "yes": ["unsure_report", "foreign_number", "unreachable"], "score": 50, "level": "caution"}
 ]

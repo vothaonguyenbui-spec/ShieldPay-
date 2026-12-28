@@ -60,7 +60,7 @@ def perfect_reading(profile):
             "readable": "all",
             "posts": [{"date": d, "text": ""} for d in (("2 ngày", "12 ngày") if recent else ("3 ngày", "14 tháng 9 lúc 20:15"))],
             "other_shop_image": yes(mock.OTHER_SHOP) if "other_shop_images" in has else NO,
-            "pressure": {"kind": "demands_deposit", "quote": mock.PRESSURE} if "pressure_tactics" in has else {"kind": "none", "quote": ""},
+            "pressure": {"kind": "refuses_cod", "quote": mock.PRESSURE} if "pressure_tactics" in has else {"kind": "none", "quote": ""},
         },
         "old_posts": {
             "readable": "none" if "content_change" in blind else "all",
@@ -114,6 +114,22 @@ class BrokenReader(unittest.TestCase):
         self.assertEqual([(s["id"], s["must_confirm"], s["confirmed_by_buyer"]) for s in result["signals"]], [("one_accuser", True, False)])
 
 
+class Accusers(unittest.TestCase):
+    def found(self, *people):
+        items = [{"name": name, "quote": quote, "kind": "accuses_seller"} for name, quote in people]
+        raw = {"comments": {"readable": "all", "commenting": "open", "items": items}}
+        signals = to_check(raw, "personal", "https://facebook.com/a.b", ["comments"], TODAY)["signals"]
+        return [k for k in ("many_accusers", "one_accuser") if signals[k]["state"] == "yes"]
+
+    def test_names_in_any_script_are_different_people(self):
+        self.assertIn("many_accusers", self.found(("김가짜", "lừa đảo đó mọi người"), ("이예시", "shop này lừa mình 300k")))
+        self.assertIn("many_accusers", self.found(("", "lừa đảo đó mọi người"), ("", "shop này lừa mình 300k")))
+
+    def test_one_person_writing_twice_is_still_one(self):
+        for name in ("김가짜", "Lan Thử"):
+            self.assertEqual(self.found((name, "lừa đảo đó mọi người"), (name, "shop này lừa mình 300k")), ["one_accuser"])
+
+
 class OldPosts(unittest.TestCase):
     def state(self, recent, old=None, end="no", readable="all"):
         raw = {"recent_posts": {"readable": "all", "posts": [{"date": d} for d in recent]}}
@@ -135,8 +151,9 @@ class OldPosts(unittest.TestCase):
 
 
 class Pressure(unittest.TestCase):
-    def test_payment_information_is_not_pressure(self):
-        for kind, expected in (("payment_info", "no"), ("none", "no"), ("refuses_cod", "yes"), ("unreadable", "unreadable"), ("lạ", "unreadable")):
+    def test_deposits_and_payment_information_are_not_counted(self):
+        for kind, expected in (("payment_info", "no"), ("demands_deposit", "no"), ("none", "no"), ("refuses_cod", "yes"),
+                               ("rushes_buyer", "yes"), ("unreadable", "unreadable"), ("lạ", "unreadable")):
             raw = {"recent_posts": {"readable": "all", "pressure": {"kind": kind, "quote": "Mình nhận chuyển khoản"}}}
             check = to_check(raw, "page", "https://facebook.com/a.b", list(raw), TODAY)
             self.assertEqual(check["signals"]["pressure_tactics"]["state"], expected, kind)
@@ -185,7 +202,9 @@ class DatesAndLinks(unittest.TestCase):
         for text, expected in {
             "3 giờ": "2026-12-26", "Vừa xong": "2026-12-26", "Hôm qua lúc 9:00": "2026-12-25", "2 tuần": "2026-12-12",
             "14 tháng 9 lúc 20:15": "2026-09-14", "28 tháng 12": "2025-12-28", "3 tháng 5, 2021": "2021-05-03",
-            "05/03/2025": "2025-03-05",
+            "05/03/2025": "2025-03-05", "2 thg 1, 2024": "2024-01-02",
+            "3d": "2026-12-23", "2w": "2026-12-12", "1y": "2025-12-26", "Yesterday at 10:00": "2026-12-25",
+            "September 14 at 8:15 PM": "2026-09-14", "March 12, 2024": "2024-03-12", "14 September 2024": "2024-09-14",
         }.items():
             self.assertEqual(parse_date(text, TODAY), date.fromisoformat(expected), text)
         for text in ("", None, "31 tháng 2, 2025", "xyz", "3 tháng 5, 2030"):
@@ -194,7 +213,13 @@ class DatesAndLinks(unittest.TestCase):
     def test_links(self):
         self.assertEqual(username_from_link("https://m.facebook.com/le.thu/?ref=1"), "le.thu")
         self.assertIsNone(username_from_link("https://www.facebook.com/profile.php?id=1000"))
-        for bad in ("https://www.facebook.com/share/abc", "https://facebook.com.xau.example/a", "https://zalo.me/1", "facebook.com/"):
+        self.assertIsNone(username_from_link("https://www.facebook.com/groups/123/user/456/"))
+        self.assertEqual(username_from_link("https://www.facebook.com/people/B%E1%BB%91ng-M%C3%A2y/1000/"), "Bống-Mây")
+        self.assertEqual(username_from_link("https://www.facebook.com/p/Tiem-Mau-61550000000001/"), "Tiem-Mau")
+        for bad in ("https://www.facebook.com/share/abc", "https://facebook.com.xau.example/a", "https://zalo.me/1", "facebook.com/",
+                    "https://www.facebook.com/permalink.php?story_fbid=1&id=1000", "https://www.facebook.com/photo.php?fbid=1",
+                    "https://m.facebook.com/story.php?story_fbid=1&id=1000", "https://www.facebook.com/groups/123/permalink/456/",
+                    "https://www.facebook.com/hashtag/abc", "https://www.facebook.com/r/abc/", "https://www.facebook.com/profile.php", "https://www.facebook.com/p/"):
             with self.assertRaises(InvalidCheck):
                 username_from_link(bad)
 

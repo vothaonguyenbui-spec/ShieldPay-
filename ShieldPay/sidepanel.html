@@ -33,7 +33,7 @@
         <img width="34" height="34" src="assets/logo.svg" alt="">
         <div class="brandname">Shield<span>Pay</span></div>
       </div>
-      <span class="demo-pill">Bản demo</span>
+      <span class="demo-pill">Bản thử nghiệm</span>
     </header>
 
 
@@ -45,14 +45,14 @@
         <div id="outcomeAsk" class="box outcomeask" hidden></div>
 
         <h1>Kiểm tra người bán</h1>
-        <p class="sub">Chọn loại thông tin, nhập, rồi bấm Kiểm tra.</p>
+        <p class="sub">Bạn đang có gì của người bán? Chọn một mục rồi bấm Kiểm tra.</p>
 
         <!-- Chọn cách kiểm tra -->
         <div class="methods" role="group" aria-label="Chọn loại thông tin">
 
           <button type="button" class="method active" data-method="bank" aria-pressed="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>
-            <span>Tài khoản</span>
+            <span>STK ngân&nbsp;hàng</span>
           </button>
 
           <button type="button" class="method" data-method="phone" aria-pressed="false">
@@ -62,7 +62,7 @@
 
           <button type="button" class="method" data-method="social" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
-            <span>Link</span>
+            <span>Link Facebook</span>
           </button>
 
           <button type="button" class="method" data-method="chat" aria-pressed="false">
@@ -91,8 +91,8 @@
         <form id="checkForm" novalidate>
           <div class="card">
 
-            <!-- Dữ liệu mẫu: một chạm điền sẵn cho phương thức đang chọn -->
-            <div class="samplebar">
+            <!-- Dữ liệu mẫu, chỉ hiện ở các mục còn mô phỏng -->
+            <div id="sampleBar" class="samplebar" hidden>
               <span>Chưa có dữ liệu? Thử mẫu</span>
               <div class="chips" role="group" aria-label="Chọn bộ dữ liệu mẫu">
                 <button type="button" class="chip" data-sample="low" aria-pressed="false" title="Mẫu A">A</button>
@@ -102,153 +102,141 @@
             </div>
 
 
-            <!-- Tài khoản / SĐT / Link -->
-            <div id="singleForm" class="formbody">
+            <!-- Mỗi mục có khung nhập riêng, id là tên mục rồi đến "Panel". Đổi mục chỉ ẩn hiện khung nên chữ đã nhập còn nguyên. -->
 
-              <label class="label" for="singleValue" id="singleLabel">Số tài khoản</label>
+            <!-- STK ngân hàng -->
+            <div id="bankPanel" class="formbody">
+
+              <label class="label" for="bankNumber">Số tài khoản</label>
               <div class="inputwrap">
-                <input id="singleValue" type="text" placeholder="Nhập số tài khoản" autocomplete="off" spellcheck="false">
-                <button id="pasteBtn" type="button" class="pastebtn">Dán</button>
+                <input id="bankNumber" type="text" placeholder="Dán số người bán gửi" autocomplete="off" spellcheck="false">
+                <button type="button" class="pastebtn" data-paste="bankNumber">Dán</button>
               </div>
 
-              <div id="singleBankExtra">
-                <label class="label" for="singleBank">Ngân hàng</label>
-                <select id="singleBank" class="field">
-                  <option value="">Chọn ngân hàng</option>
-                </select>
+              <label class="label" for="bankPick">Ngân hàng</label>
+              <select id="bankPick" class="field">
+                <option value="">Chọn ngân hàng</option>
+              </select>
 
-                <div id="ownerBox" class="ownerbox" role="status" hidden></div>
+              <div id="ownerBox" class="ownerbox" role="status" hidden></div>
 
-                <span class="label">Bạn đang mua của ai?</span>
-                <div id="sellerKind" class="segment" role="group" aria-label="Bạn đang mua của ai?">
-                  <button type="button" value="person" aria-pressed="true">Cá nhân</button>
-                  <button type="button" value="shop" aria-pressed="false">Shop</button>
-                </div>
-
-                <div id="personSeller">
-                  <label class="label" for="sellerName">Tên người bán trên Facebook, Zalo...</label>
-                  <input id="sellerName" class="field" type="text" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="off" spellcheck="false">
-                  <p class="microhint">Để so với tên chủ tài khoản ngay trên máy bạn, không gửi đi đâu.</p>
-                  <div id="shopHint" class="ownerbox" role="status" hidden></div>
-                </div>
-
-                <div id="shopSeller" hidden>
-                  <label class="label" for="shopOwner">Tên chủ shop (nếu biết)</label>
-                  <input id="shopOwner" class="field" type="text" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="off" spellcheck="false">
-                  <p class="microhint">Tìm trên trang của shop, bài đăng hoặc hóa đơn. Đừng dùng tên shop vừa nhắn kèm số tài khoản, vì tên đó thường đã khớp sẵn. Tên chỉ được so trên máy bạn.</p>
-                  <label class="tick"><input id="shopCompany" type="checkbox"> Shop nói là công ty hoặc hộ kinh doanh</label>
-                </div>
+              <span class="label">Bạn đang mua của ai?</span>
+              <div id="sellerKind" class="segment" role="group" aria-label="Bạn đang mua của ai?">
+                <button type="button" value="person" aria-pressed="true">Cá nhân</button>
+                <button type="button" value="shop" aria-pressed="false">Shop</button>
               </div>
 
-              <button type="button" id="activeTabUrl" class="textbtn" hidden>Dùng link trang đang mở</button>
-
-              <!-- Kiểm tra tài khoản Facebook: ảnh do người mua tự chụp -->
-              <div id="socialPanel" hidden>
-                <span class="label">Đây là</span>
-                <div class="segment" role="group" aria-label="Loại tài khoản">
-                  <button type="button" data-account="personal" aria-pressed="true">Hồ sơ cá nhân</button>
-                  <button type="button" data-account="page" aria-pressed="false">Trang (Page)</button>
-                </div>
-
-                <div class="slothead"><span class="label">Ảnh cần chụp</span><span id="photoCount"></span></div>
-                <p class="microhint">Mở từng phần trên Facebook rồi bấm chụp. Nếu ảnh có thông tin nhạy cảm, bấm Che để che lại.</p>
-                <div id="requiredSlots" class="slots"></div>
-
-                <details class="moreslots">
-                  <summary>Thêm ảnh (không bắt buộc)</summary>
-                  <div id="optionalSlots" class="slots"></div>
-                </details>
+              <div id="personSeller">
+                <label class="label" for="sellerName">Tên đang hiện trên Facebook hoặc Zalo của người bán</label>
+                <input id="sellerName" class="field" type="text" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="off" spellcheck="false">
+                <p class="microhint">Để so với tên chủ tài khoản ngay trên máy bạn, không gửi đi đâu.</p>
+                <div id="shopHint" class="ownerbox" role="status" hidden></div>
               </div>
 
-              <!-- Kiểm tra số điện thoại: tự tra, người mua trả lời thêm nếu muốn -->
-              <div id="phonePanel" hidden>
-                <p id="phoneKind" class="phonekind" role="status" hidden></p>
-
-                <div id="phoneSteps" hidden>
-                  <div id="phoneForeign" hidden>
-                    <span class="label">Người bán có nói đang bán hàng ở Việt Nam không?</span>
-                    <div class="segment" data-ask="athome" role="group"><button type="button" value="yes" aria-pressed="false">Có</button><button type="button" value="no" aria-pressed="false">Không</button></div>
-                  </div>
-
-                  <p class="microhint">Bấm Kiểm tra, ShieldPay tự tìm bài tố số này trên checkscam.vn và trên web.</p>
-
-                  <details class="moreslots" id="phoneMore">
-                    <summary>Tự kiểm tra thêm (không bắt buộc)</summary>
-                    <div class="slots">
-                      <div class="slot" id="phoneCheckscam" hidden>
-                        <b>checkscam.vn</b>
-                        <p>ShieldPay chưa tự tra được trang này. Bạn mở xem có bài nào ghi đúng số này không.</p>
-                        <button type="button" class="secondary" data-open="checkscam">Mở checkscam.vn</button>
-                        <div class="segment" data-ask="checkscam" role="group"><button type="button" value="none" aria-pressed="false">Không có ai tố</button><button type="button" value="found" aria-pressed="false">Có người tố</button></div>
-                      </div>
-                      <div class="slot">
-                        <b>Google</b>
-                        <p>Đọc vài kết quả đầu, tìm bài tố lừa đảo có số này.</p>
-                        <button type="button" class="secondary" data-open="google">Mở Google</button>
-                        <div class="segment" data-ask="google" role="group"><button type="button" value="none" aria-pressed="false">Không có ai tố</button><button type="button" value="found" aria-pressed="false">Có người tố</button></div>
-                      </div>
-                  <div class="slot">
-                    <b>checkaduytin.vn</b>
-                    <p>Một trang tố cáo khác.</p>
-                    <button type="button" class="secondary" data-open="checkaduytin">Mở checkaduytin.vn</button>
-                    <div class="segment" data-ask="checkaduytin" role="group"><button type="button" value="none" aria-pressed="false">Không có ai tố</button><button type="button" value="found" aria-pressed="false">Có người tố</button></div>
-                  </div>
-                  <div class="slot">
-                    <b>Ứng dụng nTrust</b>
-                    <p>Mở nTrust trên điện thoại, gõ số này vào ô tra cứu.</p>
-                    <div class="segment" data-ask="ntrust" role="group"><button type="button" value="clear" aria-pressed="false">Không cảnh báo</button><button type="button" value="warned" aria-pressed="false">Có cảnh báo</button></div>
-                  </div>
-                  <div class="slot">
-                    <b>Gọi thử</b>
-                    <p>Gọi số này xem có liên lạc được không.</p>
-                    <div class="segment" data-ask="call" role="group"><button type="button" value="ok" aria-pressed="false">Gọi được</button><button type="button" value="failed" aria-pressed="false">Không gọi được</button></div>
-                  </div>
-                    </div>
-                  </details>
-
-                  <div id="phoneReports" hidden>
-                    <span class="label">Trong 12 tháng gần đây, có mấy người khác nhau tố số này?</span>
-                    <p class="microhint">Một người tố ở nhiều trang chỉ tính là một.</p>
-                    <div class="segment stack" data-ask="reports" role="group"><button type="button" value="one" aria-pressed="false">Một người</button><button type="button" value="many" aria-pressed="false">Từ hai người</button><button type="button" value="old" aria-pressed="false">Không ai, chỉ có bài cũ hơn</button></div>
-                  </div>
-                </div>
-              </div>
-
-              <div id="codeWrap" hidden>
-                <label class="label" for="inviteCode">Mã mời dùng thử</label>
-                <input id="inviteCode" class="field" type="text" autocomplete="off" spellcheck="false">
+              <div id="shopSeller" hidden>
+                <label class="label" for="shopOwner">Tên chủ shop (nếu biết)</label>
+                <input id="shopOwner" class="field" type="text" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="off" spellcheck="false">
+                <p class="microhint">Lấy tên từ trang hoặc hóa đơn của shop, đừng lấy tên họ vừa nhắn kèm số tài khoản. Tên chỉ được so trên máy bạn.</p>
+                <label class="tick"><input id="shopCompany" type="checkbox"> Shop nói là công ty hoặc hộ kinh doanh</label>
               </div>
 
             </div>
 
 
-            <!-- Tin nhắn / Ảnh-Video -->
-            <div id="mediaForm" class="formbody" hidden>
+            <!-- Số điện thoại -->
+            <div id="phonePanel" class="formbody" hidden>
 
-              <span class="label" id="mediaLabel">Ảnh chụp tin nhắn</span>
-              <label class="drop" for="mediaInput">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0L8 9m4-4 4 4M5 15v4h14v-4"/></svg>
-                <span id="mediaDropText">Chọn ảnh</span>
-                <input type="file" id="mediaInput" class="sronly" accept="image/png,image/jpeg,image/webp">
-              </label>
-              <div id="mediaPreview" class="media-preview" hidden></div>
-              <button type="button" id="sampleSingleVideo" class="textbtn" hidden>Dùng video mẫu</button>
-
-              <div id="textWrap">
-                <label class="label" for="textInput">Hoặc dán nội dung tin nhắn</label>
-                <textarea id="textInput" rows="3" placeholder="Dán đoạn chat vào đây..."></textarea>
+              <label class="label" for="phoneNumber">Số điện thoại</label>
+              <div class="inputwrap">
+                <input id="phoneNumber" type="text" placeholder="Dán số người bán gửi" autocomplete="off" spellcheck="false">
+                <button type="button" class="pastebtn" data-paste="phoneNumber">Dán</button>
               </div>
+
+              <p id="phoneKind" class="phonekind" role="status" hidden></p>
+
+              <div id="phoneFrom" hidden>
+                <span class="label">Ai đưa bạn số này?</span>
+                <div class="segment" data-ask="from" role="group" aria-label="Ai đưa bạn số này?"><button type="button" value="seller" aria-pressed="false">Người bán đưa</button><button type="button" value="caller" aria-pressed="false">Số này gọi cho tôi</button></div>
+              </div>
+
+              <div id="phoneForeign" hidden>
+                <span class="label">Người bán có nói đang bán hàng ở Việt Nam không?</span>
+                <div class="segment" data-ask="athome" role="group" aria-label="Người bán có nói đang bán hàng ở Việt Nam không?"><button type="button" value="yes" aria-pressed="false">Có</button><button type="button" value="no" aria-pressed="false">Không</button></div>
+              </div>
+
+              <p id="phoneHint" class="microhint">Bấm Kiểm tra, ShieldPay tự tìm bài tố số này trên checkscam.vn và trên web.</p>
+
+            </div>
+
+
+            <!-- Link Facebook: ảnh do người mua tự chụp -->
+            <div id="socialPanel" class="formbody" hidden>
+
+              <label class="label" for="socialLink">Link Facebook của người bán</label>
+              <div class="inputwrap">
+                <input id="socialLink" type="text" placeholder="https://facebook.com/..." autocomplete="off" spellcheck="false">
+                <button type="button" class="pastebtn" data-paste="socialLink">Dán</button>
+              </div>
+              <button type="button" class="textbtn" data-tab="socialLink">Dùng link trang đang mở</button>
+              <p id="linkHint" class="error" role="alert" hidden></p>
+
+              <span class="label">Đây là</span>
+              <div class="segment" role="group" aria-label="Loại tài khoản">
+                <button type="button" data-account="personal" aria-pressed="true">Hồ sơ cá nhân</button>
+                <button type="button" data-account="page" aria-pressed="false">Trang (Page)</button>
+              </div>
+
+              <div class="slothead"><span class="label">Ảnh cần chụp</span><span id="photoCount"></span></div>
+              <p class="microhint">Mở từng phần trên Facebook rồi bấm chụp. Cần thì bấm Che, nhưng đừng che tên người bán và tên người bình luận.</p>
+              <div id="requiredSlots" class="slots"></div>
+
+              <details class="moreslots">
+                <summary>Thêm ảnh (không bắt buộc)</summary>
+                <div id="optionalSlots" class="slots"></div>
+              </details>
+
+            </div>
+
+
+            <!-- Tin nhắn -->
+            <div id="chatPanel" class="formbody" hidden>
+
+              <span class="label">Ảnh chụp tin nhắn</span>
+              <label class="drop" for="chatFile">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0L8 9m4-4 4 4M5 15v4h14v-4"/></svg>
+                <span>Chọn ảnh</span>
+                <input type="file" id="chatFile" class="sronly" accept="image/png,image/jpeg,image/webp">
+              </label>
+              <div id="chatPreview" class="media-preview" hidden></div>
+
+              <label class="label" for="chatText">Hoặc dán nội dung tin nhắn</label>
+              <textarea id="chatText" rows="3" placeholder="Dán đoạn chat vào đây..."></textarea>
+
+            </div>
+
+
+            <!-- Ảnh hoặc video -->
+            <div id="imagePanel" class="formbody" hidden>
+
+              <span class="label">Ảnh hoặc video người bán gửi</span>
+              <label class="drop" for="imageFile">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0L8 9m4-4 4 4M5 15v4h14v-4"/></svg>
+                <span>Chọn ảnh hoặc video</span>
+                <input type="file" id="imageFile" class="sronly" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm">
+              </label>
+              <div id="imagePreview" class="media-preview" hidden></div>
+              <button type="button" id="sampleVideo" class="textbtn">Dùng video mẫu</button>
 
             </div>
 
 
             <!-- Giá -->
-            <div id="priceForm" class="formbody" hidden>
+            <div id="pricePanel" class="formbody" hidden>
 
               <label class="label" for="productInput">Tên sản phẩm</label>
               <input id="productInput" class="field" type="text" placeholder="Ví dụ: poster có chữ ký">
 
-              <label class="label" for="priceInput">Giá seller đưa ra (VNĐ)</label>
+              <label class="label" for="priceInput">Giá người bán đưa ra (VNĐ)</label>
               <input id="priceInput" class="field" type="text" inputmode="numeric" placeholder="Ví dụ: 1.610.000">
 
               <label class="label" for="marketInput">Giá bạn biết (không bắt buộc)</label>
@@ -258,7 +246,7 @@
 
 
             <!-- Nhập nhiều mục -->
-            <div id="fullForm" class="formbody" hidden>
+            <div id="fullPanel" class="formbody" hidden>
 
               <details class="fieldgroup" open>
                 <summary>
@@ -279,19 +267,19 @@
                   </select>
 
                   <label class="label" for="fullPhone">Số điện thoại</label>
-                  <input class="field" id="fullPhone" type="text" placeholder="Số điện thoại seller">
+                  <input class="field" id="fullPhone" type="text" placeholder="Số điện thoại người bán">
                 </div>
               </details>
 
               <details class="fieldgroup">
                 <summary>
-                  <span class="gname">Tài khoản seller</span>
+                  <span class="gname">Trang của người bán</span>
                   <span class="gcheck" hidden>✓</span>
                 </summary>
                 <div class="groupbody">
                   <label class="label" for="fullSocial">Link Facebook</label>
                   <input id="fullSocial" class="field" type="text" placeholder="https://...">
-                  <button id="fullTabUrl" type="button" class="textbtn">Dùng link trang đang mở</button>
+                  <button type="button" class="textbtn" data-tab="fullSocial">Dùng link trang đang mở</button>
                 </div>
               </details>
 
@@ -320,7 +308,7 @@
                   <span class="gcheck" hidden>✓</span>
                 </summary>
                 <div class="groupbody">
-                  <span class="label">Ảnh hoặc video seller gửi</span>
+                  <span class="label">Ảnh hoặc video người bán gửi</span>
                   <label class="drop" for="fullProductFile">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0L8 9m4-4 4 4M5 15v4h14v-4"/></svg>
                     <span>Chọn ảnh hoặc video</span>
@@ -342,7 +330,7 @@
                   <label class="label" for="fullProduct">Tên sản phẩm</label>
                   <input class="field" id="fullProduct" type="text" placeholder="Tên sản phẩm">
 
-                  <label class="label" for="fullPrice">Giá seller đưa ra (VNĐ)</label>
+                  <label class="label" for="fullPrice">Giá người bán đưa ra (VNĐ)</label>
                   <input class="field" id="fullPrice" type="text" inputmode="numeric" placeholder="Ví dụ: 1.610.000">
 
                   <label class="label" for="fullMarket">Giá bạn biết (không bắt buộc)</label>
@@ -350,6 +338,16 @@
                 </div>
               </details>
 
+            </div>
+
+
+            <!-- Mã mời, dùng chung cho mọi mục đã có máy chủ -->
+            <div id="codeWrap" class="formbody">
+              <div id="codeField">
+                <label class="label" for="inviteCode">Mã mời dùng thử</label>
+                <input id="inviteCode" class="field" type="text" autocomplete="off" spellcheck="false">
+              </div>
+              <p id="codeDone" class="microhint" hidden>Đã nhập mã mời. <button type="button" id="codeChange" class="textbtn">Đổi</button></p>
             </div>
 
 
@@ -379,6 +377,7 @@
 
       <!-- ========== 2. KẾT QUẢ ========== -->
       <section class="page" id="page-result" hidden>
+        <h1 id="resultHeading" class="sronly" tabindex="-1">Kết quả kiểm tra</h1>
 
         <div class="resulttop">
           <button type="button" id="editCheck" class="textbtn">← Sửa thông tin</button>
@@ -386,13 +385,13 @@
         </div>
 
 
-        <!-- Hộp 1: điểm + đèn giao thông -->
+        <!-- Điểm và đèn giao thông -->
         <div id="scoreCard" class="scorecard lvl-unknown">
 
           <div class="scoretop">
             <div>
-              <div class="scorehead">Điểm rủi ro tham khảo</div>
-              <div class="score"><strong id="scoreValue">—</strong><span>/100</span></div>
+              <div class="scorehead">Điểm rủi ro</div>
+              <div class="score"><strong id="scoreValue">—</strong></div>
             </div>
 
             <div class="light" aria-hidden="true">
@@ -402,14 +401,19 @@
             </div>
           </div>
 
-          <div class="bar"><div id="barFill"></div></div>
+          <div id="scoreBar" class="bar"><div id="barFill"></div></div>
+          <div class="barmarks"><span id="markAmber"></span><span id="markRed"></span></div>
 
           <div class="verdictrow">
             <span id="scoreStatus" class="riskbadge">Chưa đủ dữ liệu</span>
             <span id="verdict" class="verdict"></span>
           </div>
 
-          <div class="scope">
+          <!-- Kết quả thật: đã tra được mấy nơi, là những nơi nào -->
+          <div id="places" class="scope places" hidden></div>
+
+          <!-- Kết quả mô phỏng: các mục đã nhập -->
+          <div id="scope" class="scope">
             <span>Đã kiểm tra:</span>
             <div id="coverageChips" class="scopechips"></div>
           </div>
@@ -417,7 +421,14 @@
         </div>
 
 
-        <!-- Hộp 2: trọng điểm -->
+        <!-- Nên làm gì -->
+        <div class="box todo">
+          <div class="boxtitle">Nên làm gì?</div>
+          <ul id="adviceList" class="todolist"></ul>
+        </div>
+
+
+        <!-- Kết quả mô phỏng: yếu tố nặng nhất, rồi các yếu tố còn lại -->
         <div id="focusBox" class="box focus" hidden>
           <div class="boxtitle">Đáng chú ý nhất</div>
           <div class="focusrow">
@@ -426,27 +437,16 @@
           </div>
         </div>
 
-
-        <!-- Hộp 3: các yếu tố còn lại -->
         <div id="factorBox" class="box" hidden>
           <div class="boxtitle" id="factorTitle">Các yếu tố khác</div>
           <ul id="factorList" class="factors"></ul>
         </div>
 
 
-        <!-- Dấu hiệu máy chủ đọc được: shared/review.js vẽ các phần này -->
+        <!-- Kết quả thật: nơi đã tra và dấu hiệu, do shared/review.js vẽ -->
         <p id="reviewProblem" class="error" hidden></p>
-        <div id="foundBox" class="box" hidden></div>
         <div id="sourcesBox" class="box" hidden></div>
-
-
-        <!-- Hộp 4: nên làm gì -->
-        <div class="box todo">
-          <div class="boxtitle">Nên làm gì?</div>
-          <ul id="adviceList" class="todolist"></ul>
-        </div>
-
-
+        <div id="foundBox" class="box" hidden></div>
         <div id="reviewMore" hidden></div>
 
 
@@ -486,8 +486,8 @@
           </div>
           <p id="starChoice" class="starmsg">Chọn số sao</p>
 
-          <textarea rows="2" id="ratingComment" placeholder="Góp ý thêm (không bắt buộc)"></textarea>
-          <button type="button" id="ratingSubmit" class="secondary fullwidth">Lưu đánh giá</button>
+          <textarea rows="2" id="ratingComment" aria-label="Góp ý thêm" placeholder="Góp ý thêm (không bắt buộc)"></textarea>
+          <button type="button" id="ratingSubmit" class="secondary fullwidth">Lưu trên máy này</button>
         </details>
 
       </section>
@@ -503,7 +503,7 @@
 
           <div class="savedstats">
             <div><b id="totalSaved">0</b><span>Hồ sơ</span></div>
-            <div><b id="successSaved">0</b><span>Thành công</span></div>
+            <div><b id="successSaved">0</b><span>Đã nhận hàng</span></div>
             <div><b id="pendingSaved">0</b><span>Chờ cập nhật</span></div>
           </div>
 
@@ -541,12 +541,18 @@
             <div id="detailFields" class="detailfields"></div>
           </div>
 
+          <div id="detailReasons" class="box" hidden>
+            <div class="boxtitle">Dấu hiệu lúc kiểm tra</div>
+            <ul id="detailFactors" class="factors"></ul>
+            <div id="detailLinks"></div>
+          </div>
+
           <div class="box">
             <div class="boxtitle">Kết quả giao dịch của bạn</div>
 
             <div class="outcomechoices">
               <button type="button" id="markSuccess" class="ok">
-                <span>✓</span><b>Giao dịch thành công</b>
+                <span>✓</span><b>Đã nhận đúng hàng</b>
               </button>
               <button type="button" id="markSuspect" class="warn">
                 <span>!</span><b>Nghi bị lừa</b>
@@ -571,17 +577,19 @@
               <p class="microhint">Hãy che thông tin cá nhân trước khi tải ảnh.</p>
 
               <button class="primary" id="confirmSuccess" type="button">
-                <span>Ghi nhận thành công</span>
+                <span>Ghi nhận đã nhận hàng</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
               </button>
             </div>
 
             <div id="scamPanel" class="outcomepanel" hidden>
-              <p>Mở website ShieldPay, chọn <b>Giao dịch → Bước 5 Scam SOS</b>.</p>
-              <button type="button" class="primary" id="goScamSOS">
-                <span>Mở website Scam SOS</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
-              </button>
+              <ol class="steps">
+                <li><b>Dừng chuyển tiền.</b> Ai bảo chuyển thêm để được hoàn tiền là đang lừa tiếp.</li>
+                <li><b>Gọi ngay tổng đài ngân hàng của bạn.</b> Báo giao dịch nghi lừa đảo và nhờ họ liên hệ ngân hàng nhận.</li>
+                <li><b>Chụp lại tin nhắn, trang người bán và biên lai</b> trước khi họ xóa. Rồi trình báo công an xã, phường, hoặc qua VNeID.</li>
+              </ol>
+              <p>Sau đó đừng tin ai hứa lấy lại tiền giúp. Nếu chưa đủ 18 tuổi, hãy nói với người lớn trong nhà.</p>
+              <a class="secondary fullwidth" href="https://thuynguyen31251027105-a11y.github.io/ShieldPay/" target="_blank" rel="noopener noreferrer">Xem thêm ở trang Scam SOS</a>
             </div>
           </div>
 
@@ -622,7 +630,7 @@
 
 
   <!-- ========== HỘP THOẠI ========== -->
-  <dialog data-consent="photos" class="modal">
+  <dialog data-consent="photos" aria-label="Gửi ảnh cho AI đọc?" class="modal">
     <div class="modalheading">Gửi ảnh cho AI đọc?</div>
     <p>ShieldPay gửi ảnh bạn chụp tới AI Gemini của Google, có thể ở ngoài Việt Nam. Ảnh có thể có tên người bán và người bình luận.</p>
     <p>ShieldPay không lưu ảnh. Google có thể dùng ảnh để cải thiện sản phẩm và AI của họ, và người của Google có thể xem ảnh.</p>
@@ -633,10 +641,10 @@
     </div>
   </dialog>
 
-  <dialog data-consent="phone" class="modal">
-    <div class="modalheading">Tự tra số này trên mạng?</div>
-    <p>ShieldPay gửi số điện thoại tới checkscam.vn, và qua máy chủ ShieldPay tới Brave Search ở Mỹ để tìm bài tố.</p>
-    <p>ShieldPay không lưu số. Brave giữ câu tìm tối đa 90 ngày. checkscam.vn có đếm số lần một số được tra.</p>
+  <dialog data-consent="phone" aria-label="Tra số này trên mạng?" class="modal">
+    <div class="modalheading">Tra số này trên mạng?</div>
+    <p>Số điện thoại gửi tới checkscam.vn, và qua máy chủ ShieldPay tới Brave Search ở Mỹ, để tìm bài tố.</p>
+    <p>ShieldPay không lưu số. Brave giữ câu tìm tối đa 90 ngày, checkscam.vn có đếm lượt tra.</p>
     <p>Số tổng đài chính thức có sẵn trong danh sách thì không gửi đi đâu.</p>
     <div class="modalbuttons">
       <button type="button" class="secondary">Quay lại</button>
@@ -644,18 +652,18 @@
     </div>
   </dialog>
 
-  <dialog data-consent="bank" class="modal">
-    <div class="modalheading">Tự tra tài khoản này trên mạng?</div>
-    <p>Khi bạn nhập số và chọn ngân hàng, ShieldPay gửi hai thông tin này tới VietQR của công ty Casso để hiện tên chủ tài khoản.</p>
-    <p>Khi bạn bấm Kiểm tra, số tài khoản được gửi tới checkscam.vn, và qua máy chủ ShieldPay tới Brave Search ở Mỹ để tìm bài tố.</p>
-    <p>ShieldPay không lưu số hay tên. Brave giữ câu tìm tối đa 90 ngày. checkscam.vn có đếm số lần một số được tra.</p>
+  <dialog data-consent="bank" aria-label="Tra tài khoản này trên mạng?" class="modal">
+    <div class="modalheading">Tra tài khoản này trên mạng?</div>
+    <p>Số tài khoản và ngân hàng gửi tới VietQR của công ty Casso, để lấy tên chủ.</p>
+    <p>Số tài khoản gửi tới checkscam.vn, và qua máy chủ ShieldPay tới Brave Search ở Mỹ, để tìm bài tố.</p>
+    <p>ShieldPay không lưu số hay tên. Brave giữ câu tìm tối đa 90 ngày, checkscam.vn có đếm lượt tra.</p>
     <div class="modalbuttons">
       <button type="button" class="secondary">Quay lại</button>
       <button type="button" class="primary"><span>Đồng ý, tra tài khoản</span></button>
     </div>
   </dialog>
 
-  <dialog id="coverDialog" class="modal wide">
+  <dialog id="coverDialog" aria-label="Che bớt ảnh" class="modal wide">
     <div class="modalheading">Che bớt ảnh</div>
     <p>Kéo trên ảnh để che phần không muốn gửi.</p>
     <canvas id="coverCanvas"></canvas>
@@ -666,15 +674,15 @@
     </div>
   </dialog>
 
-  <dialog id="viewerDialog" class="modal wide">
+  <dialog id="viewerDialog" aria-label="Xem ảnh lớn" class="modal wide">
     <div class="viewer"><img id="viewerImage" alt="Ảnh bạn đã chụp"></div>
     <button type="button" id="viewerClose" class="secondary fullwidth">Đóng</button>
   </dialog>
 
-  <dialog id="saveDialog" class="modal">
+  <dialog id="saveDialog" aria-label="Lưu hồ sơ này?" class="modal">
     <form method="dialog">
       <div class="modalheading">Lưu hồ sơ này?</div>
-      <p>Hồ sơ chỉ lưu trên trình duyệt này, không gửi lên ShieldPay.</p>
+      <p>Hồ sơ chỉ lưu trên trình duyệt này, không gửi lên ShieldPay. Trong đó có dấu hiệu tìm thấy, và nếu có thì cả tên người bán, tên chủ tài khoản và link bài tố.</p>
       <div class="modalbuttons">
         <button type="button" id="cancelSave" class="secondary">Không lưu</button>
         <button type="button" id="confirmSave" class="primary"><span>Lưu</span></button>
@@ -682,7 +690,7 @@
     </form>
   </dialog>
 
-  <dialog id="deleteDialog" class="modal">
+  <dialog id="deleteDialog" aria-label="Xóa hồ sơ này?" class="modal">
     <form method="dialog">
       <div class="modalheading">Xóa hồ sơ này?</div>
       <p>Thông tin và ảnh đính kèm sẽ bị xóa khỏi máy. Không thể hoàn tác.</p>

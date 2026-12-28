@@ -12,7 +12,11 @@
  *   extraCheck(check, editedTo)  các trường riêng gửi kèm khi chấm lại; editedTo(mã) là câu người mua đã sửa, hoặc false
  *   editInForm      true khi người mua sửa ở màn hình nhập, nên kết quả chỉ có nút quay lại đó
  *   sources()       (không bắt buộc) các phần tử cho hộp "Đã tra ở đâu", vẽ lại mỗi khi điểm đổi
- *   sourcesFirst    true khi hộp đó có câu hỏi cho người mua, nên đứng trên các dấu hiệu
+ *   places(check)   [[tên nơi đã tra hoặc phần đã xem, true khi đã có kết quả]], hiện ngay dưới đèn; [] thì không hiện
+ *   remark()        (không bắt buộc) một câu đứng sau danh sách đó, ví dụ có tên chủ mà chưa so được
+ *   labels          (không bắt buộc) {mã dấu hiệu: tên hiển thị thay cho tên trong rules.json}
+ *   tag             tên gọi ngắn không lộ cả số, ví dụ "STK ...0004, MB Bank", dùng khi sao chép và khi hỏi kết cục
+ *   saved()         (không bắt buộc) {facts: [[tên, nội dung]], links: [{url, title}]} giữ thêm khi người mua bấm Lưu hồ sơ
  *   words           câu chữ khác với WORDS ở dưới, khi cách kiểm tra không dùng ảnh hay AI
  */
 globalThis.ShieldPayReview = (() => {
@@ -26,7 +30,7 @@ globalThis.ShieldPayReview = (() => {
     daily_limit: 'ShieldPay đã hết lượt đọc ảnh hôm nay.',
     code_limit:  'Mã mời này đã hết lượt đọc ảnh hôm nay.'
   };
-  const OUTCOMES = [['received', 'Đã nhận hàng'], ['scammed', 'Bị lừa'], ['not_bought', 'Không mua']];
+  const OUTCOMES = [['received', 'Đã nhận đúng hàng'], ['scammed', 'Bị lừa'], ['not_bought', 'Không mua']];
 
   const WORDS = {
     reading: 'Đang đọc ảnh',
@@ -38,12 +42,13 @@ globalThis.ShieldPayReview = (() => {
     need: 'Cần ảnh: ',
     privacy: 'Không lưu ảnh, tên hay link.',
     edit: 'Sửa câu trả lời',
-    sources: 'Đã tra ở đâu'
+    sources: 'Đã tra ở đâu',
+    places: ['tra', 'nơi']      // thành "Mới tra được 2 trên 4 nơi.", "Đã tra: ...", "Chưa tra được: ..."
   };
 
   let app = null;               // các hàm của app.js: nav, toast, showError, showResult
   let reading = null;           // {method, target, check, questions, problem, result, answers, confirmed, shots}
-  let busy = false;             // đang chấm lại sau khi người mua sửa
+  let waiting = Promise.resolve();   // các việc sửa và lưu đang chờ, xem inOrder
 
 
   // ---------- Gửi cho máy chủ đọc ----------
@@ -85,7 +90,9 @@ globalThis.ShieldPayReview = (() => {
       if (running !== mine) return;
       const answers = Object.fromEntries(answer.questions.map(q => [q.id, answer.check.signals[q.id].state]));
       reading = { method, target, ...answer, answers, confirmed: new Set(), shots, record: null, declined: false };
-      app.showResult(method.id, target, answer.result, false);
+      reading.questions = named(method, answer.questions);
+      reading.result.signals = named(method, answer.result.signals);
+      show(false);
       renderReview();
     } catch (e) {
       if (running !== mine || e.name === 'AbortError') return;
@@ -97,6 +104,41 @@ globalThis.ShieldPayReview = (() => {
   function stop() {
     running?.abort();
     running = null;
+  }
+
+  // Tên hiển thị riêng của lượt này, ví dụ "khác tên chủ shop" khi mua của shop.
+  function named(method, rows) { return rows.map(row => ({ ...row, label: method.labels?.[row.id] || row.label })); }
+
+  // Đưa cho app.js điểm và mức của máy chủ, kèm những gì chỉ tiện ích biết.
+  function show(corrected) {
+    const { method, target, check, result } = reading;
+    return app.showResult(method.id, target, { ...result, places: placesOf(method, check), tag: method.tag, saved: method.saved?.() }, corrected);
+  }
+
+  function placesOf(method, check) {
+    const [verb, unit] = { ...WORDS, ...method.words }.places;
+    const rows = method.places(check);
+    if (!rows.length) return undefined;
+    const names = wanted => rows.filter(([, done]) => Boolean(done) === wanted).map(([name]) => name).join(', ');
+    const count = rows.filter(([, done]) => done).length;
+    return {
+      count: count === rows.length ? `Đã ${verb} đủ ${count} ${unit}.` : `Mới ${verb} được ${count} trên ${rows.length} ${unit}.`,
+      done: count ? `Đã ${verb}: ${names(true)}` : '',
+      undone: count < rows.length ? `Chưa ${verb} được: ${names(false)}` : '',
+      remark: method.remark?.() || ''
+    };
+  }
+
+  // Gửi các câu trả lời hiện tại đi chấm lại.
+  async function rescore(mine) {
+    const result = await call('POST', mine.method.id + '/score', currentCheck());
+    return { ...result, signals: named(mine.method, result.signals) };
+  }
+
+  async function showRescored(mine, result) {
+    mine.result = result;
+    await show(true);
+    app.toast(['insufficient', 'too_new'].includes(result.level) ? 'Đã sửa: ' + result.label : `Đã sửa: ${result.score} điểm, ${result.label}`);
   }
 
 
@@ -120,65 +162,61 @@ globalThis.ShieldPayReview = (() => {
     return { read_by: check.read_by, photos: check.photos, signals, ...method.extraCheck(check, id => edited(id) && answers[id]) };
   }
 
-  // Người mua chọn lại một dấu hiệu, máy chủ chấm lại, rồi điểm và đèn đổi theo.
-  async function answer(id, state, isConfirmed) {
-    if (busy) return;
+  // Người mua bấm nhanh hai nút thì làm lần lượt, không bỏ lần nào. Kết quả đã đổi sang lượt khác thì bỏ qua.
+  function inOrder(job) {
     const mine = reading;
+    waiting = waiting.then(() => reading === mine && mine ? job(mine) : undefined).catch(e => app.toast(e.message));
+    return waiting;
+  }
+
+  // Người mua chọn lại một dấu hiệu, máy chủ chấm lại, rồi điểm và đèn đổi theo.
+  function answer(id, state, isConfirmed) { return inOrder(mine => change(mine, id, state, isConfirmed)); }
+
+  async function change(mine, id, state, isConfirmed) {
     const before = { state: mine.answers[id], confirmed: new Set(mine.confirmed) };
     mine.answers[id] = state;
     if (isConfirmed) mine.confirmed.add(id); else mine.confirmed.delete(id);
     if (before.state !== state) {
-      busy = true;
       try {
-        const result = await call('POST', mine.method.id + '/score', currentCheck());
+        const result = await rescore(mine);
         if (reading !== mine) return;
-        mine.result = result;
-        await app.showResult(mine.method.id, mine.target, result, true);
-        app.toast(result.level === 'insufficient' ? 'Đã sửa: ' + result.label : `Đã sửa: ${result.score}/100, ${result.label}`);
+        await showRescored(mine, result);
       } catch (e) {
         mine.answers[id] = before.state;
         mine.confirmed = before.confirmed;
         app.toast(e.message);
         return;
-      } finally {
-        busy = false;
       }
     }
     if (reading !== mine) return;
     renderReview();
     document.querySelector(`[data-signal="${id}"] button:not(.thumb)`)?.focus({ preventScroll: true });
-    updateRecord();
+    await updateRecord();
   }
 
   // Nguồn tra cứu đổi, ví dụ người mua bỏ một bài tố không đúng: thay trạng thái dấu hiệu rồi chấm lại tại chỗ.
   // states là {mã dấu hiệu: trạng thái}, photos (không bắt buộc) là các nguồn đã xem khi có nguồn mới được trả lời.
-  // Trả về false khi không chấm lại được, và khi đó giữ nguyên như cũ.
+  // Trả về false khi không chấm lại được, và khi đó giữ nguyên như cũ. Chỉ gọi bên trong inOrder.
   async function replaceSignals(states, photos = reading.check.photos) {
-    if (busy) return false;
     const mine = reading;
     const before = { answers: mine.answers, photos: mine.check.photos };
     mine.answers = { ...before.answers, ...states };
     mine.check.photos = photos;
-    busy = true;
     try {
-      const result = await call('POST', mine.method.id + '/score', currentCheck());
+      const result = await rescore(mine);
       if (reading !== mine) return false;
       for (const [id, state] of Object.entries(states)) mine.check.signals[id].state = state;
       for (const q of mine.questions) if (q.id in states) q.can_answer = states[q.id] !== 'unreadable';
-      mine.result = result;
-      await app.showResult(mine.method.id, mine.target, result, true);
-      app.toast(result.level === 'insufficient' ? 'Đã sửa: ' + result.label : `Đã sửa: ${result.score}/100, ${result.label}`);
+      await showRescored(mine, result);
     } catch (e) {
       mine.answers = before.answers;
       mine.check.photos = before.photos;
       app.toast(e.message);
       return false;
-    } finally {
-      busy = false;
     }
     if (reading !== mine) return false;
     renderReview();
-    updateRecord();
+    await updateRecord();
     return true;
   }
 
@@ -271,7 +309,6 @@ globalThis.ShieldPayReview = (() => {
 
   function renderSources(words) {
     const nodes = reading.method.sources?.() || [];
-    $('foundBox')[reading.method.sourcesFirst ? 'before' : 'after']($('sourcesBox'));
     $('sourcesBox').hidden = !nodes.length;
     $('sourcesBox').replaceChildren(el('div', 'boxtitle', words.sources), ...nodes);
   }
@@ -310,10 +347,11 @@ globalThis.ShieldPayReview = (() => {
       return;
     }
     const row = el('div', 'actionrow');
-    row.append(button('secondary', 'Đồng ý', share), button('secondary', 'Không', () => { reading.declined = true; box.hidden = true; }));
+    row.append(button('secondary', 'Đồng ý', event => { event.target.disabled = true; inOrder(() => share(event.target)); }), button('secondary', 'Không', () => { reading.declined = true; box.hidden = true; }));
     box.replaceChildren(
       el('div', 'boxtitle', 'Giúp ShieldPay chấm đúng hơn?'),
       el('p', '', 'Bạn có đồng ý cho ShieldPay lưu phần chấm điểm này để cải thiện cách chấm không? ' + { ...WORDS, ...reading.method.words }.privacy + ' Bản ghi tự xóa sau 12 tháng, và bạn xóa được bất cứ lúc nào.'),
+      el('p', '', `Riêng “${reading.method.tag}” chỉ nhớ trên máy bạn, để ${ASK_AFTER_DAYS} ngày sau hỏi lại đúng đơn.`),
       row
     );
   }
@@ -323,36 +361,37 @@ globalThis.ShieldPayReview = (() => {
     return call('POST', reading.method.id + '/records', { check: currentCheck(), edited: changed });
   }
 
-  async function share(event) {
-    event.target.disabled = true;
+  async function share(pressed) {
     const mine = reading;
+    if (mine.record) return;
     try {
       const { id } = await sendRecord();
-      keep('sp-records', [...records(), { id, method: mine.method.id, at: Date.now(), level: mine.result.label, outcome: null }]);
+      keep('sp-records', [...records(), { id, method: mine.method.id, tag: mine.method.tag, at: Date.now(), level: mine.result.label, outcome: null }]);
       mine.record = id;
       renderRecords();
       if (reading === mine) renderShare();
     } catch (e) {
-      event.target.disabled = false;
+      pressed.disabled = false;
       app.toast(e.message);
     }
   }
 
-  // Người mua sửa sau khi đã đồng ý lưu: ghi bản mới rồi xóa bản cũ, để dữ liệu không bị sai.
+  /* Người mua sửa sau khi đã đồng ý lưu: ghi bản mới rồi xóa bản cũ, để dữ liệu không bị sai.
+   * Chưa xóa được bản cũ thì giữ nó trong danh sách, để người mua còn tự xóa được. */
   async function updateRecord() {
     const mine = reading;
     const old = mine.record;
     if (!old) return;
-    busy = true;
     try {
       const { id } = await sendRecord();
+      const all = records();
+      keep('sp-records', [...all, { ...all.find(r => r.id === old), id, level: mine.result.label }]);
       mine.record = id;
-      changeRecord(old, { id, level: mine.result.label });
+      changeRecord(old, { later: true });
       await call('DELETE', recordPath(mine.method.id, old));
+      changeRecord(old, null);
     } catch (e) {
       app.toast('Chưa cập nhật được bản đã lưu trên máy chủ.');
-    } finally {
-      busy = false;
     }
     if (reading === mine) renderShare();
   }
@@ -387,16 +426,19 @@ globalThis.ShieldPayReview = (() => {
 
   function renderRecords() {
     const all = records();
-    const due = all.find(r => !r.outcome && !r.later && Date.now() - r.at >= ASK_AFTER_DAYS * 864e5);
+    // Hàng đặt trước thường về sau 14 ngày, nên "vẫn đang chờ" thì đếm lại từ lần hỏi gần nhất.
+    const due = all.find(r => !r.outcome && !r.later && Date.now() - (r.waiting || r.at) >= ASK_AFTER_DAYS * 864e5);
     const ask = $('outcomeAsk');
     ask.hidden = !due;
     if (due) {
       const row = el('div', 'outcomerow');
       row.append(
         ...OUTCOMES.map(([value, text]) => button('secondary', text, () => sendOutcome(due.id, value))),
-        button('textbtn', 'Chưa có kết quả, đừng hỏi lại', () => changeRecord(due.id, { later: true }))
+        button('secondary', 'Vẫn đang chờ hàng, hỏi lại sau', () => changeRecord(due.id, { waiting: Date.now() })),
+        button('textbtn', 'Đừng hỏi lại về đơn này', () => changeRecord(due.id, { later: true }))
       );
-      ask.replaceChildren(el('div', 'boxtitle', 'Lần mua đó thế nào?'), el('p', '', `Bạn đã kiểm tra một người bán lúc ${when(due.at)}, kết quả “${due.level}”.`), row);
+      ask.replaceChildren(el('div', 'boxtitle', due.tag ? `Đơn của ${due.tag}, thế nào rồi?` : 'Lần mua đó thế nào?'),
+        el('p', '', `Bạn đã kiểm tra lúc ${when(due.at)}, kết quả “${due.level}”.`), row);
     }
 
     $('sharedBox').hidden = !all.length;
@@ -404,7 +446,7 @@ globalThis.ShieldPayReview = (() => {
       const row = el('div', 'sharedrow');
       const outcome = OUTCOMES.find(([value]) => value === r.outcome)?.[1] || 'Chưa có kết quả mua';
       const text = el('div');
-      text.append(el('b', '', when(r.at)), el('span', '', `${r.level} · ${outcome}`));
+      text.append(el('b', '', [r.tag, when(r.at)].filter(Boolean).join(' · ')), el('span', '', `${r.level} · ${outcome}`));
       row.append(text, button('textbtn', 'Xóa', () => remove(r.id)));
       return row;
     }));
@@ -422,5 +464,5 @@ globalThis.ShieldPayReview = (() => {
     renderRecords();
   }
 
-  return { init, read, replaceSignals, stop, hideReview };
+  return { init, read, inOrder, replaceSignals, stop, hideReview };
 })();

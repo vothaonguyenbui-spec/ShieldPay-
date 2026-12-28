@@ -21,6 +21,7 @@ APPROVED = {
     "many_reports": ("strong", 45), "one_report": ("medium", 25), "ntrust_warning": ("medium", 25),
     "old_report": ("medium", 20), "foreign_number": ("medium", 15), "warned_prefix": ("weak", 20),
     "internet_number": ("weak", 10), "unreachable": ("weak", 10),
+    "unsure_report": ("medium", 25),   # điều 3 của bản góp ý, Nora duyệt 2026-12-28
 }
 
 

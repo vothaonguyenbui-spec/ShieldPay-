@@ -24,11 +24,11 @@ Phần đọc lại chữ cần thêm Tesseract, cài bằng `brew install tesse
 bash run_server.sh
 ```
 
-Lệnh này tự cài thư viện vào thư mục `.venv`, hỏi khóa Google AI Studio, khóa Brave Search, app_id và app_secret của Casso, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Chưa có khóa Brave thì nhấn Enter để bỏ qua, mục SĐT và Tài khoản vẫn tra checkscam.vn. Chưa có Casso cũng nhấn Enter, người mua tự xem tên trong app ngân hàng. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
+Lệnh này tự cài thư viện vào thư mục `.venv`, hỏi khóa Google AI Studio, khóa Brave Search, app_id và app_secret của Casso, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Chưa có khóa Brave thì nhấn Enter để bỏ qua, mục SĐT và STK ngân hàng vẫn tra checkscam.vn. Chưa có Casso cũng nhấn Enter, người mua tự gõ tên hiện trong app ngân hàng. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
 
 Nếu tự gõ lệnh `uvicorn`, hãy giữ `--no-access-log`, vì nhật ký mặc định ghi cả địa chỉ mạng của người dùng và mã bản ghi.
 
-Các giới hạn đổi được bằng biến môi trường: `SHIELDPAY_CHECKS_PER_CODE` (20 lượt một mã mỗi ngày) và `SHIELDPAY_CHECKS_PER_DAY` (120 lượt mỗi ngày cho tất cả). `SHIELDPAY_SEARCHES_PER_DAY` là số lần tìm trên web mỗi ngày (30), vì Brave tặng khoảng 1.000 lượt mỗi tháng. SĐT và Tài khoản dùng chung số này. `SHIELDPAY_NAMES_PER_DAY` là số lần lấy tên chủ tài khoản mỗi ngày (20), vì Casso cho cá nhân 500 lượt và chỉ cấp một lần. Khi hết lượt hoặc AI lỗi, người mua tự chọn dấu hiệu.
+Các giới hạn đổi được bằng biến môi trường: `SHIELDPAY_CHECKS_PER_CODE` (20 lượt một mã mỗi ngày) và `SHIELDPAY_CHECKS_PER_DAY` (120 lượt mỗi ngày cho tất cả). `SHIELDPAY_SEARCHES_PER_DAY` là số lần tìm trên web mỗi ngày (30), vì Brave tặng khoảng 1.000 lượt mỗi tháng. SĐT và STK ngân hàng dùng chung số này. `SHIELDPAY_NAMES_PER_DAY` là số lần lấy tên chủ tài khoản mỗi ngày (20), vì Casso cho cá nhân 500 lượt và chỉ cấp một lần. Khi hết lượt hoặc AI lỗi, người mua tự chọn dấu hiệu.
 
 Phần chấm điểm được đồng ý lưu nằm trong tệp `shieldpay.db`, không đưa lên GitHub. Khi lên Cloud Run, phần này phải đổi sang Firestore vì tệp trên Cloud Run mất khi máy khởi động lại.
 
@@ -50,7 +50,7 @@ python3 -m tests.hard_posts
 python3 -m tests.impersonation_pairs
 ```
 
-`--xau` làm ảnh mờ đi trước khi đọc. `hard_comments` thử 12 trang bình luận khó. `hard_posts` thử 12 câu bán hàng dễ nhầm với ép cọc. `impersonation_pairs` thử 20 cặp trang mạo danh và 20 cặp chỉ giống tên.
+`--xau` làm ảnh mờ đi trước khi đọc. `hard_comments` thử 12 trang bình luận khó. `hard_posts` thử 12 câu bán hàng dễ nhầm với từ chối COD hoặc thúc giục trả tiền. `impersonation_pairs` thử 20 cặp trang mạo danh và 20 cặp chỉ giống tên.
 
 Một AI đạt khi đọc đúng ít nhất 90% dấu hiệu của cả 35 hồ sơ và không bịa lời tố cáo nào. Ảnh giả lập rõ hơn ảnh thật, nên kết quả thật có thể thấp hơn.
 
@@ -87,7 +87,7 @@ Riêng kiểm tra số điện thoại, trong `shieldpay/phone/`:
 
 - `rules.json`: bảng điểm, mốc điểm và câu chữ. Đổi điểm thì sửa ở đây và đổi `version`.
 - `scoring.py`: đưa bảng điểm vào cách chấm chung, và chỉ giữ lại các câu trả lời hợp lệ.
-- `websearch.py`: tìm bằng Brave Search, chỉ giữ bài ghi đúng số đó và có lời tố. Số chỉ nằm trong bộ nhớ khi đang tìm. Điều khoản của Brave cấm lưu kết quả tìm.
+- `websearch.py`: tìm bằng Brave Search, chỉ giữ trang ghi đúng số đó và đánh dấu trang nào có lời tố. Trang chỉ nhắc số vẫn được hiện ra nhưng không cộng điểm. Số chỉ nằm trong bộ nhớ khi đang tìm. Điều khoản của Brave cấm lưu kết quả tìm.
 
 Riêng kiểm tra tài khoản ngân hàng, trong `shieldpay/bank/`:
 
@@ -111,13 +111,14 @@ Công cụ và kiểm tra:
 
 Xét từ trên xuống, dừng ở điều kiện đầu tiên đúng:
 
-1. **Nhiều dấu hiệu rủi ro:** có một dấu hiệu mạnh, hoặc từ 45 điểm và có ít nhất hai dấu hiệu vừa.
+1. **Nhiều dấu hiệu rủi ro:** có một dấu hiệu mạnh, hoặc từ 45 điểm và có ít nhất hai dấu hiệu vừa, trong đó có người tố hoặc cảnh báo (`direct` trong `rules.json`).
 2. **Cần thận trọng:** từ 20 điểm.
 3. **Chưa đủ dữ liệu:** thiếu hoặc không đọc được một ảnh bắt buộc, hoặc có dấu hiệu mạnh hay vừa không đọc được trong các ảnh đó.
-4. **Ít dấu hiệu rủi ro:** từ 5 đến 15 điểm và đọc được đủ dữ liệu.
-5. **Chưa thấy dấu hiệu rủi ro:** các trường hợp còn lại.
+4. **Chưa đủ dữ liệu vì còn quá mới (`too_new`):** trang chưa cho thấy bài nào cũ hơn 30 ngày, hoặc Trang mới lập dưới 90 ngày (`green_needs_no` trong `rules.json`).
+5. **Ít dấu hiệu rủi ro:** từ 5 đến 15 điểm và đọc được đủ dữ liệu.
+6. **Chưa thấy dấu hiệu rủi ro:** các trường hợp còn lại.
 
-Mức 1 hiện đèn đỏ, mức 2 đèn vàng, mức 4 và 5 đèn xanh, mức 3 không sáng đèn.
+Mức 1 hiện đèn đỏ, mức 2 đèn vàng, mức 5 và 6 đèn xanh, mức 3 và 4 không sáng đèn.
 
 Kết quả hiện ngay sau khi AI đọc xong. Dấu hiệu nặng mà người mua chưa xác nhận vẫn được tính điểm, nhưng ghi rõ là chưa xác nhận. Khi người mua sửa một dấu hiệu, máy chủ chấm lại.
 

@@ -80,15 +80,23 @@ globalThis.ShieldPayOfficial = (() => {
   // Trả về {name, source}, hoặc null khi số không có trong danh sách. Số nước ngoài thì không có.
   function find(current) { return current.foreign ? null : byNumber.get(current.digits) || null; }
 
-  function result(unit) {
+  // Người bán đưa số tổng đài làm số của mình thì đèn vàng: số thật, nhưng không nói gì về người bán.
+  function result(unit, fromSeller) {
+    const formula = `Số chính thức không được chấm điểm, không tra thêm ở nơi khác. Nguồn: ${unit.source}`;
+    if (fromSeller) {
+      return {
+        level: 'caution', score: null, signals: [], formula,
+        label: 'Không phải số của người bán',
+        verdict: `Đây là số tổng đài của ${unit.name}.`,
+        advice: [{ title: 'Trước hết', text: 'Hãy xin số riêng của người bán rồi kiểm tra lại. Người bán né tránh thì chưa chuyển tiền.' }]
+      };
+    }
     return {
-      level: 'official', score: 0, signals: [],
+      level: 'official', score: 0, signals: [], formula,
       label: 'Số chính thức của ' + unit.name,
       verdict: `Số này có trên trang chính thức của ${unit.name}, đối chiếu ngày ${CHECKED}.`,
-      formula: `Số chính thức thì mặc định 0 điểm, không tra thêm ở nơi khác. Nguồn: ${unit.source}`,
       advice: [
         { title: 'Khi có người gọi đến', text: `Kẻ gian có thể giả số này trên màn hình. Hãy tự bấm gọi lại số này để hỏi ${unit.name}.` },
-        { title: 'Khi người bán đưa số này', text: `Đây là số của ${unit.name}, không phải số riêng của người bán. Hãy xin số của chính họ rồi kiểm tra lại.` },
         { title: 'Mã OTP và mật khẩu', text: 'Không đọc cho bất kỳ ai, kể cả người xưng là nhân viên.' }
       ]
     };

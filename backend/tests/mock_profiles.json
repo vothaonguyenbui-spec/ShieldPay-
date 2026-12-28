@@ -29,7 +29,7 @@
     "reached_page_end": true,
     "expected": {
       "score": 15,
-      "level": "few_signs",
+      "level": "too_new",
       "by_hand": "10 + 5 = 15, ngay dưới mốc 20"
     }
   },
@@ -66,8 +66,8 @@
     },
     "expected": {
       "score": 50,
-      "level": "high",
-      "by_hand": "15 + 15 + 10 + 10 = 50, hai dấu hiệu vừa"
+      "level": "caution",
+      "by_hand": "15 + 15 + 10 + 10 = 50, hai dấu hiệu vừa nhưng không có bằng chứng trực tiếp"
     }
   },
   {
@@ -312,7 +312,7 @@
     },
     "expected": {
       "score": 10,
-      "level": "few_signs",
+      "level": "too_new",
       "by_hand": "10, bài gần đây không cộng vì thiếu ảnh bài cũ",
       "not_counted": [
         "only_recent_posts"
@@ -340,7 +340,7 @@
     },
     "expected": {
       "score": 15,
-      "level": "few_signs",
+      "level": "too_new",
       "by_hand": "10 + 5 = 15, bài gần đây không cộng vì chưa hết trang",
       "not_counted": [
         "only_recent_posts"
@@ -470,8 +470,8 @@
     },
     "expected": {
       "score": 15,
-      "level": "few_signs",
-      "by_hand": "10 + 5 = 15"
+      "level": "too_new",
+      "by_hand": "10 + 5 = 15, Trang chưa đến 90 ngày nên không bật đèn xanh"
     }
   },
   {
@@ -521,8 +521,8 @@
     },
     "expected": {
       "score": 45,
-      "level": "high",
-      "by_hand": "20 + 15 + 5 + 5 = 45, hai dấu hiệu vừa"
+      "level": "caution",
+      "by_hand": "20 + 15 + 5 + 5 = 45, hai dấu hiệu vừa nhưng không có bằng chứng trực tiếp"
     }
   },
   {

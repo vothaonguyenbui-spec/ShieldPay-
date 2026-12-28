@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "ShieldPay QuickCheck — Prototype v0.8",
+  "name": "ShieldPay QuickCheck — Prototype v0.9",
   "short_name": "ShieldPay",
-  "version": "0.8.5",
+  "version": "0.9.0",
   "minimum_chrome_version": "116",
   "description": "ShieldPay Risk Check prototype: kiểm tra nhanh, kết quả đèn giao thông, lưu hồ sơ tự nguyện trên thiết bị.",
   "permissions": ["sidePanel", "activeTab"],

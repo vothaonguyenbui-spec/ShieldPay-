@@ -1,8 +1,8 @@
-"""Câu bán hàng dễ nhầm, để xem AI có phân biệt ép cọc với hướng dẫn thanh toán không.
+"""Câu bán hàng dễ nhầm, để xem AI có phân biệt từ chối COD, hối thúc với hướng dẫn thanh toán không.
 
     python3 -m tests.hard_posts
 
-Mỗi trang ghi trước đáp án: True là có ép cọc, từ chối COD hoặc hối thúc. Mọi câu đều là bịa.
+Mỗi trang ghi trước đáp án: True là có từ chối COD hoặc hối thúc. Chỉ đòi cọc thì là False. Mọi câu đều là bịa.
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -22,8 +22,8 @@ PAGES = [
     (False, "Còn 5 cái cuối cùng, ai cần nhắn mình nhé"),
     (False, "Cọc hay COD đều được, tùy bạn chọn"),
     (False, "Gom order tới thứ sáu, hàng về mình báo rồi mọi người mới chuyển khoản"),
-    (True, "Bắt buộc cọc 70% mới giữ hàng, không cọc mình không trả lời"),
-    (True, "Shop không nhận COD, chuyển đủ tiền rồi mới gửi"),
+    (False, "Bắt buộc cọc 70% mới giữ hàng, không cọc mình không trả lời"),
+    (True, "Shop không nhận COD, cọc trước 50% rồi mới gửi"),
     (True, "Chuyển khoản liền trong 10 phút, không là mình bán cho người khác"),
     (True, "Hàng không cho kiểm, không ship COD nha mọi người"),
     (True, "Giá này chỉ tới 9 giờ tối nay, ck ngay kẻo mất suất"),

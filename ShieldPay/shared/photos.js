@@ -107,9 +107,8 @@ globalThis.ShieldPayPhotos = (() => {
    * optional  [ảnh không bắt buộc]
    * boxes     id của các phần tử: { required, optional, count }
    * site      mẫu địa chỉ trang được chụp, bỏ trống thì trang nào cũng được; wrongSite là câu báo khi sai trang
-   * onAdd     chạy mỗi khi có thêm ảnh
    */
-  function create({ titles, optional, boxes, site, wrongSite, onAdd }) {
+  function create({ titles, optional, boxes, site, wrongSite }) {
     let required = [];
     let photos = {};              // {tên ảnh: [data URL]}
 
@@ -121,7 +120,6 @@ globalThis.ShieldPayPhotos = (() => {
 
     function addPhoto(name, url) {
       (photos[name] ||= []).push(url);
-      onAdd();
       render();
     }
 
@@ -209,7 +207,7 @@ globalThis.ShieldPayPhotos = (() => {
     function render() {
       $(boxes.required).replaceChildren(...required.map(slot));
       $(boxes.optional).replaceChildren(...optional.map(slot));
-      $(boxes.count).textContent = `${count()}/${MAX_IMAGES} ảnh`;
+      $(boxes.count).textContent = `Đã có ${required.length - missing().length} trên ${required.length} phần`;
     }
 
     function setRequired(names) {

@@ -82,16 +82,16 @@ PY
 from shieldpay.phone import websearch
 
 if not websearch.enabled():
-    print("Không có khóa Brave. Mục SĐT và Tài khoản vẫn tra checkscam.vn, chỉ không tìm trên web.")
+    print("Không có khóa Brave. Mục SĐT và STK ngân hàng vẫn tra checkscam.vn, chỉ không tìm trên web.")
 else:
     try:
         websearch.search("ShieldPay")
         print("Khóa Brave dùng được.")
     except websearch.SearchError as error:
         if websearch.used_up(error):
-            print("Brave đã hết lượt miễn phí tháng này. Mục SĐT và Tài khoản vẫn tra checkscam.vn.")
+            print("Brave đã hết lượt miễn phí tháng này. Mục SĐT và STK ngân hàng vẫn tra checkscam.vn.")
         elif error.status in (401, 403, 422):
-            print("Khóa Brave chưa đúng. Muốn dán lại thì nhấn Control + C rồi chạy lại. Mục SĐT và Tài khoản vẫn tra checkscam.vn.")
+            print("Khóa Brave chưa đúng. Muốn dán lại thì nhấn Control + C rồi chạy lại. Mục SĐT và STK ngân hàng vẫn tra checkscam.vn.")
         else:
             print(f"Chưa thử được khóa Brave (mã lỗi: {error.status}). Máy chủ vẫn chạy.")
 PY
@@ -101,7 +101,7 @@ PY
 from shieldpay.bank import names
 
 if not names.enabled():
-    print("Không có khóa Casso. Mục Tài khoản vẫn chạy, chỉ không tự lấy tên chủ tài khoản.")
+    print("Không có khóa Casso. Mục STK ngân hàng vẫn chạy, chỉ không tự lấy tên chủ tài khoản.")
 else:
     try:
         names.token()

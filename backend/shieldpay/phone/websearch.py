@@ -3,8 +3,8 @@
 Khóa chỉ đọc từ biến môi trường BRAVE_API_KEY. Không có khóa thì phần này tự tắt. Số được tra
 và kết quả tìm chỉ nằm trong bộ nhớ khi đang xử lý, không ghi ra đĩa hay nhật ký.
 
-Máy chỉ giữ kết quả ghi đúng số đó và có lời tố. Đoạn trích ngắn nên vẫn có thể nhầm, vì vậy
-tiện ích để người mua xem từng bài và bỏ bài sai.
+Máy chỉ giữ kết quả ghi đúng số đó, và đánh dấu bài nào có lời tố. Đoạn trích ngắn nên vẫn có thể nhầm, vì vậy
+tiện ích để người mua xem từng bài rồi chọn Đúng hoặc Sai.
 """
 
 from __future__ import annotations
@@ -21,7 +21,11 @@ URL = "https://api.search.brave.com/res/v1/web/search"
 TIMEOUT_SECONDS = 15
 MAX_POSTS = 8
 
-ACCUSES = re.compile(r"lừa đảo|lừa tiền|scam|bùng (?:hàng|tiền)|quỵt|chiếm đoạt|tố cáo|bóc phốt|mạo danh|giả mạo")
+# Dòng cuối là cách hội mua bán merch hay viết: cbgd (cảnh báo giao dịch), phốt, ôm cọc, bùng kèo, né shop này.
+ACCUSES = re.compile(
+    r"\blừa\b(?! dối)|scam|qu[ỵị]t|chiếm đoạt|tố cáo|mạo danh|giả mạo"
+    r"|\bcbgd\b|cảnh báo giao dịch|phốt\b|\blùa gà|\bné (?:bạn|shop|người|acc|nick|gom)"
+    r"|\bbùng (?:hàng|tiền|slot|kèo|cọc|đơn)|\bôm (?:hàng|tiền|slot|cọc)|\bchiếm (?:tiền|cọc)")
 # "Số này có lừa đảo không?" có ở mọi trang tra cứu số, kể cả khi chưa ai tố.
 ASKS = re.compile(r"(?:có |phải |là |số )*(?:lừa đảo|scam)(?: hay| hoặc)? (?:không|ko|chưa)\b|(?:lừa đảo|scam)\s*\?")
 CLEARS = re.compile(r"chưa (?:ghi nhận|có|bị)[^.]{0,20}(?:cảnh báo|báo cáo|tố cáo|lừa đảo)|không (?:có cảnh báo|lừa đảo|phải lừa đảo)")
@@ -44,7 +48,8 @@ def enabled() -> bool:
 
 
 def find_reports(digits: str, foreign: bool) -> list:
-    """Trả về [{url, title, text, date}]. date là YYYY-MM-DD, hoặc None khi Brave không biết ngày."""
+    """Trả về [{url, title, text, date, accuses}]. date là YYYY-MM-DD, hoặc None khi Brave không biết ngày.
+    accuses là False khi trang có nhắc số nhưng máy không nhận ra lời tố."""
     shown = "+" + digits if foreign else digits
     return pick_reports(search(f'"{shown}" lừa đảo'), digits, foreign)
 
@@ -95,7 +100,8 @@ def number_pattern(digits: str, foreign: bool) -> re.Pattern:
     else:
         start, rest = "", digits
     body = gap.join(rest)
-    return re.compile(rf"(?<!\d){start}{gap if start else ''}{body}(?!\d)")
+    edge = "0-9a-z" if re.search("[A-Z]", digits) else "0-9"   # số ví có chữ, ví dụ 99ZP24M00012345678
+    return re.compile(rf"(?<![{edge}]){start}{gap if start else ''}{body}(?![{edge}])", re.I)
 
 
 def pick_reports(results: list, digits: str, foreign: bool) -> list:
@@ -108,7 +114,8 @@ def pick_reports(results: list, digits: str, foreign: bool) -> list:
         said = whole.lower()
         if not url.startswith("https://") or LOOKUP_PAGE.search(urllib.parse.urlsplit(url).path):
             continue
-        if not pattern.search(whole) or CLEARS.search(said) or not ACCUSES.search(ASKS.sub(" ", said)):
+        accuses = bool(ACCUSES.search(ASKS.sub(" ", said)))
+        if not pattern.search(whole) or CLEARS.search(said) or ASKS.search(said) and not accuses:
             continue
         # Nhiều trang đăng lại cùng một bài thì chỉ tính một.
         if url in seen or title.lower() in seen:
@@ -116,8 +123,9 @@ def pick_reports(results: list, digits: str, foreign: bool) -> list:
         seen |= {url, title.lower()}
         date = str(result.get("page_age") or "")[:10]
         posts.append({"url": url, "title": title[:150], "text": text[:220],
-                      "date": date if re.fullmatch(r"\d{4}-\d\d-\d\d", date) else None})
-    return posts[:MAX_POSTS]
+                      "date": date if re.fullmatch(r"\d{4}-\d\d-\d\d", date) else None,
+                      "accuses": accuses})
+    return sorted(posts, key=lambda p: not p["accuses"])[:MAX_POSTS]
 
 
 def _clean(text) -> str:

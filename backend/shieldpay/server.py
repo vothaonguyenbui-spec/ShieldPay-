@@ -211,9 +211,9 @@ async def read_bank(request: Request) -> dict:
     return told_answer("bank", BANK_RULES, read_bank_answers(await body(request, MAX_SMALL_BYTES)))
 
 
-def account_digits(sent: dict) -> str:
+def account_digits(sent: dict, pattern: str = r"[0-9]{6,19}") -> str:
     digits = sent.get("digits")
-    if not isinstance(digits, str) or not re.fullmatch(r"[0-9]{6,19}", digits):
+    if not isinstance(digits, str) or not re.fullmatch(pattern, digits):
         raise HTTPException(400, "Số tài khoản sai khuôn")
     return digits
 
@@ -221,7 +221,8 @@ def account_digits(sent: dict) -> str:
 @app.post("/v1/bank/search")
 async def search_bank(request: Request) -> dict:
     code = invite_code(request)
-    digits = account_digits(await body(request, MAX_SMALL_BYTES))
+    # Số ví ZaloPay, MoMo có chữ. Lệnh lấy tên bên dưới vẫn chỉ nhận chữ số, vì Casso chỉ nhận chữ số.
+    digits = account_digits(await body(request, MAX_SMALL_BYTES), r"(?=(?:.*[0-9]){6})[0-9A-Z]{6,25}")
     return await find_on_web("bank", code, websearch.find_account_reports, digits)
 
 

@@ -8,6 +8,7 @@
  *   limit  hết lượt hôm nay;  off  máy chủ chưa có khóa tìm kiếm
  * Mỗi bài là {url, title, text, date}, date là YYYY-MM-DD hoặc null khi không rõ ngày.
  * Bài trên checkscam.vn có thêm about là chữ trong khối của bài đó, để biết bài nói về ngân hàng nào.
+ * Trang tìm trên web có thêm accuses, là false khi trang nhắc đúng số nhưng máy không nhận ra lời tố.
  */
 globalThis.ShieldPayPhoneLookup = (() => {
 
@@ -38,27 +39,53 @@ globalThis.ShieldPayPhoneLookup = (() => {
     const page = new DOMParser().parseFromString(html, 'text/html');
     page.querySelectorAll('script, style, noscript, template').forEach(node => node.remove());
     const text = page.body.textContent.normalize('NFC').replace(/\s+/g, ' ');
-    if (new RegExp(`\\[\\s*${digits}\\s*\\]\\s*chưa ghi nhận cảnh báo`, 'i').test(text)) return { status: 'ok', posts: [] };
+    const isClear = new RegExp(`\\[\\s*${digits}\\s*\\]\\s*chưa ghi nhận cảnh báo`, 'i').test(text);
     const said = text.match(new RegExp(`có (\\d+) cảnh báo liên quan đến:?\\s*["“”']?\\s*${digits}(?!\\d)`, 'i'));
-    if (!said) return { status: 'error', posts: [] };
-    const count = Number(said[1]);
+    if (isClear === Boolean(said)) return { status: 'error', posts: [] };
+    const count = isClear ? 0 : Number(said[1]);
     return { status: 'ok', posts: count ? warnings(page, count, digits) : [] };
   }
 
-  // Các cảnh báo nằm ngay sau câu "Có N cảnh báo". Thiếu link hay ngày thì vẫn đủ N bài, ghi là không rõ ngày.
+  function comesAfter(node, start) { return Boolean(start.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING); }
+
+  /* Các cảnh báo nằm giữa câu "Có N cảnh báo" và tiêu đề của phần kế tiếp, ví dụ "Cảnh báo mới nhất".
+   * Lấy theo thứ tự trên trang, không ưu tiên thẻ có ngày, vì thẻ ở xa hơn có thể là cảnh báo về người khác.
+   * Thiếu link hay ngày thì vẫn đủ N bài, ghi là không rõ ngày. */
   function warnings(page, count, digits) {
     const heading = [...page.body.querySelectorAll('*')].filter(node => /có \d+ cảnh báo liên quan đến/i.test(node.textContent.normalize('NFC').replace(/\s+/g, ' '))).at(-1);
-    const posts = [];
-    for (const link of page.querySelectorAll('a[href]')) {
-      if (posts.length === count) break;
-      if (!(heading.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
-      const url = reportUrl(link.getAttribute('href'));
-      if (!url || posts.some(p => p.url === url)) continue;
-      const found = blockOf(link, url);
-      if (found) posts.push({ url, title: 'Cảnh báo trên checkscam.vn', text: '', ...found });
+    const links = reportLinks(page.body).filter(([link]) => comesAfter(link, heading));
+    const nextPart = [...page.body.querySelectorAll('*')].find(node => comesAfter(node, heading) && !heading.contains(node) && isPartTitle(node));
+    const titles = [...page.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(node => comesAfter(node, heading) && !heading.contains(node));
+    const end = titles.find((title, i) => !isCardTitle(title, titles[i + 1], links));
+    const found = new Map();
+    for (const [link, url] of links) {
+      if ([end, nextPart].some(node => node && (node.contains(link) || comesAfter(link, node)))) break;
+      if (!found.get(url)?.date) found.set(url, { url, title: 'Cảnh báo trên checkscam.vn', text: '', date: null, ...blockOf(link, url) });
     }
-    while (posts.length < Math.min(count, 20)) posts.push({ url: checkscamUrl(digits), title: 'Cảnh báo trên checkscam.vn', text: '', date: null });
+    const posts = [...found.values()].slice(0, count);
+    // Mỗi bài một link riêng, vì đánh giá của người mua được nhớ theo link.
+    while (posts.length < Math.min(count, 20)) posts.push({ url: `${checkscamUrl(digits)}#${posts.length + 1}`, title: 'Cảnh báo trên checkscam.vn', text: '', date: null });
     return posts;
+  }
+
+  // Tên của phần kế tiếp, kể cả khi trang không dùng thẻ tiêu đề.
+  function isPartTitle(node) {
+    const text = node.textContent.normalize('NFC').trim();
+    return text.length < 60 && /mới nhất|gần đây|xem nhiều|nổi bật|liên quan/i.test(text) && !reportLinks(node).length;
+  }
+
+  // Tiêu đề của một thẻ chỉ đi với đúng một cảnh báo: chung khối với nó, hoặc đứng ngay trước nó. Còn lại là tiêu đề của cả một phần.
+  function isCardTitle(title, nextTitle, links) {
+    if (title.closest('a[href]')) return true;
+    const isOne = list => new Set(list.map(([, url]) => url)).size === 1;
+    let box = title;
+    while (box.tagName !== 'BODY' && !reportLinks(box).length) box = box.parentElement;
+    return isOne(reportLinks(box)) || isOne(links.filter(([link]) => comesAfter(link, title) && !(nextTitle && comesAfter(link, nextTitle))));
+  }
+
+  // [[thẻ a, link đã chuẩn hóa]] của các link có dạng một bài cảnh báo.
+  function reportLinks(node) {
+    return [...node.querySelectorAll('a[href]')].map(link => [link, reportUrl(link.getAttribute('href'))]).filter(([, url]) => url);
   }
 
   function reportUrl(href) {
@@ -70,7 +97,7 @@ globalThis.ShieldPayPhoneLookup = (() => {
   // Khối nhỏ nhất có ngày, chứa link này mà chưa chứa link của cảnh báo khác.
   function blockOf(link, url) {
     for (let node = link; node && node.tagName !== 'BODY'; node = node.parentElement) {
-      if ([...node.querySelectorAll('a[href]')].some(a => ![null, url].includes(reportUrl(a.getAttribute('href'))))) return null;
+      if (reportLinks(node).some(([, other]) => other !== url)) return null;
       const found = node.textContent.match(DATE);
       if (found) return { date: `${found[3]}-${found[2]}-${found[1]}`, about: spacedText(node) };
     }
@@ -103,18 +130,38 @@ globalThis.ShieldPayPhoneLookup = (() => {
     return new Date(date) >= oldest;
   }
 
-  /* Đếm bài tố. verdicts là {url: 'yes' | 'no'} do người mua chọn.
+  // Trang chỉ nhắc số thì không tính là bài tố, trừ khi người mua đọc rồi bấm Đúng.
+  function isReport(post, verdict) { return verdict === 'yes' || !verdict && post.accuses !== false; }
+
+  // Các bài đang được tính, để giữ lại khi người mua bấm Lưu hồ sơ. view có looked và verdicts của một lượt tra.
+  function keptPosts({ looked, verdicts }) {
+    return [...looked.checkscam.posts, ...looked.web.posts].filter(post => isReport(post, verdicts[post.url])).map(({ url, title }) => ({ url, title }));
+  }
+
+  function checkscamText(posts) { return posts.length ? `Có ${posts.length} cảnh báo về số này.` : 'Chưa có cảnh báo nào về số này.'; }
+
+  function webText({ status, posts }) {
+    if (status === 'off') return 'Chưa tìm được trên web.';
+    if (status === 'limit') return 'Chưa tìm được trên web, vì đã hết lượt tìm hôm nay.';
+    if (status !== 'ok') return 'Chưa tìm được trên web, hãy thử lại sau.';
+    const reports = posts.filter(p => p.accuses !== false).length;
+    if (reports) return `Tìm thấy ${reports} bài có thể tố số này. Máy chỉ đọc đoạn trích nên có thể nhầm, hãy mở xem rồi chọn.`;
+    return posts.length ? `Có ${posts.length} trang nhắc số này, máy chưa nhận ra bài tố. Hãy mở xem.` : 'Không thấy trang nào nhắc số này.';
+  }
+
+  // Lý do trang này chưa được tính, hoặc ''.
+  function whyNotCounted(post, verdict) { return !verdict && post.accuses === false ? 'Máy chưa thấy lời tố ở trang này. Nếu đúng là bài tố thì bấm Đúng.' : ''; }
+
+  /* Đếm bài tố. verdicts là {url: 'yes' | 'dispute' | 'no'} do người mua chọn.
    * Cảnh báo trên checkscam.vn đã được trang đó duyệt nên tính từng bài. Bài tìm trên web là máy tự lọc từ
-   * đoạn trích ngắn, nên khi người mua chưa xác nhận thì tất cả gộp lại chỉ bằng một bài, không tự làm đèn đỏ. */
+   * đoạn trích ngắn, nên khi người mua chưa xác nhận thì chỉ là chưa chắc (unsure), không tự làm đèn đỏ. */
   function countReports(checkscam, web, verdicts, now) {
-    const kept = place => place.posts.filter(p => verdicts[p.url] !== 'no');
+    const kept = place => place.posts.filter(p => isReport(p, verdicts[p.url]));
     const sure = [...kept(checkscam), ...kept(web).filter(p => verdicts[p.url] === 'yes')];
     const unsure = kept(web).filter(p => verdicts[p.url] !== 'yes');
-    const recent = sure.filter(p => isRecent(p.date, now)).length;
-    return {
-      recent: recent || Number(unsure.some(p => isRecent(p.date, now))),
-      any: sure.length + unsure.length > 0
-    };
+    const recent = posts => posts.filter(p => isRecent(p.date, now)).length;
+    // Bài chưa ai đọc mà không rõ ngày thì chưa thể coi là bài cũ.
+    return { recent: recent(sure), unsure: unsure.filter(p => !p.date || isRecent(p.date, now)).length, any: sure.length + unsure.length > 0 };
   }
 
   // Bài trên checkscam.vn mà Brave cũng tìm thấy thì bỏ, vì đã tra thẳng ở đó.
@@ -123,5 +170,5 @@ globalThis.ShieldPayPhoneLookup = (() => {
     return { ...web, posts: web.posts.filter(p => new URL(p.url).hostname.replace(/^www\./, '') !== 'checkscam.vn') };
   }
 
-  return { askCheckscam, askServer, readCheckscam, withoutRepeats, countReports, checkscamUrl };
+  return { askCheckscam, askServer, readCheckscam, withoutRepeats, countReports, isReport, keptPosts, checkscamText, webText, whyNotCounted, checkscamUrl };
 })();

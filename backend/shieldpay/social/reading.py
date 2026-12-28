@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from datetime import date, timedelta
+from urllib.parse import unquote
 
 from rapidfuzz import fuzz
 
@@ -23,6 +24,12 @@ MIN_PRAISE_LENGTH = 25
 SAME_PRAISE_RATIO = 80
 MIN_SAME_PRAISE_PEOPLE = 3
 SAME_NAME_RATIO = 85
+
+# Link mở ra bài viết, nhóm hay trang khác, không phải trang của người bán.
+NOT_PROFILES = {"share", "groups", "watch", "reel", "marketplace", "photo", "photo.php", "events", "permalink.php",
+                "story.php", "stories", "messages", "friends", "home.php", "search", "notifications", "login", "help",
+                "hashtag", "r", "story"}
+MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
 
 LOOKALIKES = str.maketrans("015@$€|!" + "аеорсхАЕОРСХ", "olsaseli" + "aeopcxAEOPCX")
 
@@ -41,10 +48,11 @@ def _list(item: dict) -> dict:
 
 FOUND = _obj(state=STATE, quote=TEXT)
 QUOTE_LISTS = ("posts", "items", "info_items")  # các danh sách câu chép từ ảnh
-# AI phân loại câu bán hàng, còn mã quyết định loại nào là ép. Hỏi thẳng "có ép không"
-# thì AI hay tính cả những câu chỉ hướng dẫn thanh toán.
-PRESSURE_KINDS = ["demands_deposit", "refuses_cod", "rushes_buyer"]
-PRESSURE = _obj(kind={"type": "string", "enum": [*PRESSURE_KINDS, "payment_info", "none", "unreadable"]}, quote=TEXT)
+# AI phân loại câu bán hàng, còn mã quyết định loại nào được tính. Hỏi thẳng "có ép không"
+# thì AI hay tính cả những câu chỉ hướng dẫn thanh toán. Đòi cọc không được tính, vì hàng
+# đặt trước và gom chung thường phải trả trước.
+PRESSURE_KINDS = ["refuses_cod", "rushes_buyer"]
+PRESSURE = _obj(kind={"type": "string", "enum": [*PRESSURE_KINDS, "demands_deposit", "payment_info", "none", "unreadable"]}, quote=TEXT)
 POST = _obj(date=TEXT, text=TEXT)
 COMMENT_KINDS = ["accuses_seller", "asks", "complains", "praises", "other"]
 COMMENT = _obj(name=TEXT, quote=TEXT, kind={"type": "string", "enum": COMMENT_KINDS})
@@ -66,8 +74,8 @@ ASK = {
 - info_items: từng thông tin cá nhân mà chủ tài khoản đã điền, chép nguyên văn. Không tính tiêu đề mục và câu báo chưa có thông tin.""",
     "transparency": """ẢNH "transparency" (tính minh bạch của Trang):
 - created_date: ngày tạo Trang, chép nguyên văn.
-- unrelated_former_name: "yes" chỉ khi tên cũ nói về một chủ đề khác hẳn mặt hàng hiện tại, quote là tên cũ. Tên cũ và tên mới cùng nói về một mặt hàng, chỉ thêm hoặc bớt chữ, là "no". Không có lần đổi tên nào là "no".
-- foreign_admin: "yes" nếu có người quản lý ở ngoài Việt Nam, quote là dòng ghi nơi quản lý. Không thấy dòng ghi nơi quản lý thì "unreadable".""",
+- unrelated_former_name: "yes" chỉ khi tên cũ nói về một chủ đề khác hẳn mặt hàng hiện tại, quote là tên cũ. Tên cũ và tên mới cùng nói về một mặt hàng, chỉ thêm hoặc bớt chữ, là "no". Không có lần đổi tên nào là "no". Trang fan, hội nhóm của cùng nghệ sĩ hoặc cùng chủ đề với hàng đang bán là "no".
+- foreign_admin: "yes" nếu có người quản lý ở ngoài Việt Nam, quote là dòng ghi nơi quản lý. Không thấy dòng ghi nơi quản lý thì "unreadable". Chỉ là "yes" khi ảnh "profile_top" còn cho thấy Trang ghi địa chỉ hoặc số điện thoại ở Việt Nam. Trang nói rõ mình mua hàng từ nước đó là "no".""",
     "official_account": """ẢNH "official_account" (tài khoản chính thức để đối chiếu):
 - display_name: tên hiển thị.
 - picture_here: tả ngắn hình bên trong ảnh đại diện tròn ở ảnh này.
@@ -75,11 +83,11 @@ ASK = {
 - same_picture: chỉ so hai hình trong ảnh đại diện, không so tên, ảnh bìa hay số người theo dõi. "yes" nếu là cùng một hình, kể cả khi bị chỉnh sáng, đổi màu, xoay hay thu nhỏ. "no" nếu là hai hình khác nhau.""",
     "recent_posts": """ẢNH "recent_posts" (các bài mới nhất):
 - posts: từng bài, gồm ngày đăng chép nguyên văn và tối đa 12 chữ đầu của bài. Bỏ qua bài ghim.
-- other_shop_image: "yes" nếu trên ảnh sản phẩm có tên, logo hoặc số điện thoại của một shop khác với tên tài khoản này, quote là chữ đó.
+- other_shop_image: "yes" nếu trên ảnh sản phẩm có tên, logo hoặc số điện thoại của một shop khác với tên tài khoản này, quote là chữ đó. Logo của hãng, nghệ sĩ hoặc cửa hàng chính hãng là "no".
 - pressure: chỉ xét chữ của người bán. kind là loại đầu tiên khớp trong danh sách, quote là đúng một câu làm bằng chứng:
-  "demands_deposit": bắt buộc đặt cọc hoặc trả tiền trước thì mới bán, mới giữ hàng hoặc mới gửi hàng.
   "refuses_cod": nói rõ không nhận COD hoặc không cho kiểm hàng.
   "rushes_buyer": hối thúc trả tiền ngay, ví dụ chỉ còn hôm nay, không chuyển liền thì mất.
+  "demands_deposit": bắt buộc đặt cọc hoặc trả tiền trước thì mới bán, mới giữ hàng hoặc mới gửi hàng.
   "payment_info": có nói về thanh toán nhưng không thuộc ba loại trên, ví dụ có nhận chuyển khoản, báo khi nào mới chuyển khoản, có COD, hứa hoàn tiền, không giữ hàng cho người hay hủy.
   "none": không nói gì về thanh toán hay thời hạn.
   "unreadable": không đọc được.""",
@@ -214,21 +222,35 @@ def username_from_link(link: str) -> str | None:
     """Tên trong link Facebook, hoặc None khi link chỉ có dãy số."""
     match = re.match(r"^(?:https?://)?(?:[a-z-]+\.)?facebook\.com/([^?#]*)(\?[^#]*)?", link.strip(), re.I)
     if not match or not match.group(1).strip("/"):
-        raise InvalidCheck("Link phải là link Facebook của một hồ sơ hoặc Trang")
-    path = match.group(1).strip("/").split("/")
-    if path[0].lower() in ("share", "groups", "watch", "reel", "marketplace", "photo", "events"):
-        raise InvalidCheck("Hãy mở link này rồi chép lại link đầy đủ của hồ sơ hoặc Trang")
-    if path[0].lower() == "profile.php" or path[0].isdigit():
+        raise InvalidCheck("Đây chưa phải link trang người bán. Mở trang của họ rồi chép link trên thanh địa chỉ.")
+    path = [unquote(part) for part in match.group(1).strip("/").split("/")]
+    # Bấm tên người bán trong nhóm thì ra /groups/<mã nhóm>/user/<mã người>/
+    if path[0].lower() == "groups" and len(path) > 3 and path[2].lower() == "user" and path[3].isdigit():
         return None
-    if path[0].lower() in ("people", "pages") and len(path) > 1:
-        return path[1]
-    return path[0]
+    if path[0].lower() in NOT_PROFILES:
+        raise InvalidCheck("Đây là link bài viết hoặc link chia sẻ. Bấm vào tên người bán, rồi chép link của trang vừa mở.")
+    first = path[0].lower()
+    if first == "profile.php" and not re.search(r"[?&]id=\d", match.group(2) or "") or first in ("p", "people", "pages") and len(path) < 2:
+        raise InvalidCheck("Đây chưa phải link trang người bán. Mở trang của họ rồi chép link trên thanh địa chỉ.")
+    if first == "profile.php" or first.isdigit():
+        return None
+    if first == "p":  # Trang mới có link kiểu /p/Ten-Trang-61550000000001/
+        return re.sub(r"-\d{8,}$", "", path[1])
+    return path[1] if first in ("people", "pages") else path[0]
 
 
 def parse_date(text: str, today: date) -> date | None:
-    """Đọc ngày theo cách Facebook tiếng Việt hiển thị. Không chắc thì trả về None."""
+    """Đọc ngày theo cách Facebook tiếng Việt và tiếng Anh hiển thị. Không chắc thì trả về None."""
     text = unicodedata.normalize("NFC", str(text or "")).lower()
-    if m := re.search(r"(\d{1,2}) tháng (\d{1,2})(?:,? (?:năm )?(\d{4}))?", text):
+    if m := re.search(rf"\b({MONTHS})[a-z]* (\d{{1,2}})(?:,? (\d{{4}}))?\b", text):
+        return _make_date(m.group(2), MONTHS.split("|").index(m.group(1)) + 1, m.group(3), today)
+    if m := re.search(rf"\b(\d{{1,2}}) ({MONTHS})[a-z]*(?:,? (\d{{4}}))?\b", text):
+        return _make_date(m.group(1), MONTHS.split("|").index(m.group(2)) + 1, m.group(3), today)
+    if m := re.search(r"\b(\d+) ?(m|h|d|w|y|mins?|hrs?|hours?|days?|weeks?|years?)\b", text):
+        return today - timedelta(days=int(m.group(1)) * {"d": 1, "w": 7, "y": 365}.get(m.group(2)[0], 0))
+    if "yesterday" in text:
+        return today - timedelta(days=1)
+    if m := re.search(r"(\d{1,2}) (?:tháng|thg) (\d{1,2})(?:,? (?:năm )?(\d{4}))?", text):
         return _make_date(m.group(1), m.group(2), m.group(3), today)
     if m := re.search(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b", text):
         return _make_date(m.group(1), m.group(2), m.group(3), today)
@@ -268,7 +290,7 @@ def _pressure(part: dict) -> dict:
     kind = answer.get("kind") if isinstance(answer, dict) and part.get("readable") in ("all", "part") else None
     if kind in PRESSURE_KINDS:
         return {"state": "yes", "quote": answer.get("quote")}
-    return {"state": "no" if kind in ("payment_info", "none") else "unreadable"}
+    return {"state": "no" if kind in ("demands_deposit", "payment_info", "none") else "unreadable"}
 
 
 def _either(first, second) -> dict:
@@ -293,7 +315,10 @@ def _said(comments: dict, kind: str) -> list:
     people, items = {}, comments.get("items")
     for item in items if isinstance(items, list) else []:
         if isinstance(item, dict) and item.get("kind") == kind and str(item.get("quote") or "").strip():
-            people.setdefault(_plain(item.get("name")), str(item["quote"]).strip())
+            quote = str(item["quote"]).strip()
+            # Giữ nguyên chữ Hàn, chữ kiểu. Không đọc được tên thì mỗi câu khác nhau tính là một người.
+            name = " ".join(unicodedata.normalize("NFKC", str(item.get("name") or "")).casefold().split())
+            people.setdefault(name or "?" + words(quote), quote)
     return list(people.values())
 
 

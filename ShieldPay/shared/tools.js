@@ -1,6 +1,6 @@
 'use strict';
 
-/* Đồ dùng chung cho mọi cách kiểm tra có máy chủ: tạo phần tử, nhớ trên máy, gọi máy chủ, xem ảnh lớn, hỏi đồng ý gửi dữ liệu.
+/* Đồ dùng chung cho mọi cách kiểm tra có máy chủ: tạo phần tử, nhớ trên máy, mã mời, gọi máy chủ, xem ảnh lớn, hỏi đồng ý gửi dữ liệu.
  */
 globalThis.ShieldPayTools = (() => {
 
@@ -31,6 +31,25 @@ globalThis.ShieldPayTools = (() => {
 
   function keep(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
 
+
+  // ---------- Mã mời: nhập một lần rồi thu gọn, máy chủ báo sai thì mở lại ----------
+
+  function inviteCode() { return $('inviteCode').value.trim(); }
+
+  function keepCode() {
+    keep('sp-code', inviteCode());
+    showCode();
+  }
+
+  function showCode(editing) {
+    const done = !editing && stored('sp-code', '') !== '';
+    $('codeDone').hidden = !done;
+    $('codeField').hidden = done;
+  }
+
+
+  // ---------- Gọi máy chủ ----------
+
   // path gồm cả tên cách kiểm tra, ví dụ 'social/score'.
   async function call(verb, path, data, signal) {
     let response;
@@ -46,6 +65,10 @@ globalThis.ShieldPayTools = (() => {
       throw new Error('Không kết nối được máy chủ ShieldPay. Hãy thử lại sau.');
     }
     const answer = await response.json().catch(() => ({}));
+    if (response.status === 401) {
+      keep('sp-code', '');
+      showCode();
+    }
     if (!response.ok) {
       const error = new Error(typeof answer.detail === 'string' ? answer.detail : 'Máy chủ ShieldPay đang lỗi. Hãy thử lại sau.');
       error.status = response.status;
@@ -79,6 +102,12 @@ globalThis.ShieldPayTools = (() => {
   function dialogOf(kind) { return document.querySelector(`[data-consent=${kind}]`); }
 
   function init() {
+    $('inviteCode').value = stored('sp-code', '');
+    showCode();
+    $('codeChange').addEventListener('click', () => {
+      showCode(true);
+      $('inviteCode').focus();
+    });
     $('viewerClose').addEventListener('click', () => $('viewerDialog').close());
     for (const kind of Object.keys(CONSENTS)) {
       const dialog = dialogOf(kind);
@@ -91,5 +120,5 @@ globalThis.ShieldPayTools = (() => {
     }
   }
 
-  return { $, el, button, stored, keep, call, thumbnail, hasConsent, withConsent, init };
+  return { $, el, button, stored, keep, inviteCode, keepCode, call, thumbnail, hasConsent, withConsent, init };
 })();

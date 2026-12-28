@@ -1,0 +1,109 @@
+/* Nhân vật Shieldy và cảnh nền theo ngày, đêm, lễ. Đặt sau site.css. */
+
+.shieldy{display:block;--gx:0px;--gy:0px;--lean:0deg}
+.shieldy svg{display:block;width:100%;height:auto;overflow:visible;stroke:none;fill:initial;stroke-width:initial}
+.shieldy svg *{stroke-linecap:initial}
+.shieldy .sh-all{transform-origin:115px 305px;animation:shFloat 3.6s ease-in-out infinite}
+.shieldy .sh-head{transform-origin:118px 196px;transform:rotate(var(--lean));transition:transform .25s ease-out}
+.shieldy .sh-face{transform:translate(var(--gx),var(--gy));transition:transform .12s ease-out}
+.shieldy .sh-shadow{fill:#0b214233}
+.shieldy .sh-pose{transform:translateY(var(--drop,0px));transition:transform .35s ease-out}
+.shieldy .sh-arm{transform-origin:58px 213px;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.shieldy .sh-arm.l{transform:rotate(var(--arm-l)) scale(var(--reach-l))}
+.shieldy .sh-arm.r{transform:rotate(var(--arm-r)) scale(var(--reach-r))}
+.shieldy .sh-move{transform-origin:58px 213px}
+.shieldy .sh-leg{transition:transform .35s ease-out}
+.shieldy .sh-leg.l,.shieldy .l .sh-kick{transform-origin:82px 268px}
+.shieldy .sh-leg.r,.shieldy .r .sh-kick{transform-origin:148px 268px}
+.shieldy .sh-leg.l{transform:rotate(var(--leg-l))}
+.shieldy .sh-leg.r{transform:rotate(var(--leg-r))}
+/* Cử động lặp lại của từng biểu cảm */
+.shieldy[data-move=wave] .l .sh-move{animation:shWave 4s ease-in-out infinite}
+.shieldy[data-move=cheer] .sh-move{animation:shFlap .36s ease-in-out infinite alternate}
+.shieldy[data-move=cheer] .l .sh-kick{animation:shKick .72s ease-in-out infinite}
+.shieldy[data-move=cheer] .r .sh-kick{animation:shKick .72s ease-in-out -.36s infinite reverse}
+.shieldy[data-move=sway] .sh-move{animation:shFlap .5s ease-in-out infinite alternate}
+.shieldy[data-move=hop] .sh-move{animation:shFlap .55s ease-in-out infinite alternate}
+.shieldy[data-move=tap] .r .sh-move{animation:shTap .8s ease-in-out infinite}
+.shieldy[data-move=tap] .r .sh-kick{animation:shTap .8s ease-in-out infinite reverse}
+.shieldy[data-move=tremble] .sh-kick,.shieldy[data-move=tremble] .sh-move{animation:shTremble .16s linear infinite alternate}
+.shieldy[data-move=shake] .l .sh-move{animation:shPush .6s ease-in-out infinite}
+.shieldy .sh-eye{animation:shBlink 5.2s infinite}
+.shieldy:is([data-mood=shy],[data-mood=sleep],[data-mood=love],[data-mood=dizzy]) .sh-eye{animation:none}
+.shieldy[data-mood=dizzy] .sh-eye{animation:shSpin 1.2s linear infinite}
+.shieldy .sh-blush{opacity:0;transition:opacity .2s}
+.shieldy.blushing .sh-blush{opacity:.85}
+.shieldy:is([data-move=hop],[data-move=cheer]) .sh-all{animation:shHop .55s ease-in-out infinite}
+.shieldy[data-move=wiggle] .sh-all{animation:shWiggle .22s linear infinite}
+.shieldy[data-move=sway] .sh-all{animation:shSway 1s ease-in-out infinite}
+.shieldy[data-move=shake] .sh-head{animation:shShake .5s ease-in-out 3}
+.shieldy[data-move=tap] .sh-head{transform:rotate(6deg)}
+.shieldy[data-move=nap] .sh-head{transform:rotate(9deg) translateY(3px)}
+.shieldy[data-move=nap] .sh-all{animation-duration:6s;animation-name:shBreathe}
+.shieldy .sh-fx text{fill:var(--cream);stroke:var(--navy);stroke-width:4;paint-order:stroke;font-weight:800;font-family:inherit}
+.shieldy .sh-fx g{animation:shRise 2.2s ease-out infinite}
+.shieldy .sh-fx g:nth-child(2){animation-delay:.6s}.shieldy .sh-fx g:nth-child(3){animation-delay:1.2s}
+@keyframes shFloat{50%{transform:translateY(-6px)}}
+@keyframes shWave{0%,40%,100%{transform:rotate(0)}48%,64%,80%{transform:rotate(-16deg)}56%,72%,90%{transform:rotate(10deg)}}
+@keyframes shFlap{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes shKick{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg)}}
+@keyframes shTap{50%{transform:rotate(7deg)}}
+@keyframes shTremble{from{transform:translateX(-.8px)}to{transform:translateX(.8px)}}
+@keyframes shPush{50%{transform:scale(1.1)}}
+@keyframes shBreathe{50%{transform:scale(1.015,.985)}}
+@keyframes shBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+@keyframes shSpin{to{transform:rotate(360deg)}}
+@keyframes shHop{0%,100%{transform:translateY(0) scale(1.02,.98)}50%{transform:translateY(-14px)}}
+@keyframes shWiggle{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes shSway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes shShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+@keyframes shRise{0%{opacity:0;transform:translateY(12px)}25%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
+
+/* Shieldy lớn ở đầu trang */
+.stage{position:relative;grid-template-rows:76px auto;gap:2px}
+.stage-body{display:block;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.stage-body .shieldy{width:min(340px,72vw)}
+#page-kiem-tra .stage-body .shieldy{width:min(280px,60vw)}
+.stage-say{position:relative;align-self:end;z-index:1;max-width:270px;min-height:48px;padding:11px 18px;border:0;border-radius:20px;background:var(--cream);color:var(--deep);font-weight:600;line-height:1.4;text-align:center;box-shadow:0 8px 20px -8px #0b214266}
+.stage-say::after{content:"";position:absolute;left:50%;bottom:-8px;border:9px solid transparent;border-top-color:var(--cream);border-bottom:0;margin-left:-9px}
+.stage-say:hover{background:var(--primrose)}.stage-say:hover::after{border-top-color:var(--primrose)}
+
+/* Shieldy nhỏ ở góc */
+.bot-launch .shieldy{width:112px}
+.bot-bubble{cursor:default}
+.bot-input input{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#0a1d3b;color:var(--txt)}
+.bot-input input::placeholder{color:#a8b9d1}
+
+/* Cảnh nền */
+.hero{position:relative;isolation:isolate;transition:background-color .6s,color .6s}
+.sky{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.sky .orb{position:absolute;left:56%;top:34px;width:84px;height:84px;border-radius:50%;background:var(--primrose);opacity:.75}
+.sky .twinkle{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twinkle 3s ease-in-out var(--d) infinite}
+.sky b{position:absolute;top:-30px;width:var(--s);animation:skyFall var(--t) linear var(--d) infinite}
+.sky b svg{display:block;width:100%;height:auto;stroke:none;stroke-width:0}
+@keyframes twinkle{50%{opacity:.25}}
+@keyframes skyFall{to{transform:translate(50px,760px) rotate(420deg)}}
+[data-sky=dusk] .hero{background:linear-gradient(#F2A25C,#F08A78 60%,#F6B45A)}
+[data-sky=dusk] .sky .orb{top:auto;bottom:-34px;left:auto;right:6vw;width:170px;height:170px;background:#FFE08A;opacity:.8}
+[data-sky=night] .hero{background:linear-gradient(#0E1E42,#223B73);color:var(--cream)}
+[data-sky=night] .sky .orb{background:none;box-shadow:inset -17px -9px 0 #F7EC8D;opacity:1;transform:rotate(18deg)}
+[data-sky] .sky .orb.full{width:150px;height:150px;background:#F7EC8D;box-shadow:0 0 60px #f7ec8d99;opacity:1}
+[data-sky=night] .hero .heroText .small{color:var(--mist,#C5D3E8)}
+[data-sky=night] .hero .btn.dark{background:var(--marigold);color:var(--deep)}
+[data-sky=night] .hero .btn.dark:hover{background:var(--primrose)}
+[data-sky=night] .hero .btn.line{border-color:var(--cream);color:var(--cream);background:none}
+[data-sky=night] .hero .btn.line:hover{background:#ffffff1c}
+[data-sky=night] .hero .tool{box-shadow:0 0 0 1px #ffffff33,0 24px 50px -18px #000a}
+[data-sky=night] .hero :focus-visible{outline-color:var(--primrose)}
+
+.inmini .sky{display:none}
+.inmini .hero{background:var(--navy)!important;color:var(--txt)}
+@media (max-width:900px){
+  .bot-launch .shieldy{width:78px}
+  .stage-body .shieldy{width:min(250px,62vw)}
+  #page-kiem-tra .stage-body .shieldy{width:min(190px,50vw)}
+  .sky .orb{left:auto;right:12px;width:52px;height:52px;top:14px}
+  [data-sky] .sky .orb.full{width:90px;height:90px}
+  [data-sky=night] .sky .orb{box-shadow:inset -12px -6px 0 #F7EC8D}
+}
+@media (prefers-reduced-motion:reduce){.sky b{display:none}}

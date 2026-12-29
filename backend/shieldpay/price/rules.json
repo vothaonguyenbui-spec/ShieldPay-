@@ -1,0 +1,87 @@
+{
+  "version": "2026-12-28.1",
+  "thresholds": {
+    "high": 45,
+    "high_min_medium": 2,
+    "caution": 20,
+    "max_shown": 100
+  },
+  "photos": {
+    "reference": "Một giá bạn thấy ở nơi khác, cùng món và cùng số lượng"
+  },
+  "required_photos": {
+    "price": [
+      "reference"
+    ]
+  },
+  "optional_photos": [],
+  "missing_titles": {
+    "unclear": null,
+    "missing": "Nhập thêm"
+  },
+  "signals": {
+    "far_below": {
+      "label": "Giá chỉ bằng một nửa giá tham khảo hoặc ít hơn",
+      "advice": {
+        "title": "Rẻ bất thường",
+        "text": "Hỏi vì sao rẻ, và xin video món hàng có ghi tên bạn và ngày hôm nay. Chưa rõ thì đừng cọc hay chuyển tiền."
+      },
+      "strength": "medium",
+      "points": {
+        "price": 25
+      },
+      "needs_all": [
+        "reference"
+      ]
+    },
+    "below": {
+      "label": "Giá thấp hơn giá tham khảo từ 30%",
+      "advice": {
+        "title": "Rẻ hơn nơi khác",
+        "text": "Người bán thật cũng có khi bán rẻ như vậy. Hãy hỏi lý do, và xem câu trả lời có khớp với món đồ không."
+      },
+      "strength": "weak",
+      "points": {
+        "price": 10
+      },
+      "needs_all": [
+        "reference"
+      ],
+      "replaced_by": "far_below"
+    }
+  },
+  "levels": {
+    "caution": {
+      "label": "Cần thận trọng",
+      "verdict": "Giá này rẻ hơn hẳn nơi khác. Nên hỏi rõ trước khi chuyển tiền.",
+      "advice": {
+        "title": "Trước hết",
+        "text": "Xem lại giá tham khảo có đúng món, đúng tình trạng và đúng số lượng không."
+      }
+    },
+    "insufficient": {
+      "label": "Chưa đủ dữ liệu",
+      "verdict": "Chưa có giá của món này ở nơi khác để so.",
+      "advice": {
+        "title": "Trong lúc chờ",
+        "text": "Chưa nên dựa vào kết quả này để chuyển tiền."
+      }
+    },
+    "few_signs": {
+      "label": "Ít dấu hiệu rủi ro",
+      "verdict": "Giá thấp hơn nơi khác, nhưng chưa đến mức bất thường.",
+      "advice": {
+        "title": "Khi mua",
+        "text": "Giá không cho biết người bán là ai. Hãy kiểm tra thêm link, số điện thoại hoặc số tài khoản của họ."
+      }
+    },
+    "none_seen": {
+      "label": "Chưa thấy dấu hiệu rủi ro",
+      "verdict": "Giá này không rẻ bất thường. Nhưng nhiều vụ lừa vẫn bán đúng giá, nên đây không có nghĩa là an toàn.",
+      "advice": {
+        "title": "Khi mua",
+        "text": "Giá không cho biết người bán là ai. Hãy kiểm tra thêm link, số điện thoại hoặc số tài khoản của họ."
+      }
+    }
+  }
+}

@@ -1,0 +1,983 @@
+[
+ {
+  "name": "Có sẵn, không thấy gì, chưa có ảnh check",
+  "view": {
+   "listing": [
+    {}
+   ]
+  },
+  "yes": [],
+  "missing": [
+   "proof"
+  ],
+  "score": 0,
+  "level": "insufficient"
+ },
+ {
+  "name": "Có sẵn, ảnh check đúng mã đúng tên",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {}
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [],
+  "missing": [],
+  "score": 0,
+  "level": "none_seen"
+ },
+ {
+  "name": "Ảnh trùng, người mua chưa xem trang",
+  "view": {
+   "listing": [
+    {
+     "pages": [
+      null
+     ]
+    }
+   ]
+  },
+  "yes": [
+   "seen_elsewhere"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 25,
+  "level": "caution"
+ },
+ {
+  "name": "Ảnh trùng, người mua nói của người khác",
+  "view": {
+   "listing": [
+    {
+     "pages": [
+      "other",
+      null
+     ]
+    }
+   ]
+  },
+  "yes": [
+   "taken_photo"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 45,
+  "level": "high"
+ },
+ {
+  "name": "Ảnh trùng nhưng là trang của chính người bán",
+  "view": {
+   "listing": [
+    {
+     "pages": [
+      "own"
+     ]
+    }
+   ]
+  },
+  "yes": [],
+  "missing": [
+   "proof"
+  ],
+  "score": 0,
+  "level": "insufficient"
+ },
+ {
+  "name": "Google đưa nhầm trang, người mua bỏ",
+  "view": {
+   "listing": [
+    {
+     "pages": [
+      "wrong"
+     ]
+    }
+   ],
+   "check": [
+    {}
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [],
+  "missing": [],
+  "score": 0,
+  "level": "none_seen"
+ },
+ {
+  "name": "Ảnh của người khác, nhưng ảnh check đúng",
+  "view": {
+   "listing": [
+    {
+     "pages": [
+      "other"
+     ]
+    }
+   ],
+   "check": [
+    {}
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [
+   "borrowed_photo"
+  ],
+  "missing": [],
+  "score": 25,
+  "level": "caution"
+ },
+ {
+  "name": "Tên shop khác in trên ảnh, người mua xác nhận",
+  "view": {
+   "listing": [
+    {
+     "look": {
+      "kind": "real"
+     },
+     "stamp": "other"
+    }
+   ]
+  },
+  "yes": [
+   "taken_photo"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 45,
+  "level": "high"
+ },
+ {
+  "name": "Chỉ có ảnh của hãng, hàng có sẵn",
+  "view": {
+   "listing": [
+    {
+     "pages": [
+      "promo"
+     ]
+    },
+    {
+     "look": {
+      "kind": "promo"
+     }
+    }
+   ]
+  },
+  "yes": [
+   "promo_only"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 20,
+  "level": "caution"
+ },
+ {
+  "name": "Một ảnh của hãng, một ảnh chụp thật",
+  "view": {
+   "listing": [
+    {
+     "look": {
+      "kind": "promo"
+     }
+    },
+    {
+     "look": {
+      "kind": "real"
+     }
+    }
+   ]
+  },
+  "yes": [],
+  "missing": [
+   "proof"
+  ],
+  "score": 0,
+  "level": "insufficient"
+ },
+ {
+  "name": "Máy dò nghi ảnh AI",
+  "view": {
+   "listing": [
+    {
+     "score": 0.93
+    }
+   ]
+  },
+  "yes": [
+   "ai_guess"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 25,
+  "level": "caution"
+ },
+ {
+  "name": "Máy dò lưng chừng thì không tính",
+  "view": {
+   "listing": [
+    {
+     "score": 0.6
+    }
+   ]
+  },
+  "yes": [],
+  "missing": [
+   "proof"
+  ],
+  "score": 0,
+  "level": "insufficient"
+ },
+ {
+  "name": "Tệp tự ghi AI, máy dò cũng nghi: tính một lần",
+  "view": {
+   "listing": [
+    {
+     "score": 0.99,
+     "mark": "created"
+    }
+   ]
+  },
+  "yes": [
+   "ai_file",
+   "ai_guess"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 25,
+  "level": "caution"
+ },
+ {
+  "name": "Tệp ghi có chỉnh bằng AI thì không tính",
+  "view": {
+   "listing": [
+    {
+     "mark": "edited"
+    }
+   ]
+  },
+  "yes": [],
+  "missing": [
+   "proof"
+  ],
+  "score": 0,
+  "level": "insufficient"
+ },
+ {
+  "name": "Tệp tự ghi AI và ảnh trùng chưa rõ của ai",
+  "view": {
+   "listing": [
+    {
+     "mark": "created",
+     "pages": [
+      null
+     ]
+    }
+   ]
+  },
+  "yes": [
+   "ai_file",
+   "seen_elsewhere"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 50,
+  "level": "caution"
+ },
+ {
+  "name": "Nghi AI và trùng chưa rõ: hai điều chưa chắc không thành đỏ",
+  "view": {
+   "listing": [
+    {
+     "score": 0.9,
+     "pages": [
+      null
+     ]
+    }
+   ]
+  },
+  "yes": [
+   "ai_guess",
+   "seen_elsewhere"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 50,
+  "level": "caution"
+ },
+ {
+  "name": "Ảnh check do AI, tệp tự ghi",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {
+     "mark": "created"
+    }
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [
+   "check_ai_file"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 45,
+  "level": "high"
+ },
+ {
+  "name": "Ảnh check bị nghi AI",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {
+     "score": 0.88
+    }
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [
+   "check_ai_guess"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 25,
+  "level": "caution"
+ },
+ {
+  "name": "Ảnh check cùng khung hình, chưa xem",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {
+     "same_frame": "maybe"
+    }
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [
+   "check_same_frame"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 25,
+  "level": "caution"
+ },
+ {
+  "name": "Ảnh check ghép giấy, người mua xác nhận",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {
+     "same_frame": "yes"
+    }
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [
+   "check_pasted"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 45,
+  "level": "high"
+ },
+ {
+  "name": "Ảnh check ghi tên người khác",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {}
+   ],
+   "code": "right",
+   "name": "other"
+  },
+  "yes": [
+   "check_wrong_name"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 45,
+  "level": "high"
+ },
+ {
+  "name": "Ảnh check không có mã",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {}
+   ],
+   "code": "wrong",
+   "name": "right"
+  },
+  "yes": [
+   "check_wrong_code"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 25,
+  "level": "caution"
+ },
+ {
+  "name": "Ảnh check có mã nhưng giấy không ghi tên",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {}
+   ],
+   "code": "right",
+   "name": "none"
+  },
+  "yes": [],
+  "missing": [
+   "proof"
+  ],
+  "score": 0,
+  "level": "insufficient"
+ },
+ {
+  "name": "Có ảnh check, người mua chưa trả lời",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {}
+   ]
+  },
+  "yes": [],
+  "missing": [
+   "proof"
+  ],
+  "score": 0,
+  "level": "insufficient"
+ },
+ {
+  "name": "Video check là ảnh đứng yên",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {
+     "still": true
+    }
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [
+   "check_still"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 25,
+  "level": "caution"
+ },
+ {
+  "name": "Ảnh check lấy của người khác trên mạng",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {
+     "pages": [
+      "other"
+     ]
+    }
+   ]
+  },
+  "yes": [
+   "check_taken"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 45,
+  "level": "high"
+ },
+ {
+  "name": "Người bán không chịu gửi ảnh check",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "refused": true
+  },
+  "yes": [
+   "refused"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 10,
+  "level": "insufficient"
+ },
+ {
+  "name": "Chỉ ảnh hãng và không chịu gửi ảnh check",
+  "view": {
+   "listing": [
+    {
+     "look": {
+      "kind": "promo"
+     }
+    }
+   ],
+   "refused": true
+  },
+  "yes": [
+   "promo_only",
+   "refused"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 30,
+  "level": "caution"
+ },
+ {
+  "name": "Đặt trước, ảnh hãng có đầy trên mạng",
+  "view": {
+   "kind": "preorder",
+   "listing": [
+    {
+     "pages": [
+      null,
+      null
+     ]
+    }
+   ]
+  },
+  "yes": [],
+  "missing": [
+   "proof"
+  ],
+  "score": 0,
+  "level": "insufficient"
+ },
+ {
+  "name": "Đặt trước, ảnh lô cũ lấy của người khác",
+  "view": {
+   "kind": "preorder",
+   "listing": [
+    {
+     "pages": [
+      "other"
+     ]
+    }
+   ]
+  },
+  "yes": [
+   "borrowed_photo"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 25,
+  "level": "caution"
+ },
+ {
+  "name": "Đặt trước, ảnh lô cũ kèm mã trùng trên mạng chưa rõ",
+  "view": {
+   "kind": "preorder",
+   "listing": [
+    {}
+   ],
+   "check": [
+    {
+     "pages": [
+      null
+     ]
+    }
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [
+   "seen_elsewhere"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 25,
+  "level": "caution"
+ },
+ {
+  "name": "Chưa có khóa tìm ảnh, có ảnh check đúng",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {}
+   ],
+   "code": "right",
+   "name": "right",
+   "search": "off"
+  },
+  "yes": [],
+  "missing": [
+   "web"
+  ],
+  "score": 0,
+  "level": "insufficient"
+ },
+ {
+  "name": "Hết lượt dò AI nhưng ảnh của người khác",
+  "view": {
+   "listing": [
+    {
+     "pages": [
+      "other"
+     ]
+    }
+   ],
+   "ai": "limit"
+  },
+  "yes": [
+   "taken_photo"
+  ],
+  "missing": [
+   "ai",
+   "proof"
+  ],
+  "score": 45,
+  "level": "high"
+ },
+ {
+  "name": "Cả hai dịch vụ tắt, tệp tự ghi AI",
+  "view": {
+   "listing": [
+    {
+     "mark": "created"
+    }
+   ],
+   "search": "off",
+   "ai": "off"
+  },
+  "yes": [
+   "ai_file"
+  ],
+  "missing": [
+   "web",
+   "ai",
+   "proof"
+  ],
+  "score": 25,
+  "level": "caution"
+ },
+ {
+  "name": "Chưa có khóa, người mua tự tìm thấy ảnh của người khác",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "search": "off",
+   "self_search": "other"
+  },
+  "yes": [
+   "taken_photo"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 45,
+  "level": "high"
+ },
+ {
+  "name": "Chưa có khóa, người mua tự tìm không thấy, ảnh check đúng",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {}
+   ],
+   "code": "right",
+   "name": "right",
+   "search": "off",
+   "self_search": "none",
+   "self_check": "none"
+  },
+  "yes": [],
+  "missing": [],
+  "score": 0,
+  "level": "none_seen"
+ },
+ {
+  "name": "Mới tìm được một phần ảnh thì chưa xanh",
+  "view": {
+   "listing": [
+    {
+     "pages": [
+      "wrong"
+     ]
+    },
+    {}
+   ],
+   "check": [
+    {}
+   ],
+   "code": "right",
+   "name": "right",
+   "search": "limit"
+  },
+  "yes": [],
+  "missing": [
+   "web"
+  ],
+  "score": 0,
+  "level": "insufficient"
+ },
+ {
+  "name": "Hết lượt giữa chừng, trang đã thấy là của người khác",
+  "view": {
+   "listing": [
+    {
+     "pages": [
+      "other"
+     ]
+    },
+    {}
+   ],
+   "search": "limit"
+  },
+  "yes": [
+   "taken_photo"
+  ],
+  "missing": [
+   "web",
+   "proof"
+  ],
+  "score": 45,
+  "level": "high"
+ },
+ {
+  "name": "Ảnh của người khác, ảnh check bị nghi AI thì vẫn đỏ",
+  "view": {
+   "listing": [
+    {
+     "pages": [
+      "other"
+     ]
+    }
+   ],
+   "check": [
+    {
+     "score": 0.95
+    }
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [
+   "taken_photo",
+   "check_ai_guess"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 70,
+  "level": "high"
+ },
+ {
+  "name": "Ảnh của người khác, ảnh check cũng trùng chưa rõ",
+  "view": {
+   "listing": [
+    {
+     "pages": [
+      "other"
+     ]
+    }
+   ],
+   "check": [
+    {
+     "pages": [
+      null
+     ]
+    }
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [
+   "taken_photo",
+   "seen_elsewhere"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 45,
+  "level": "high"
+ },
+ {
+  "name": "Ảnh check nằm trên trang của hãng",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {
+     "pages": [
+      "promo"
+     ]
+    }
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [
+   "check_taken"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 45,
+  "level": "high"
+ },
+ {
+  "name": "Áp phích do AI tạo chỉ tính một lần",
+  "view": {
+   "listing": [
+    {
+     "mark": "created",
+     "look": {
+      "kind": "promo"
+     }
+    }
+   ]
+  },
+  "yes": [
+   "ai_file"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 25,
+  "level": "caution"
+ },
+ {
+  "name": "Đặt trước, ảnh hãng trên mạng, ảnh check đúng",
+  "view": {
+   "kind": "preorder",
+   "listing": [
+    {
+     "pages": [
+      null
+     ]
+    }
+   ],
+   "check": [
+    {}
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [],
+  "missing": [],
+  "score": 0,
+  "level": "none_seen"
+ },
+ {
+  "name": "Tự tìm ảnh rao bán nhưng chưa tìm ảnh check",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {}
+   ],
+   "code": "right",
+   "name": "right",
+   "search": "off",
+   "self_search": "none"
+  },
+  "yes": [],
+  "missing": [
+   "web"
+  ],
+  "score": 0,
+  "level": "insufficient"
+ },
+ {
+  "name": "Tự tìm thấy ảnh check ở trang khác",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {}
+   ],
+   "code": "right",
+   "name": "right",
+   "search": "off",
+   "self_search": "none",
+   "self_check": "other"
+  },
+  "yes": [
+   "check_taken"
+  ],
+  "missing": [
+   "proof"
+  ],
+  "score": 45,
+  "level": "high"
+ },
+ {
+  "name": "Ảnh check có chỉnh sửa bằng AI thì không làm bằng chứng",
+  "view": {
+   "listing": [
+    {}
+   ],
+   "check": [
+    {
+     "mark": "edited"
+    }
+   ],
+   "code": "right",
+   "name": "right"
+  },
+  "yes": [],
+  "missing": [
+   "proof"
+  ],
+  "score": 0,
+  "level": "insufficient"
+ }
+]

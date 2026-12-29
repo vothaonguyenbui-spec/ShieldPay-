@@ -182,6 +182,7 @@ def to_check(raw: dict, account_type: str, link: str, given: list, today: date) 
         "photos": photos,
         "signals": {k: s for k, s in signals.items() if account_type in RULES["signals"][k]["points"]},
         "reached_page_end": part["old_posts"].get("end_of_page") == "yes",
+        "display_name": _text_of(top.get("display_name")),
     }
 
 

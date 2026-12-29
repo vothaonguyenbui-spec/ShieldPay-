@@ -1,14 +1,13 @@
 'use strict';
 
-/* ShieldPay QuickCheck v0.9 — chỉ lưu khi người dùng chủ động bấm.
- * Kiểm tra tài khoản Facebook (social.js), số điện thoại (phone.js) và tài khoản ngân hàng (bank.js) dùng máy chủ ShieldPay. Các mục khác chạy cục bộ:
- * điểm chỉ là ví dụ mô phỏng, và thông tin người dùng tự nhập không được chấm điểm.
- * KHÔNG phải công cụ xác minh người bán, phân loại lừa đảo hay phát hiện ảnh AI.
+/* ShieldPay QuickCheck v0.13 — chỉ lưu khi người dùng chủ động bấm.
+ * Tệp này lo các màn hình chung: chọn mục, hiện điểm, hồ sơ đã lưu. Mỗi cách kiểm tra nằm ở tệp riêng, xem SERVER_CHECKS.
+ * KHÔNG phải công cụ xác minh người bán hay kết luận lừa đảo.
  */
 (() => {
 
   // ---------------------------------------------------------------
-  // Hằng số & dữ liệu mẫu
+  // Hằng số
   // ---------------------------------------------------------------
 
   const $ = id => document.getElementById(id);
@@ -18,111 +17,29 @@
   const MAX_FILE_BYTES = 8 * 1024 * 1024;
   const assetUrl = path => globalThis.__INLINE_ASSETS?.[path] || path;
 
-  const LEVELS = {
-    low:     { name: 'Ít dấu hiệu',    verdict: 'Ít dấu hiệu đáng lo, vẫn nên tự kiểm tra lại.' },
-    medium:  { name: 'Cần xem xét',    verdict: 'Nên làm rõ trước khi chuyển tiền.' },
-    high:    { name: 'Nhiều dấu hiệu', verdict: 'Nên dừng lại, chưa chuyển tiền.' },
-    unknown: { name: 'Chưa đủ dữ liệu', verdict: 'Chưa thể chấm điểm cho thông tin tự nhập.' }
+  // Các cách kiểm tra, tên giống data-method trong sidepanel.html.
+  const SERVER_CHECKS = {
+    social: ShieldPaySocial, phone: ShieldPayPhone, bank: ShieldPayBank, chat: ShieldPayChat, price: ShieldPayPrice, image: ShieldPayImage,
+    full: ShieldPayFull
   };
 
-  // Cách kiểm tra đã có máy chủ, tên giống data-method trong sidepanel.html. Những cách còn lại vẫn là mô phỏng.
-  const SERVER_CHECKS = { social: ShieldPaySocial, phone: ShieldPayPhone, bank: ShieldPayBank };
+  // Điểm bắt đầu vàng và đỏ, giống rules.json của máy chủ. Hồ sơ mô phỏng lưu từ bản cũ dùng mốc cũ.
+  const MARKS = [20, 45];
+  const OLD_MARKS = [30, 65];
 
-  // Điểm bắt đầu vàng và đỏ. Mục mô phỏng còn dùng mốc cũ, khi làm thật thì theo mốc của máy chủ.
-  const SERVER_MARKS = [20, 45];
-  const MOCK_MARKS = [30, 65];
-
-  // Tên trường chứa thứ được kiểm tra. Ở mục Tài khoản, trường 'bank' là ngân hàng.
-  const mainField = key => key === 'bank' ? 'bankAccount' : key;
+  // Tên trường chứa thứ được kiểm tra. Ở mục Tài khoản, trường 'bank' là ngân hàng. Ở mục Giá, trường 'price' là giá bán.
+  const mainField = key => ({ bank: 'bankAccount', price: 'product', image: 'media' })[key] || key;
 
   // Mức do máy chủ trả về, đổi sang màu đèn. Chưa đủ dữ liệu thì không sáng đèn nào.
   const SERVER_COLORS = { high: 'high', caution: 'medium', few_signs: 'low', none_seen: 'low', official: 'low', insufficient: 'unknown', too_new: 'unknown' };
 
-  const CAT_SHORT = {
-    bank: 'Tài khoản',
-    phone: 'SĐT',
-    social: 'Link người bán',
-    chat: 'Tin nhắn',
-    image: 'Ảnh/video',
-    price: 'Giá'
-  };
-
   const FIELD_NAMES = {
-    value: 'Thông tin', bank: 'Ngân hàng', bankAccount: 'Số tài khoản', phone: 'Số điện thoại',
+    value: 'Thông tin', full: 'Đã kiểm tra', bank: 'Ngân hàng', bankAccount: 'Số tài khoản', phone: 'Số điện thoại',
     social: 'Link người bán', chat: 'Nội dung chat', product: 'Tên sản phẩm', price: 'Giá bán',
     market: 'Giá tham khảo', productLink: 'Link ảnh/video',
-    chatFile: 'Ảnh chat', imageFile: 'Ảnh/video',
+    chatFile: 'Ảnh chat',
     fullChatFile: 'Ảnh chat', fullProductFile: 'Ảnh/video sản phẩm',
-    media: 'Ảnh/video'      // hồ sơ lưu từ bản cũ
-  };
-
-  const SAMPLE_MEDIA = {
-    chat:    { name: 'sample-chat.svg',    path: 'assets/sample-chat.svg',    mime: 'image/svg+xml' },
-    product: { name: 'sample-product.svg', path: 'assets/sample-product.svg', mime: 'image/svg+xml' },
-    video:   { name: 'sample-video.mp4',   path: 'assets/sample-video.mp4',   mime: 'video/mp4' }
-  };
-
-  // Mỗi yếu tố có `short` (hiển thị trên kết quả) và `note` (mô tả đầy đủ, dùng khi sao chép).
-  const SCENARIOS = {
-    low: {
-      bankAccount: 'DEMO-STK-A01', bank: 'MB', phone: 'DEMO-SDT-A01',
-      social: 'https://example.com/seller-demo-a',
-      chat: 'Bạn cọc 30% giữ hàng, nhận hàng kiểm tra rồi chuyển nốt nhé.',
-      product: 'Poster có chữ ký', price: '1610000', market: '1840000',
-      productLink: 'https://example.com/shieldpay-demo/product-a',
-      factors: [
-        { cat: 'social', short: 'Tài khoản người bán khá mới',        note: '6–24 tháng (tình huống mẫu)',                     points: 3,  sev: 'warn' },
-        { cat: 'chat',   short: 'Người bán yêu cầu đặt cọc',          note: 'Đặt cọc một phần (dữ liệu mẫu)',                  points: 7,  sev: 'warn' },
-        { cat: 'price',  short: 'Giá hợp lý so với giá tham khảo', note: 'Thấp hơn khoảng 13% trong bảng giá giả lập',      points: 0,  sev: 'good' },
-        { cat: 'price',  short: 'Giá trị giao dịch vừa phải',      note: '1.610.000đ (mẫu)',                                points: 0,  sev: 'good' },
-        { cat: 'bank',   short: 'Tên chủ STK khác tên người bán',     note: 'Không khớp trong tình huống hư cấu',              points: 10, sev: 'bad'  },
-        { cat: 'chat',   short: 'Tin nhắn chưa có từ ngữ lạ',      note: 'Chưa có từ ngữ đáng chú ý theo quy tắc mẫu',      points: 0,  sev: 'good' },
-        { cat: 'phone',  short: 'SĐT chưa bị báo cáo',             note: 'Chưa có báo cáo trùng trong dữ liệu hư cấu',      points: 0,  sev: 'good' },
-        { cat: 'social', short: 'Từng giao dịch thành công (mẫu)', note: '9 giao dịch hoàn thành, CHỈ LÀ DỮ LIỆU MẪU',      points: -8, sev: 'good' }
-      ],
-      advice: [
-        'Hỏi vì sao tên chủ tài khoản khác tên người bán.',
-        'Xem bằng chứng sản phẩm trước khi đặt cọc.'
-      ]
-    },
-
-    medium: {
-      bankAccount: 'DEMO-STK-B02', bank: 'VCB', phone: 'DEMO-SDT-B02',
-      social: 'https://example.com/seller-demo-b',
-      chat: 'Chuyển cọc trong 10 phút giúp mình, có khách khác đang hỏi. Mình gửi proof sau.',
-      product: 'Photocard bản giới hạn', price: '550000', market: '850000',
-      productLink: 'https://example.com/shieldpay-demo/product-b',
-      factors: [
-        { cat: 'chat',   short: 'Người bán giục đặt cọc trong 10 phút',  note: 'Yêu cầu đặt cọc trong 10 phút (mẫu)',           points: 20, sev: 'warn' },
-        { cat: 'bank',   short: 'Thông tin nhận tiền không nhất quán', note: 'Không nhất quán trong tình huống hư cấu',       points: 16, sev: 'bad'  },
-        { cat: 'price',  short: 'Giá thấp hơn nhiều so với tham khảo', note: 'Chênh lệch lớn trong bộ giá giả lập',           points: 10, sev: 'warn' },
-        { cat: 'social', short: 'Chưa xác minh được trang người bán',     note: 'Chưa có nguồn xác minh độc lập trong bản mô phỏng',     points: 0,  sev: 'neutral' },
-        { cat: 'image',  short: 'Chưa xác minh được nguồn ảnh',        note: 'Ảnh chưa được xác minh, không suy luận thật/AI', points: 0,  sev: 'neutral' }
-      ],
-      advice: [
-        'Yêu cầu thêm bằng chứng và xác minh người nhận tiền.',
-        'Tạm hoãn chuyển khoản đến khi làm rõ.'
-      ]
-    },
-
-    high: {
-      bankAccount: 'DEMO-STK-C03', bank: 'TCB', phone: 'DEMO-SDT-C03',
-      social: 'https://example.com/seller-demo-c',
-      chat: 'PHẢI chuyển đủ tiền trong 5 phút mới giữ được hàng. Không có thời gian gửi proof.',
-      product: 'Vé concert bản giới hạn', price: '400000', market: '1100000',
-      productLink: 'https://example.com/shieldpay-demo/product-c',
-      factors: [
-        { cat: 'bank',   short: 'STK từng bị báo cáo',                  note: 'Có báo cáo đã gán nhãn trong bộ dữ liệu HƯ CẤU', points: 40, sev: 'bad'  },
-        { cat: 'chat',   short: 'Bị giục chuyển tiền trong 5 phút',     note: 'Bị thúc giục chuyển khoản trong 5 phút (mẫu)',   points: 20, sev: 'warn' },
-        { cat: 'social', short: 'Thông tin tài khoản không nhất quán',  note: 'Chi tiết tài khoản trong tình huống hư cấu',     points: 12, sev: 'bad'  },
-        { cat: 'image',  short: 'Ảnh có dấu hiệu trùng nguồn khác',     note: 'Giả lập cảnh báo ảnh trùng nguồn, chưa có phát hiện thật', points: 10, sev: 'warn' },
-        { cat: 'price',  short: 'Giá thấp bất thường so với tham khảo', note: '400.000đ so với giá tham khảo 1.100.000đ (mẫu)', points: 0,  sev: 'neutral' }
-      ],
-      advice: [
-        'Chưa chuyển tiền khi chưa xác minh độc lập.',
-        'Kiểm tra lại tài khoản, nguồn ảnh và điều kiện giao dịch.'
-      ]
-    }
+    media: 'Ảnh/video', imageFile: 'Ảnh/video'      // imageFile: hồ sơ lưu từ bản cũ
   };
 
 
@@ -131,8 +48,8 @@
   // ---------------------------------------------------------------
 
   let mode = 'bank';
-  let sampleKey = null;            // bộ mẫu đang chọn: 'low' | 'medium' | 'high' | null
   let reminded = '';               // câu nhắc vừa hiện, bấm Kiểm tra lần nữa thì bỏ qua
+  let isInside = false;            // đang xem một mục của Nhập nhiều mục, mở từ kết quả chung
   let currentResult = null;
   let currentSavedId = null;
   let selectedSavedId = null;
@@ -143,10 +60,6 @@
   let toastTimeout = null;
 
   const MEDIA_KEYS = {
-    chatFile:        ['chatFile',         'chatPreview'],
-    imageFile:       ['imageFile',        'imagePreview'],
-    fullChatFile:    ['fullChatFile',     'fullChatPreview'],
-    fullProductFile: ['fullProductFile',  'fullProductPreview'],
     proof:           ['proofFile',        'proofPreview']
   };
 
@@ -184,7 +97,7 @@
 
   function levelOf(score) {
     if (score === null || score === undefined) return 'unknown';
-    return score >= MOCK_MARKS[1] ? 'high' : score >= MOCK_MARKS[0] ? 'medium' : 'low';
+    return score >= OLD_MARKS[1] ? 'high' : score >= OLD_MARKS[0] ? 'medium' : 'low';
   }
 
   function colorOf(result) { return result?.color || levelOf(result?.score); }
@@ -214,64 +127,7 @@
       btn.setAttribute('aria-pressed', String(on));
       $(btn.dataset.method + 'Panel').hidden = !on;
     }
-    $('sampleBar').hidden = next in SERVER_CHECKS;
-    $('codeWrap').hidden = !(next in SERVER_CHECKS);
-    pickSample(sampleOf(readData()));
-  }
-
-  function pickSample(key) {
-    sampleKey = key;
-    $$('.chip').forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.sample === key)));
-  }
-
-  function sampleMedia(which, kind) {
-    const m = SAMPLE_MEDIA[kind];
-    setMedia(which, { kind: 'sample', name: m.name, path: m.path, mime: m.mime, size: 0, scenario: sampleKey });
-  }
-
-  // Một chạm: điền toàn bộ trường của mục mô phỏng đang chọn bằng bộ mẫu.
-  function fillSample(key) {
-    pickSample(key);
-    cleanError();
-    const sc = SCENARIOS[key];
-
-    if (mode === 'chat') {
-      $('chatText').value = sc.chat;
-      sampleMedia('chatFile', 'chat');
-    } else if (mode === 'image') {
-      sampleMedia('imageFile', 'product');
-    } else if (mode === 'price') {
-      $('productInput').value = sc.product;
-      $('priceInput').value = Number(sc.price).toLocaleString('vi-VN');
-      $('marketInput').value = Number(sc.market).toLocaleString('vi-VN');
-    } else if (mode === 'full') {
-      $('fullBankAccount').value = sc.bankAccount;
-      $('fullBank').value = sc.bank;
-      $('fullPhone').value = sc.phone;
-      $('fullSocial').value = sc.social;
-      $('fullChat').value = sc.chat;
-      sampleMedia('fullChatFile', 'chat');
-      sampleMedia('fullProductFile', 'product');
-      $('fullProductLink').value = sc.productLink;
-      $('fullProduct').value = sc.product;
-      $('fullPrice').value = Number(sc.price).toLocaleString('vi-VN');
-      $('fullMarket').value = Number(sc.market).toLocaleString('vi-VN');
-      // Thu gọn các nhóm (dấu ✓ cho biết nhóm nào đã có dữ liệu), chỉ mở nhóm đầu.
-      $$('#fullPanel .fieldgroup').forEach((g, i) => { g.open = i === 0; });
-    }
-
-    syncGroups();
-    toast('Đã điền mẫu ' + { low: 'A', medium: 'B', high: 'C' }[key] + '. Bấm Kiểm tra.');
-  }
-
-  // Dấu ✓ trên nhóm đã có dữ liệu (chế độ Nhập nhiều mục)
-  function syncGroups() {
-    $$('#fullPanel .fieldgroup').forEach(group => {
-      const typed = Array.from(group.querySelectorAll('input:not([type=file]),textarea,select'))
-        .some(n => n.value.trim() !== '');
-      const attached = Array.from(group.querySelectorAll('.media-preview')).some(p => !p.hidden);
-      group.querySelector('.gcheck').hidden = !(typed || attached);
-    });
+    ShieldPayFull.arrange(next === 'full');
   }
 
   function setMedia(which, value) {
@@ -284,12 +140,11 @@
 
     if (!value) {
       preview.hidden = true;
-      syncGroups();
       return;
     }
 
     const caption = document.createElement('b');
-    caption.textContent = (value.kind === 'sample' ? 'Mẫu: ' : '') + value.name;
+    caption.textContent = value.name;
 
     const remove = document.createElement('button');
     remove.type = 'button';
@@ -299,15 +154,8 @@
 
     preview.append(caption, remove);
 
-    let url = null;
-    if (value.kind === 'sample') {
-      url = assetUrl(value.path);
-    } else if (value.file) {
-      url = URL.createObjectURL(value.file);
-      value.objectUrl = url;
-    }
-
-    if (url) {
+    if (value.file) {
+      const url = value.objectUrl = URL.createObjectURL(value.file);
       const node = value.mime.startsWith('video/') ? document.createElement('video') : document.createElement('img');
       node.src = url;
       if (node.tagName === 'VIDEO') {
@@ -322,150 +170,6 @@
 
     preview.hidden = false;
     if ($(inputId)) $(inputId).value = '';
-    syncGroups();
-  }
-
-
-  // ---------------------------------------------------------------
-  // Mục mô phỏng: đọc dữ liệu, kiểm tra hợp lệ, chấm điểm mẫu
-  // ---------------------------------------------------------------
-
-  function isUrl(value) {
-    try {
-      const u = new URL(value);
-      return (u.protocol === 'https:' || u.protocol === 'http:') && Boolean(u.hostname);
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function numberValue(value) { return String(value || '').replace(/[^0-9]/g, ''); }
-
-  function readData() {
-    const values = {};
-    const categories = new Set();
-
-    const add = (key, val, cat) => {
-      if (val !== undefined && val !== null && String(val).trim() !== '') {
-        values[key] = String(val).trim();
-        categories.add(cat);
-      }
-    };
-
-    const attachments = {};
-    const put = (key, cat) => {
-      if (activeFiles[key]) {
-        attachments[key] = { ...activeFiles[key] };
-        delete attachments[key].objectUrl;
-        categories.add(cat);
-      }
-    };
-
-    if (mode === 'full') {
-      add('bankAccount', $('fullBankAccount').value, 'bank');
-      if (values.bankAccount) add('bank', $('fullBank').value, 'bank');
-      add('phone', $('fullPhone').value, 'phone');
-      add('social', $('fullSocial').value, 'social');
-      add('chat', $('fullChat').value, 'chat');
-      put('fullChatFile', 'chat');
-      put('fullProductFile', 'image');
-      add('productLink', $('fullProductLink').value, 'image');
-      add('product', $('fullProduct').value, 'price');
-      add('price', $('fullPrice').value, 'price');
-      add('market', $('fullMarket').value, 'price');
-
-    } else if (mode === 'chat') {
-      add('chat', $('chatText').value, 'chat');
-      put('chatFile', 'chat');
-
-    } else if (mode === 'image') {
-      put('imageFile', 'image');
-
-    } else if (mode === 'price') {
-      add('product', $('productInput').value, 'price');
-      add('price', $('priceInput').value, 'price');
-      add('market', $('marketInput').value, 'price');
-    }
-
-    return { values, attachments, categories: [...categories] };
-  }
-
-  function validate(input) {
-    const { values, attachments } = input;
-
-    if (!Object.keys(values).length && !Object.keys(attachments).length) {
-      return 'Hãy nhập thông tin hoặc bấm A, B, C để dùng mẫu.';
-    }
-    if (values.social && !isUrl(values.social)) return 'Đây chưa phải link trang người bán. Mở trang của họ rồi chép link trên thanh địa chỉ.';
-    if (values.bankAccount && !/^((?=(?:.*[0-9]){6})[0-9A-Z]{6,25}|DEMO-STK-[A-Z0-9]+)$/i.test(values.bankAccount.replace(/[\s.]|-(?=\d)/g, ''))) return 'Số tài khoản cần từ 6 đến 25 ký tự, chỉ gồm chữ số và chữ cái không dấu.';
-    if (values.phone && !/^DEMO-SDT-[A-Z0-9]+$/i.test(values.phone)) {
-      const { error } = ShieldPayPhoneNumber.parse(values.phone);
-      if (error) return error;
-    }
-    if (values.productLink && !isUrl(values.productLink)) return 'Link ảnh/video chưa hợp lệ.';
-    if (values.price && Number(numberValue(values.price)) <= 0) return 'Giá người bán đưa ra phải lớn hơn 0.';
-    if (values.market && Number(numberValue(values.market)) <= 0) return 'Giá bạn biết chưa hợp lệ.';
-    return '';
-  }
-
-  // Bộ mẫu trùng khớp với mọi thứ đã nhập, hoặc null. Chỉ khi đó mới được chấm điểm.
-  function sampleOf({ values, attachments }) {
-    const fields = Object.entries(values);
-    const media = Object.values(attachments);
-    if (!fields.length && !media.length) return null;
-    const same = (name, value, expected) => name === 'price' || name === 'market' ? numberValue(value) === expected : value === expected;
-    return Object.keys(SCENARIOS).find(key =>
-      fields.every(([name, value]) => same(name, value, SCENARIOS[key][name])) &&
-      media.every(m => m.kind === 'sample' && m.scenario === key)) || null;
-  }
-
-  function summarizeInput(data) {
-    const v = data.values;
-    if (v.social) return v.social;
-    if (v.bankAccount) return 'STK ' + v.bankAccount + (v.bank ? ' · ' + v.bank : '');
-    if (v.phone) return v.phone;
-    if (v.product) return v.product + (v.price ? ' · ' + v.price + 'đ' : '');
-    if (v.chat) return 'Nội dung chat đã nhập';
-    const files = Object.values(data.attachments);
-    if (files.length) return files.map(x => x.name).join(', ');
-    return 'Hồ sơ kiểm tra';
-  }
-
-  function constructResult(data) {
-    const sample = sampleOf(data);
-    const demo = Boolean(sample);
-    const cats = new Set(data.categories);
-    let factors = [];
-    let score = null;
-
-    if (demo) {
-      const sc = SCENARIOS[sample];
-      factors = sc.factors.filter(f => cats.has(f.cat)).map(f => ({ ...f }));
-      if (!factors.length) {
-        factors = [{ short: 'Chưa có dấu hiệu nào trong dữ liệu mẫu', note: '', points: 0, sev: 'good' }];
-      }
-      score = Math.max(0, Math.min(100, factors.reduce((sum, f) => sum + f.points, 0)));
-    } else {
-      factors = [
-        { short: 'Chưa có nguồn đối chiếu để chấm điểm', note: 'Mục này còn mô phỏng, chưa kết nối hệ thống tra cứu thật.', points: null, sev: 'neutral' },
-        { short: 'Chưa có điểm không có nghĩa là an toàn', note: '', points: null, sev: 'neutral' }
-      ];
-    }
-
-    return {
-      mode,
-      scenario: sample,
-      demo,
-      score,
-      factors,
-      data,
-      scope: [...cats],
-      createdAt: Date.now(),
-      target: summarizeInput(data),
-      advices: demo
-        ? SCENARIOS[sample].advice
-        : ['Tự đối chiếu qua nguồn đáng tin trước khi chuyển tiền.', 'Bấm A, B, C ở màn hình nhập để xem mẫu có điểm.']
-    };
   }
 
 
@@ -503,7 +207,7 @@
     const level = colorOf(r);
 
     // Màu đèn giao thông cho toàn trang kết quả
-    for (const key of Object.keys(LEVELS)) {
+    for (const key of ['low', 'medium', 'high', 'unknown']) {
       $('page-result').classList.toggle('lvl-' + key, key === level);
       $('scoreCard').classList.toggle('lvl-' + key, key === level);
     }
@@ -511,50 +215,23 @@
     $('targetSummary').textContent = r.target;
     $('scoreValue').textContent = r.score === null ? '—' : String(r.score);
     $('barFill').style.width = r.score === null ? '0%' : r.score + '%';
-    $('scoreStatus').textContent = r.label || LEVELS[level].name;
-    $('verdict').textContent = r.verdict || (r.demo ? 'Dữ liệu mẫu. ' : '') + LEVELS[level].verdict;
+    $('scoreStatus').textContent = r.label;
+    $('verdict').textContent = r.verdict;
 
     // Hai vạch trên dải điểm
-    const [amber, red] = r.label ? SERVER_MARKS : MOCK_MARKS;
+    const [amber, red] = MARKS;
     $('scoreCard').style.setProperty('--amber', amber + '%');
     $('scoreCard').style.setProperty('--red', red + '%');
     $('markAmber').textContent = 'vàng từ ' + amber;
     $('markRed').textContent = 'đỏ từ ' + red;
 
-    // Kết quả thật nói đã tra được mấy nơi, kết quả mô phỏng chỉ nói các mục đã nhập
+    // Đã tra được mấy nơi, là những nơi nào
     $('places').hidden = !r.places;
     $('places').replaceChildren(...placeLines(r.places).map((line, i) => {
       const node = document.createElement(i ? 'span' : 'b');
       node.textContent = line;
       return node;
     }));
-    $('scope').hidden = Boolean(r.label);
-    const chips = $('coverageChips');
-    chips.replaceChildren();
-    for (const cat of r.scope) {
-      const chip = document.createElement('span');
-      chip.textContent = CAT_SHORT[cat] || cat;
-      chips.append(chip);
-    }
-
-    // Trọng điểm = yếu tố cộng nhiều điểm nhất
-    const items = r.factors.map((f, i) => ({ ...f, i }));
-    const top = items.filter(f => f.points > 0).sort((a, b) => b.points - a.points || a.i - b.i)[0] || null;
-    const rest = items
-      .filter(f => f !== top)
-      .sort((a, b) => (b.points ?? -999) - (a.points ?? -999) || a.i - b.i);
-
-    // Kết quả từ máy chủ có danh sách dấu hiệu riêng do shared/review.js vẽ.
-    $('focusBox').hidden = !top || Boolean(r.label);
-    if (top) {
-      $('focusText').textContent = top.short;
-      $('focusPoints').textContent = signed(top.points);
-    }
-
-    $('factorBox').hidden = rest.length === 0 || Boolean(r.label);
-    $('factorTitle').textContent = top ? 'Các yếu tố khác' : 'Lý do';
-
-    $('factorList').replaceChildren(...rest.map(factorRow));
 
     // Nên làm gì
     const advice = $('adviceList');
@@ -573,41 +250,40 @@
     }
 
     // Cách tính điểm (thu gọn)
-    if (r.formula) {
-      $('scoreFormula').textContent = r.formula;
-    } else if (r.demo) {
-      const terms = r.factors.filter(f => f.points).map(f => signed(f.points));
-      const sum = r.factors.reduce((a, f) => a + f.points, 0);
-      $('scoreFormula').textContent =
-        'Điểm = ' + (terms.length ? terms.join(' ') : '0') + ' = ' + sum +
-        (sum !== r.score ? ' → giữ trong khoảng 0–100: ' + r.score : '') +
-        '. Chỉ áp dụng cho dữ liệu mẫu.';
-    } else {
-      $('scoreFormula').textContent = 'Chưa chấm điểm vì chưa có nguồn đối chiếu thật.';
-    }
+    $('scoreFormula').textContent = r.formula;
 
     $('saveBtn').querySelector('span').textContent = currentSavedId ? 'Đã lưu · Mở hồ sơ' : 'Lưu hồ sơ';
   }
 
+  // Màu và chữ của một mức, ví dụ chấm vàng "25 điểm".
+  function levelPill(level, text) {
+    const pill = document.createElement('span');
+    pill.className = 'lvlpill';
+    const dot = document.createElement('span');
+    dot.className = 'dot ' + ({ low: 'good', medium: 'warn', high: 'bad' }[level] || '');
+    const label = document.createElement('span');
+    label.textContent = text;
+    pill.append(dot, label);
+    return pill;
+  }
+
   // Kết quả từ máy chủ, mức và điểm do máy chủ quyết định. key là tên cách kiểm tra, target là thứ được kiểm tra.
   // corrected: người mua vừa sửa một dấu hiệu, nên giữ nguyên chỗ đang xem và cập nhật hồ sơ đã lưu.
-  async function showServerResult(key, target, result, corrected) {
+  // inside: đây là một mục của Nhập nhiều mục, nên chỉ để xem và sửa. Lưu và sao chép thì làm ở kết quả chung.
+  async function showServerResult(key, target, result, corrected, inside = false) {
     const points = result.signals.map(s => s.points);
     const next = {
       mode: key,
-      scenario: null,
-      demo: false,
       level: result.level,
       label: result.label,
       color: SERVER_COLORS[result.level] || 'unknown',
       verdict: result.verdict,
       score: SERVER_COLORS[result.level] === 'unknown' ? null : result.score,
       formula: result.formula || (points.length ? 'Điểm = ' + points.join(' + ') + ' = ' + points.reduce((a, b) => a + b, 0) + '. ' : 'Không có dấu hiệu nào được cộng điểm. ') +
-        'Đỏ: có một dấu hiệu mạnh, hoặc từ 45 điểm với ít nhất hai dấu hiệu vừa, trong đó có người tố hoặc cảnh báo. Vàng: từ 20 điểm. ' +
+        'Đỏ: có một dấu hiệu mạnh, hoặc từ 45 điểm với ít nhất hai dấu hiệu vừa, trong đó có ' + (SERVER_CHECKS[key].direct || 'người tố hoặc cảnh báo') + '. Vàng: từ 20 điểm. ' +
         (SERVER_CHECKS[key].scoring || 'Xanh: dưới 20 điểm và đọc đủ ảnh. Thiếu ảnh hoặc không đọc rõ dấu hiệu quan trọng thì đèn không sáng.'),
-      factors: result.signals.map(s => ({ cat: key, short: s.label, note: s.quote || '', points: s.points, sev: s.strength === 'strong' ? 'bad' : 'warn' })),
+      factors: [...result.signals, ...(result.light || [])].map(s => ({ cat: key, short: s.label, note: s.quote || '', points: s.points, sev: s.strength === 'strong' ? 'bad' : 'warn' })),
       data: { values: { [mainField(key)]: target }, attachments: {}, categories: [key] },
-      scope: [key],
       createdAt: Date.now(),
       target,
       tag: result.tag,
@@ -615,13 +291,20 @@
       saved: result.saved,
       advices: result.advice
     };
-    if (!corrected) {
+    isInside = inside;
+    $('editCheck').textContent = inside ? '← Kết quả chung' : '← Sửa thông tin';
+    $('resultActions').hidden = inside;
+    if (!corrected && !inside) {
       openResult(next);
       return;
     }
     currentResult = next;
     renderResult();
-    if (!currentSavedId) return;
+    if (inside && !corrected) {
+      window.scrollTo(0, 0);
+      $('resultHeading').focus({ preventScroll: true });
+    }
+    if (!currentSavedId || inside) return;
     try {
       const row = await transact('checks', 'get', currentSavedId);
       if (row) await transact('checks', 'put', { ...row, updatedAt: Date.now(), result: savedDataSnapshot() });
@@ -637,13 +320,8 @@
     showServerResult(key, target, result, false);
   }
 
-  function showResult(data) {
-    ShieldPayReview.stop();
-    ShieldPayReview.hideReview();
-    openResult(constructResult(data));
-  }
-
   function openResult(result) {
+    $('resultActions').hidden = false;
     currentResult = result;
     currentSavedId = null;
     $('resultTab').disabled = false;
@@ -808,16 +486,7 @@
       const date = document.createElement('span');
       date.textContent = formatDate(r.createdAt);
 
-      const level = colorOf(r.result);
-      const pill = document.createElement('span');
-      pill.className = 'lvlpill';
-      const dot = document.createElement('span');
-      dot.className = 'dot ' + ({ low: 'good', medium: 'warn', high: 'bad' }[level] || '');
-      const label = document.createElement('span');
-      label.textContent = scoreText(r.result);
-      pill.append(dot, label);
-
-      meta.append(date, pill);
+      meta.append(date, levelPill(colorOf(r.result), scoreText(r.result)));
 
       const state = document.createElement('span');
       state.className = 'itemstatus';
@@ -1021,7 +690,6 @@
         createdAt: Date.now(),
         rating,
         comment: $('ratingComment').value.trim(),
-        scenario: currentResult?.demo ? currentResult.scenario : 'custom',
         mode: currentResult?.mode || mode
       });
       toast('Đã lưu đánh giá trên máy này.');
@@ -1044,7 +712,6 @@
     for (const check of Object.values(SERVER_CHECKS)) check.reset();
 
     setMode(mode);
-    syncGroups();
     ShieldPayReview.stop();
     ShieldPayReview.hideReview();
     nav('home');
@@ -1057,8 +724,8 @@
     const day = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(r.createdAt);
     const asks = r.factors.filter(f => f.points > 0).map(f => /^\p{Lu}\p{Lu}/u.test(f.short) ? f.short : f.short[0].toLowerCase() + f.short.slice(1));
     const text = [
-      `ShieldPay ${r.label ? 'tra' : 'mô phỏng'} ngày ${day}: ${r.tag || r.target.replace(/\d{5,}/g, digits => '...' + digits.slice(-4))}`,
-      r.places ? [r.places.done, r.places.undone].filter(Boolean).join('. ') + '.' : `Kết quả: ${r.label || LEVELS[levelOf(r.score)].name}.`,
+      `ShieldPay tra ngày ${day}: ${r.tag || r.target.replace(/\d{5,}/g, digits => '...' + digits.slice(-4))}`,
+      r.places ? [r.places.done, r.places.undone].filter(Boolean).join('. ') + '.' : `Kết quả: ${r.label}.`,
       asks.length ? `Cần hỏi thêm: ${asks.join('; ')}.` : '',
       'Đây không phải kết luận người này lừa đảo.'
     ].filter(Boolean).join('\n');
@@ -1082,18 +749,24 @@
    *                              cần hỏi máy chủ, bốn trường đầu xem ShieldPayReview.read. consent là tên hộp hỏi đồng ý.
    *                              remind (không bắt buộc) là câu chỉ nhắc một lần, bấm Kiểm tra lần nữa thì cho qua */
   function run(key) {
+    if (SERVER_CHECKS[key].run) return SERVER_CHECKS[key].run();
     const ready = SERVER_CHECKS[key].prepare();
     if (ready.error) return showError(ready.error);
     if (ready.result) return showLocalResult(key, ready.target, ready.result);
     if (!ShieldPayTools.inviteCode()) return showError('Hãy nhập mã mời dùng thử.');
-    if (ready.remind && ready.remind !== reminded) {
-      reminded = ready.remind;
-      return showError(ready.remind);
-    }
+    if (remindOnce(ready.remind)) return;
     ShieldPayTools.withConsent(ready.consent, () => {
       ShieldPayTools.keepCode();
       ShieldPayReview.read(ready.method, ready.target, ready.data, ready.shots);
     });
+  }
+
+  // Nhắc một lần. Trả về true khi vừa nhắc, để dừng ở đó.
+  function remindOnce(text) {
+    if (!text || text === reminded) return false;
+    reminded = text;
+    showError(text);
+    return true;
   }
 
   // Điền hộ người dùng, và báo cho các phần khác như khi họ tự gõ.
@@ -1103,16 +776,26 @@
   }
 
 
+  // Mở mục Tài khoản hoặc SĐT với số lấy từ đoạn chat.
+  function openCheck(key, value, bank) {
+    // Đang xem một mục của Nhập nhiều mục thì điền vào nhóm cùng màn hình đó.
+    if (isInside || mode === 'full') {
+      ShieldPayFull.openGroup(key);
+    } else {
+      nav('home');
+      setMode(key);
+    }
+    if (key === 'bank') $('bankPick').value = bank || '';
+    fill(key === 'bank' ? 'bankNumber' : 'phoneNumber', value);
+  }
+
+
   // ---------------------------------------------------------------
   // Gắn sự kiện
   // ---------------------------------------------------------------
 
   $$('[data-page]').forEach(btn => btn.addEventListener('click', () => nav(btn.dataset.page)));
   $$('[data-method]').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.method)));
-  $$('[data-sample]').forEach(btn => btn.addEventListener('click', () => fillSample(btn.dataset.sample)));
-
-  $('fullPanel').addEventListener('input', syncGroups);
-  $('fullPanel').addEventListener('change', syncGroups);
 
   $$('[data-paste]').forEach(btn => btn.addEventListener('click', async () => {
     try {
@@ -1130,11 +813,6 @@
     fill(btn.dataset.tab, url);
     toast('Đã lấy link trang đang mở.');
   }));
-
-  $('sampleVideo').addEventListener('click', () => {
-    if (!sampleKey) pickSample('low');
-    sampleMedia('imageFile', 'video');
-  });
 
   for (const [key, [inputId]] of Object.entries(MEDIA_KEYS)) {
     $(inputId).addEventListener('change', event => {
@@ -1159,13 +837,10 @@
   $('checkForm').addEventListener('click', event => { if (event.target.closest('button')) cleanError(); });
   $('checkForm').addEventListener('submit', event => {
     event.preventDefault();
-    if (mode in SERVER_CHECKS) return run(mode);
-    const data = readData();
-    const error = validate(data);
-    if (error) showError(error); else showResult(data);
+    run(mode);
   });
 
-  $('editCheck').addEventListener('click', () => nav('home'));
+  $('editCheck').addEventListener('click', () => isInside ? ShieldPayFull.back() : nav('home'));
 
   $('saveBtn').addEventListener('click', () => {
     if (currentSavedId) {
@@ -1208,14 +883,11 @@
   // Khởi động
   // ---------------------------------------------------------------
 
-  const functions = { nav, toast, showError, showResult: showServerResult, showLocalResult };
+  const functions = {
+    nav, setMode, toast, showError, remindOnce, run, showResult: showServerResult, showLocalResult, openCheck,
+    levelPill: (level, text) => levelPill(SERVER_COLORS[level], text)
+  };
   for (const part of [ShieldPayTools, ShieldPayPhotos, ...Object.values(SERVER_CHECKS), ShieldPayReview]) part.init(functions);
-  // Mục nào chưa có máy chủ thì ghi rõ là mô phỏng.
-  $$('.method').filter(btn => !(btn.dataset.method in SERVER_CHECKS)).forEach(btn => {
-    const tag = document.createElement('small');
-    tag.textContent = 'Mô phỏng';
-    btn.append(tag);
-  });
   setMode('bank');
   updateStars();
   updateCounter();

@@ -25,10 +25,25 @@ from shieldpay.bank import names
 from shieldpay.bank.scoring import RULES as BANK_RULES
 from shieldpay.bank.scoring import read_answers as read_bank_answers
 from shieldpay.bank.scoring import score_bank
+from shieldpay.chat.reading import clean_lines, read_chat
+from shieldpay.chat.scoring import RULES as CHAT_RULES
+from shieldpay.chat.scoring import read_answers as read_chat_answers
+from shieldpay.chat.scoring import score_chat
+from shieldpay.full.scoring import flat, score_full
+from shieldpay.image import ai_marks, matches
+from shieldpay.image.look import look_at
+from shieldpay.image.pictures import to_jpeg
+from shieldpay.image.scoring import RULES as IMAGE_RULES
+from shieldpay.image.scoring import score_image
+from shieldpay.image.scoring import read_answers as read_image_answers
 from shieldpay.phone import websearch
 from shieldpay.phone.scoring import RULES as PHONE_RULES
 from shieldpay.phone.scoring import read_answers as read_phone_answers
 from shieldpay.phone.scoring import score_phone
+from shieldpay.price import lookup as prices
+from shieldpay.price.scoring import RULES as PRICE_RULES
+from shieldpay.price.scoring import read_answers as read_price_answers
+from shieldpay.price.scoring import score_price
 from shieldpay.shared.images import BadImage
 from shieldpay.shared.providers import AiError, used_up
 from shieldpay.shared.records import OUTCOMES, Store
@@ -39,12 +54,14 @@ from shieldpay.social.scoring import RULES as SOCIAL_RULES
 from shieldpay.social.scoring import score_account
 
 # Mỗi cách kiểm tra có một hàm chấm điểm. Thêm vào đây thì có sẵn lệnh chấm lại và lưu bản ghi.
-SCORERS = {"social": score_account, "phone": score_phone, "bank": score_bank}
+SCORERS = {"social": score_account, "phone": score_phone, "bank": score_bank, "chat": score_chat, "price": score_price, "image": score_image,
+           "full": score_full}
 
 MAX_IMAGES = 12
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_READ_BYTES = 30 * 1024 * 1024  # Cloud Run nhận tối đa 32 MB một yêu cầu
 MAX_SMALL_BYTES = 64 * 1024
+MAX_CHAT_BYTES = 256 * 1024
 VIETNAM = timezone(timedelta(hours=7))
 
 INVITE_CODES = [c.strip() for c in os.environ.get("SHIELDPAY_INVITE_CODES", "").split(",") if c.strip()]
@@ -54,6 +71,13 @@ CHECKS_PER_DAY = int(os.environ.get("SHIELDPAY_CHECKS_PER_DAY", "120"))
 SEARCHES_PER_DAY = int(os.environ.get("SHIELDPAY_SEARCHES_PER_DAY", "30"))
 # Casso cho cá nhân 500 lượt tra tên, chỉ cấp một lần.
 NAMES_PER_DAY = int(os.environ.get("SHIELDPAY_NAMES_PER_DAY", "20"))
+# Google Vision tặng 1.000 ảnh mỗi tháng rồi tính tiền vào thẻ, nên phải tự dừng trước mức đó.
+PICTURES_PER_DAY = int(os.environ.get("SHIELDPAY_PICTURES_PER_DAY", "30"))
+PICTURES_PER_MONTH = int(os.environ.get("SHIELDPAY_PICTURES_PER_MONTH", "900"))
+# Sightengine tặng 400 ảnh mỗi tháng, tối đa 100 ảnh mỗi ngày.
+AI_PICTURES_PER_DAY = int(os.environ.get("SHIELDPAY_AI_PICTURES_PER_DAY", "60"))
+AI_PICTURES_PER_MONTH = int(os.environ.get("SHIELDPAY_AI_PICTURES_PER_MONTH", "380"))
+MAX_PICTURES = 6
 store = Store(os.environ.get("SHIELDPAY_DB", "shieldpay.db"))
 
 log = logging.getLogger("uvicorn.error")
@@ -159,8 +183,11 @@ async def read_social(request: Request) -> dict:
                                   read_account, files, account_type, link, today())
     if check is None:
         check = {"account_type": account_type, **blank_check(SOCIAL_RULES, account_type, list(files)), "reached_page_end": False}
+    # Tên chỉ trả về máy người mua, để so với tên chủ tài khoản ở Nhập nhiều mục. Không lưu, không ghi nhật ký.
+    display_name = check.pop("display_name", "")
     check = {"read_by": "ai", **check}
-    return {"check": check, "questions": questions(SOCIAL_RULES, check), "problem": problem, "result": score_account(check)}
+    return {"check": check, "questions": questions(SOCIAL_RULES, check), "problem": problem, "result": score_account(check),
+            "display_name": display_name}
 
 
 def told_answer(method: str, rules: dict, check: dict) -> dict:
@@ -171,7 +198,7 @@ def told_answer(method: str, rules: dict, check: dict) -> dict:
 
 
 async def find_on_web(method: str, code: str, finder, *args) -> dict:
-    """Tìm bài tố trên web. status: ok, off (chưa có khóa), limit (hết lượt) hoặc error. Không lưu số."""
+    """Tìm trên web. status: ok, off (chưa có khóa), limit (hết lượt) hoặc error. Không lưu thứ được tìm."""
     posts, status = [], "ok"
     if not websearch.enabled():
         status = "off"
@@ -250,6 +277,107 @@ async def name_bank(request: Request) -> dict:
     return {"status": status, "name": name}
 
 
+@app.post("/v1/chat/read")
+async def read_chat_signs(request: Request) -> dict:
+    """Lệnh này không cần và không nhận chữ nào của đoạn chat."""
+    invite_code(request)
+    return told_answer("chat", CHAT_RULES, read_chat_answers(await body(request, MAX_SMALL_BYTES)))
+
+
+@app.post("/v1/chat/assist")
+async def assist_chat(request: Request) -> dict:
+    """AI đọc đoạn chat đã che. found là {mã dấu hiệu: câu trích}. Không lưu và không ghi nhật ký đoạn chat."""
+    code = invite_code(request)
+    sent = await body(request, MAX_CHAT_BYTES)
+    lines, paid = clean_lines(sent.get("lines")), sent.get("paid")
+    if not isinstance(paid, bool):
+        raise HTTPException(400, "Dữ liệu gửi lên sai khuôn")
+    found, problem = await run_ai("chat", code, 0, read_chat, lines, paid)
+    return {"found": found or {}, "problem": problem}
+
+
+@app.post("/v1/price/read")
+async def read_price(request: Request) -> dict:
+    """Lệnh này không cần và không nhận tên món hay số tiền."""
+    invite_code(request)
+    return told_answer("price", PRICE_RULES, read_price_answers(await body(request, MAX_SMALL_BYTES)))
+
+
+@app.post("/v1/price/search")
+async def search_price(request: Request) -> dict:
+    code = invite_code(request)
+    sent = await body(request, MAX_SMALL_BYTES)
+    product = prices.clean_name(sent["product"]) if isinstance(sent.get("product"), str) else ""
+    if not product or sent.get("kind") not in prices.KINDS:
+        raise HTTPException(400, "Cần tên sản phẩm và loại món")
+    return await find_on_web("price", code, prices.find_prices, product, sent["kind"])
+
+
+async def sent_pictures(request: Request) -> tuple:
+    """Trả về (mã mời, [ảnh JPEG đã bỏ thông tin ẩn])."""
+    code = invite_code(request)
+    sent = await body(request, MAX_READ_BYTES)
+    files = await run_in_threadpool(decode_photos, ["pictures"], {"pictures": sent.get("pictures")})
+    if len(files["pictures"]) > MAX_PICTURES:
+        raise HTTPException(400, f"Mỗi lượt tối đa {MAX_PICTURES} ảnh")
+    return code, await run_in_threadpool(lambda: [to_jpeg(data) for data in files["pictures"]])
+
+
+async def ask_per_picture(name: str, service, run, pictures: list, day_limit: int, month_limit: int) -> dict:
+    """Hỏi một dịch vụ tính lượt theo ảnh. Trả về {status, answers}, answers cùng thứ tự với ảnh, None là chưa tra.
+
+    status: ok, off (chưa có khóa), key (khóa không dùng được), limit (hết lượt) hoặc error.
+
+    Lượt được trừ trước khi gọi và không trả lại khi lỗi, để số đếm không bao giờ thấp hơn thực tế.
+    """
+    answers, status, given = [], "ok", 0
+    if not service.enabled():
+        status = "off"
+    else:
+        given = store.take_units(name + ":", len(pictures), day_limit, month_limit, today())
+        if given:
+            try:
+                answers = await run_in_threadpool(run, pictures[:given])
+                status = "error" if None in answers else "ok"
+            except RuntimeError as error:
+                answers = getattr(error, "found", [])
+                status = "limit" if service.used_up(error) else "key" if service.bad_key(error) else "error"
+                log.warning("%s", error)
+        if given < len(pictures) and status == "ok":
+            status = "limit"
+    log.info("%s status=%s pictures=%d", name, status, given)
+    return {"status": status, "answers": answers + [None] * (len(pictures) - len(answers))}
+
+
+@app.post("/v1/image/search")
+async def search_image(request: Request) -> dict:
+    """Tìm các trang đang có đúng ảnh này. Không lưu ảnh hay link."""
+    _, pictures = await sent_pictures(request)
+    return await ask_per_picture("pictures", matches, matches.find_pages, pictures, PICTURES_PER_DAY, PICTURES_PER_MONTH)
+
+
+@app.post("/v1/image/ai")
+async def detect_image(request: Request) -> dict:
+    """Khả năng từng ảnh do AI tạo. Không lưu ảnh."""
+    _, pictures = await sent_pictures(request)
+    return await ask_per_picture("ai-pictures", ai_marks, ai_marks.scores, pictures, AI_PICTURES_PER_DAY, AI_PICTURES_PER_MONTH)
+
+
+@app.post("/v1/image/look")
+async def look_image(request: Request) -> dict:
+    """AI xem ảnh rao bán thuộc loại nào. Tiện ích không gửi ảnh check vào đây."""
+    code, pictures = await sent_pictures(request)
+    looks, problem = await run_ai("image", code, len(pictures), look_at, pictures)
+    return {"status": "ok" if looks else "limit" if problem != "ai_error" else "error", "answers": looks or [None] * len(pictures)}
+
+
+@app.post("/v1/image/read")
+async def read_image(request: Request) -> dict:
+    """Lệnh này không cần và không nhận ảnh hay link."""
+    invite_code(request)
+    return told_answer("image", IMAGE_RULES, read_image_answers(await body(request, MAX_SMALL_BYTES)))
+
+
 @app.post("/v1/{method}/score")
 async def score(method: str, request: Request) -> dict:
     score_method = scorer(method)
@@ -268,6 +396,8 @@ async def add_record(method: str, request: Request) -> dict:
     if not isinstance(check, dict) or not isinstance(edited, list) or not all(isinstance(e, str) for e in edited):
         raise HTTPException(400, "Dữ liệu gửi lên sai khuôn")
     result = score_method(check)  # chấm lại, không tin điểm do bên gửi khai
+    if method == "full":
+        check = flat(check)
     return {"id": store.add({"photos": check.get("photos", {}), "signals": check.get("signals", {})}, result, edited, today())}
 
 

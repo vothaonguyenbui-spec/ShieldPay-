@@ -28,8 +28,9 @@ globalThis.ShieldPaySources = (() => {
   const VERDICTS = [['Đúng', 'yes'], ['Chỉ là tranh chấp', 'dispute'], ['Sai', 'no']];
 
   /* verdict là 'yes', 'dispute', 'no' hoặc undefined khi người mua chưa chọn. Bấm lại nút đang chọn thì judge nhận undefined.
+   * choices là các nút, khi trang tìm được không phải bài tố thì đưa vào các nút khác.
    * ignored (không bắt buộc) là lý do bài này không được tính; note là điều cần biết về một bài vẫn được tính. */
-  function postRow(post, verdict, judge, ignored, note) {
+  function postRow(post, verdict, judge, ignored, note, choices = VERDICTS) {
     const row = el('div', 'post' + (verdict === 'no' || ignored ? ' dropped' : ''));
     const day = post.date ? post.date.split('-').reverse().join('/') : 'không rõ ngày';
     const said = verdict === 'dispute' ? 'Bạn đọc thấy chỉ là tranh chấp, nên bài này không tính điểm.' : ignored || note;
@@ -37,7 +38,7 @@ globalThis.ShieldPaySources = (() => {
     if (post.text) row.append(el('p', 'posttext', post.text));
     if (said) row.append(el('p', 'posttext', said));
     const tools = el('div', 'signaltools');
-    for (const [label, value] of VERDICTS) {
+    for (const [label, value] of choices) {
       const node = button('secondary', label, () => judge(post.url, verdict === value ? undefined : value, value));
       node.setAttribute('aria-label', `${label}: ${post.title}, ${day}`);
       node.dataset.answer = `${value} ${post.url}`;
@@ -49,7 +50,7 @@ globalThis.ShieldPaySources = (() => {
   }
 
   /* Hỏi ngay dưới kết quả. view giữ mọi thứ của một lượt kiểm tra, trong đó
-   *   answers   {câu hỏi: câu trả lời} của người mua
+   *   answers   {câu hỏi: câu trả lời} của người mua. Trả lời bằng một hàm thì hàm đó nhận câu trả lời hiện có
    *   verdicts  {link bài: 'yes' | 'dispute' | 'no'}
    *   more      mục "Tự kiểm tra thêm" đang mở hay đóng
    * toCheck(view) đổi các thứ đó thành {photos, signals} cho máy chủ chấm lại. */
@@ -59,7 +60,8 @@ globalThis.ShieldPaySources = (() => {
     const change = (field, key, value, focus) => ShieldPayReview.inOrder(async () => {
       const before = view[field];
       view[field] = { ...before };
-      if (value) view[field][key] = value; else delete view[field][key];
+      const next = typeof value === 'function' ? value(before[key]) : value;
+      if (next) view[field][key] = next; else delete view[field][key];
       const { photos, signals } = toCheck(view);
       const states = Object.fromEntries(Object.entries(signals).map(([id, signal]) => [id, signal.state]));
       if (!await ShieldPayReview.replaceSignals(states, photos)) view[field] = before;

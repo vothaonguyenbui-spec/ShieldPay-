@@ -79,3 +79,19 @@ class Store:
                     db.execute("INSERT INTO counts VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET used = used + 1", (day, name))
             db.execute("COMMIT")
         return full
+
+    def take_units(self, kind: str, wanted: int, day_limit: int, month_limit: int, today: date) -> int:
+        """Trừ nhiều lượt một lúc cho dịch vụ tính theo từng ảnh. Trả về số lượt còn được dùng, từ 0 tới wanted.
+
+        Tháng là mọi ngày còn giữ trong bảng đếm, tức 31 ngày gần nhất, nên không bao giờ ít hơn một tháng thật.
+        """
+        day, name = today.isoformat(), kind + EVERYONE
+        with closing(self._open()) as db:
+            self._clear_old(db, today)
+            db.execute("BEGIN IMMEDIATE")
+            used = dict(db.execute("SELECT day, used FROM counts WHERE code = ?", (name,)))
+            given = max(0, min(wanted, day_limit - used.get(day, 0), month_limit - sum(used.values())))
+            if given:
+                db.execute("INSERT INTO counts VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET used = used + excluded.used", (day, name, given))
+            db.execute("COMMIT")
+        return given

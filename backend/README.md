@@ -1,6 +1,6 @@
-# ShieldPay: kiểm tra tài khoản Facebook, số điện thoại và tài khoản ngân hàng của người bán
+# ShieldPay: kiểm tra tài khoản Facebook, số điện thoại, tài khoản ngân hàng, tin nhắn, giá và ảnh của người bán
 
-Với tài khoản Facebook, AI đọc ảnh chụp, các phần phụ kiểm tra lại AI, rồi quy tắc cố định cộng điểm rủi ro. Với số điện thoại, tiện ích tra checkscam.vn, máy chủ tìm bài tố trên web bằng Brave Search, không dùng AI. Với tài khoản ngân hàng, có thêm bước lấy tên chủ tài khoản bằng VietQR của Casso. Máy chủ nối phần này với extension trong thư mục `ShieldPay`, hiện chỉ chạy trên máy của bạn.
+Với tài khoản Facebook, AI đọc ảnh chụp, các phần phụ kiểm tra lại AI, rồi quy tắc cố định cộng điểm rủi ro. Với số điện thoại, tiện ích tra checkscam.vn, máy chủ tìm bài tố trên web bằng Brave Search, không dùng AI. Với tài khoản ngân hàng, có thêm bước lấy tên chủ tài khoản bằng VietQR của Casso. Với tin nhắn, tiện ích đọc đoạn chat trên máy người mua, máy chủ chỉ nhận trạng thái từng dấu hiệu rồi chấm điểm. Với giá, máy chủ tìm giá của món hàng bằng Brave Search, tiện ích so giá trên máy người mua. Với ảnh và video, máy chủ tìm ảnh trùng bằng Google Cloud Vision và dò ảnh AI bằng Sightengine. Máy chủ nối phần này với extension trong thư mục `ShieldPay`, hiện chỉ chạy trên máy của bạn.
 
 **Bản thử nghiệm.** Mức điểm chưa được kiểm chứng trên người bán thật. Hồ sơ giả lập chỉ cho biết mã làm đúng quy tắc, không cho biết quy tắc đúng.
 
@@ -24,15 +24,21 @@ Phần đọc lại chữ cần thêm Tesseract, cài bằng `brew install tesse
 bash run_server.sh
 ```
 
-Lệnh này tự cài thư viện vào thư mục `.venv`, hỏi khóa Google AI Studio, khóa Brave Search, app_id và app_secret của Casso, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Chưa có khóa Brave thì nhấn Enter để bỏ qua, mục SĐT và STK ngân hàng vẫn tra checkscam.vn. Chưa có Casso cũng nhấn Enter, người mua tự gõ tên hiện trong app ngân hàng. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
+Lệnh này tự cài thư viện vào thư mục `.venv`, hỏi khóa Google AI Studio, khóa Brave Search, app_id và app_secret của Casso, khóa Google Vision, API user và API secret của Sightengine, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Chưa có khóa Brave thì nhấn Enter để bỏ qua, mục SĐT và STK ngân hàng vẫn tra checkscam.vn, mục Giá cần người mua tự nhập giá để so. Chưa có Casso cũng nhấn Enter, người mua tự gõ tên hiện trong app ngân hàng. Hai khóa của mục Ảnh/Video cũng bỏ qua được, và không được gọi thử vì mỗi lần thử mất một lượt. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
 
 Nếu tự gõ lệnh `uvicorn`, hãy giữ `--no-access-log`, vì nhật ký mặc định ghi cả địa chỉ mạng của người dùng và mã bản ghi.
 
-Các giới hạn đổi được bằng biến môi trường: `SHIELDPAY_CHECKS_PER_CODE` (20 lượt một mã mỗi ngày) và `SHIELDPAY_CHECKS_PER_DAY` (120 lượt mỗi ngày cho tất cả). `SHIELDPAY_SEARCHES_PER_DAY` là số lần tìm trên web mỗi ngày (30), vì Brave tặng khoảng 1.000 lượt mỗi tháng. SĐT và STK ngân hàng dùng chung số này. `SHIELDPAY_NAMES_PER_DAY` là số lần lấy tên chủ tài khoản mỗi ngày (20), vì Casso cho cá nhân 500 lượt và chỉ cấp một lần. Khi hết lượt hoặc AI lỗi, người mua tự chọn dấu hiệu.
+Các giới hạn đổi được bằng biến môi trường: `SHIELDPAY_CHECKS_PER_CODE` (20 lượt một mã mỗi ngày) và `SHIELDPAY_CHECKS_PER_DAY` (120 lượt mỗi ngày cho tất cả). `SHIELDPAY_SEARCHES_PER_DAY` là số lần tìm trên web mỗi ngày (30), vì Brave tặng khoảng 1.000 lượt mỗi tháng. SĐT, STK ngân hàng và Giá dùng chung số này. `SHIELDPAY_NAMES_PER_DAY` là số lần lấy tên chủ tài khoản mỗi ngày (20), vì Casso cho cá nhân 500 lượt và chỉ cấp một lần. Khi hết lượt hoặc AI lỗi, người mua tự chọn dấu hiệu.
+
+**Lượt của mục Ảnh/Video.** Google Vision tặng 1.000 ảnh mỗi tháng, quá mức đó thì tính tiền vào thẻ. Máy chủ tự dừng trước: `SHIELDPAY_PICTURES_PER_DAY` (30 ảnh mỗi ngày) và `SHIELDPAY_PICTURES_PER_MONTH` (900 ảnh trong 31 ngày). Sightengine miễn phí khoảng 400 ảnh mỗi tháng, giới hạn là `SHIELDPAY_AI_PICTURES_PER_DAY` (60) và `SHIELDPAY_AI_PICTURES_PER_MONTH` (380). Mỗi khung hình video tính là một ảnh. Lượt được trừ trước khi gọi.
+
+Số lượt đã dùng nằm trong `shieldpay.db`. Xóa tệp này, tải thư mục về máy khác, hoặc chạy trên Cloud Run thì đếm lại từ 0 trong khi Google vẫn đếm tiếp. Vì vậy chỉ chạy một máy chủ cho một khóa Vision, và nên hạ thêm hạn mức trong trang Quotas của Google Cloud.
+
+Tạo khóa Vision trong **một dự án Google Cloud riêng**. Bật thanh toán trên dự án đang giữ khóa Gemini thì Gemini cũng chuyển sang tính tiền.
 
 Phần chấm điểm được đồng ý lưu nằm trong tệp `shieldpay.db`, không đưa lên GitHub. Khi lên Cloud Run, phần này phải đổi sang Firestore vì tệp trên Cloud Run mất khi máy khởi động lại.
 
-Nếu tự gõ lệnh `uvicorn`, đặt khóa trong biến `GEMINI_API_KEY`, `BRAVE_API_KEY`, `CASSO_APP_ID` và `CASSO_APP_SECRET`. AI đang dùng là Gemini 3.5 Flash-Lite, chưa được đo trên bộ ảnh giả lập.
+Nếu tự gõ lệnh `uvicorn`, đặt khóa trong biến `GEMINI_API_KEY`, `BRAVE_API_KEY`, `CASSO_APP_ID`, `CASSO_APP_SECRET`, `GOOGLE_VISION_KEY`, `SIGHTENGINE_USER` và `SIGHTENGINE_SECRET`. AI đang dùng là Gemini 3.5 Flash-Lite, chưa được đo trên bộ ảnh giả lập.
 
 Bản miễn phí của Google cấm gửi thông tin cá nhân, và Google có thể dùng ảnh để cải thiện sản phẩm. Trước khi cho người khác dùng thử cần xem lại điều này ([điều khoản](https://ai.google.dev/gemini-api/terms)).
 
@@ -94,9 +100,36 @@ Riêng kiểm tra tài khoản ngân hàng, trong `shieldpay/bank/`:
 - `rules.json`, `scoring.py`: như phần số điện thoại.
 - `names.py`: lấy tên chủ tài khoản. Mỗi lần gọi trừ một lượt, kể cả khi không thấy tài khoản. Tên mẫu của khóa công khai luôn bị từ chối.
 
+Riêng kiểm tra ảnh, video, trong `shieldpay/image/`:
+
+- `rules.json`, `scoring.py`: như phần số điện thoại.
+- `matches.py`: tìm trang có ảnh trùng bằng Google Cloud Vision.
+- `ai_marks.py`: dò ảnh AI bằng Sightengine.
+- `look.py`: nhờ Gemini xem ảnh rao bán là ảnh chụp thật hay ảnh quảng cáo.
+- `pictures.py`: thu nhỏ và xóa thông tin ẩn trước khi gửi ảnh đi.
+
 Phần tìm trên web dùng chung `phone/websearch.py`. Tên chủ tài khoản được so với tên người bán trên mạng xã hội trong `ShieldPay/bank-names.js`, vì lệnh chấm điểm không nhận tên.
 
 Đầu số hay bị cảnh báo nằm trong `ShieldPay/phone-number.js`, vì lệnh chấm điểm không nhận số. Danh sách này lấy từ các cảnh báo, không phải bằng chứng số đó lừa đảo.
+
+Riêng kiểm tra tin nhắn, trong `shieldpay/chat/`:
+
+- `rules.json`, `scoring.py`: như phần số điện thoại. Các điều kiện như đã trả tiền chưa nằm trong `photos`.
+- `reading.py`: nhờ Gemini đọc đoạn chat đã che, chỉ khi người mua bấm gửi. Còn số dài, email hay link thì từ chối, và câu trích không có trong lời người bán thì bỏ.
+
+Khuôn câu tìm dấu hiệu nằm trong `ShieldPay/chat-signs.js`, vì lệnh chấm điểm không nhận chữ nào của đoạn chat. Thêm khuôn câu thì chạy lại `tests/test_chat.py`, cần có Node.
+
+Riêng kiểm tra giá, trong `shieldpay/price/`:
+
+- `rules.json`, `scoring.py`: như phần số điện thoại. Điều kiện `reference` là đã có giá ở nơi khác để so.
+- `lookup.py`: tìm bằng Brave Search, đọc giá ghi trong từng kết quả, bỏ trang bán món khác. Tên món và giá chỉ nằm trong bộ nhớ khi đang tìm.
+
+Phần so giá nằm trong `ShieldPay/price-compare.js`, vì lệnh chấm điểm không nhận tên món hay số tiền. Tỷ giá đổi tiền có ở cả tệp đó và `lookup.py`, làm tròn theo Vietcombank tháng 12/2026.
+
+Riêng nhập nhiều mục, trong `shieldpay/full/`:
+
+- `scoring.py`: chấm từng mục bằng bảng điểm của mục đó rồi gộp. Cũng đổi check của nhiều mục về khuôn của một mục để lưu bản ghi.
+- `rules.json`: `same_fact` là những dấu hiệu nói cùng một việc, `alone` là những dấu hiệu còn lại, `not_for_red` là những dấu hiệu không góp vào đèn đỏ. Thêm dấu hiệu mới ở mục nào cũng phải xếp nó vào đây, `tests/test_full.py` sẽ báo nếu quên.
 
 Công cụ và kiểm tra:
 
@@ -105,7 +138,12 @@ Công cụ và kiểm tra:
 - `tests/mock_profiles.json`: hồ sơ giả lập và kết quả tính tay. Mọi tên và link đều là bịa.
 - `tests/mock_phones.json`: câu trả lời giả về số điện thoại và kết quả tính tay.
 - `tests/mock_banks.json`: câu trả lời giả về tài khoản ngân hàng và kết quả tính tay.
-- `tests/test_phone.py`, `tests/test_bank.py`, `tests/test_websearch.py`, `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_providers.py`, `tests/test_server.py`: kiểm tra tự động.
+- `tests/mock_chats.json`, `mock_lines.json`, `mock_chats_honest.json`: đoạn chat và câu bịa, kể cả đoạn mua bán bình thường.
+- `tests/mock_chats_unseen.json`, `mock_chats_fresh.json`: hai bộ viết sau khi có khuôn câu để xem máy bỏ sót bao nhiêu. Khuôn câu đã được sửa thêm sau đó, nên muốn đo lại thì phải viết bộ mới.
+- `tests/mock_prices.json`: món và giá bịa, kèm kết quả tính tay. `price_compare.mjs` thử phần so giá của tiện ích trên các ca này, cần có Node.
+- `tests/mock_images.json`: tình huống giả về ảnh, video và kết quả tính tay.
+- `tests/mock_full.json`: tình huống bịa có nhiều mục, kèm kết quả tính tay.
+- `tests/test_full.py`, `tests/test_image.py`, `tests/test_price.py`, `tests/test_price_lookup.py`, `tests/test_chat.py`, `tests/test_phone.py`, `tests/test_bank.py`, `tests/test_websearch.py`, `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_providers.py`, `tests/test_server.py`: kiểm tra tự động.
 
 ## Cách chọn kết quả
 

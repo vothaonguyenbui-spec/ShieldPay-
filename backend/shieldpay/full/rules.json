@@ -1,0 +1,107 @@
+{
+  "version": "2026-12-29.1",
+  "thresholds": {"high": 45, "high_min_medium": 2, "caution": 20, "max_shown": 100},
+  "other_part_weak": 5,
+  "max_advice": 4,
+  "parts": {
+    "bank": "Tài khoản nhận tiền",
+    "phone": "Số điện thoại",
+    "social": "Link người bán",
+    "chat": "Tin nhắn",
+    "image": "Ảnh, video",
+    "price": "Giá"
+  },
+  "same_fact": {
+    "reports": {
+      "note": "Có thể cùng một người tố nên chỉ tính một lần.",
+      "signals": {
+        "bank": ["many_reports", "one_report", "unsure_report"],
+        "phone": ["many_reports", "one_report", "unsure_report", "old_report"],
+        "social": ["many_accusers", "one_accuser"],
+        "links": ["two_reports"]
+      }
+    },
+    "ntrust": {
+      "note": "nTrust có thể ghi cùng một vụ cho cả hai số nên chỉ tính một lần.",
+      "signals": {"bank": ["ntrust_warning"], "phone": ["ntrust_warning"]}
+    },
+    "abroad": {
+      "note": "Cùng nói người bán ở nước ngoài nên chỉ tính một lần.",
+      "signals": {"phone": ["foreign_number"], "social": ["foreign_admin"]}
+    },
+    "account_name": {
+      "note": "Cùng nói tiền vào tài khoản của người khác nên chỉ tính một lần.",
+      "signals": {"bank": ["name_mismatch", "name_partial"], "chat": ["other_account"]}
+    },
+    "pressure": {
+      "note": "Cùng nói người bán thúc ép hoặc không cho kiểm hàng nên chỉ tính một lần.",
+      "signals": {"social": ["pressure_tactics"], "chat": ["threat", "rush", "no_check"]}
+    },
+    "refused_check": {
+      "note": "Cùng nói người bán không cho xem hàng thật nên chỉ tính một lần.",
+      "signals": {"chat": ["no_proof"], "image": ["refused"]}
+    },
+    "taken_images": {
+      "note": "Cùng nói ảnh hàng là của người khác nên chỉ tính một lần.",
+      "signals": {"social": ["other_shop_images"], "image": ["taken_photo", "borrowed_photo"]}
+    }
+  },
+  "alone": {
+    "bank": ["bank_warning", "bank_unverified", "personal_account"],
+    "phone": ["warned_prefix", "internet_number", "unreachable"],
+    "social": ["impersonation", "content_change", "unrelated_former_name", "similar_praise", "link_name_mismatch",
+               "only_recent_posts", "page_under_90_days", "comments_restricted", "empty_profile", "no_contact_info"],
+    "chat": ["take_access", "pay_to_receive", "pay_again", "blocked", "extra_fee", "unsure_words", "own_middleman", "changed_deal", "no_reply",
+             "not_sent", "hard_to_trace", "deleted", "move_app"],
+    "image": ["seen_elsewhere", "promo_only", "ai_file", "ai_guess",
+              "check_taken", "check_ai_file", "check_ai_guess", "check_pasted", "check_same_frame", "check_wrong_name", "check_wrong_code", "check_still"],
+    "price": ["far_below", "below"],
+    "links": ["hotline"]
+  },
+  "not_for_red": {"image": ["seen_elsewhere"]},
+  "links": {
+    "two_reports": {
+      "label": "Bị tố ở hai nơi khác nhau",
+      "advice": {"title": "Nhiều người tố", "text": "Đọc từng lời tố ở các mục bên dưới. Nếu cùng nói về người bán này thì dừng giao dịch."},
+      "strength": "strong", "points": 45, "direct": true,
+      "needs_reports_in": 2
+    },
+    "hotline": {
+      "label": "Số người bán đưa là số tổng đài của đơn vị khác",
+      "advice": {"title": "Không phải số của họ", "text": "Xin số riêng của người bán rồi kiểm tra lại. Người bán né tránh thì chưa chuyển tiền."},
+      "strength": "medium", "points": 20
+    }
+  },
+  "levels": {
+    "high": {
+      "label": "Nhiều dấu hiệu rủi ro",
+      "verdict": "Nên dừng lại, chưa chuyển tiền.",
+      "advice": {"title": "Trước hết", "text": "Chưa chuyển thêm khoản nào cho người bán này."}
+    },
+    "caution": {
+      "label": "Cần thận trọng",
+      "verdict": "Nên làm rõ trước khi chuyển tiền.",
+      "advice": {"title": "Trước hết", "text": "Làm rõ các điểm dưới đây rồi mới quyết định chuyển tiền."}
+    },
+    "insufficient": {
+      "label": "Chưa đủ dữ liệu",
+      "verdict": "Có mục bạn đã nhập nhưng chưa đọc được hoặc còn thiếu dữ liệu, nên chưa kết luận được.",
+      "advice": {"title": "Trong lúc chờ", "text": "Chưa nên dựa vào kết quả này để chuyển tiền."}
+    },
+    "too_new": {
+      "label": "Chưa đủ dữ liệu",
+      "verdict": "Tài khoản mạng xã hội còn quá mới nên chưa có gì để xét.",
+      "advice": {"title": "Khi mua", "text": "Nhận và kiểm tra hàng rồi mới trả tiền."}
+    },
+    "few_signs": {
+      "label": "Ít dấu hiệu rủi ro",
+      "verdict": "Chỉ thấy vài dấu hiệu nhẹ ở những mục đã kiểm tra, nên đây không có nghĩa là an toàn.",
+      "advice": {"title": "Khi mua", "text": "Nhận và kiểm tra hàng rồi mới trả tiền."}
+    },
+    "none_seen": {
+      "label": "Chưa thấy dấu hiệu rủi ro",
+      "verdict": "Chỉ nói về những mục đã kiểm tra. Người lừa mới thường chưa có ai tố, nên đây không có nghĩa là an toàn.",
+      "advice": {"title": "Khi mua", "text": "Nhận và kiểm tra hàng rồi mới trả tiền."}
+    }
+  }
+}

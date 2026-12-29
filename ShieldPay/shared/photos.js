@@ -9,6 +9,7 @@ globalThis.ShieldPayPhotos = (() => {
   const MAX_IMAGES = 12;
   const MAX_WIDTH = 1400;
   const MAX_HEIGHT = 12000;
+  const MIN_CROP = 30;
   const LARGE_PNG = 4 * 1024 * 1024;       // độ dài chuỗi, quá mức này thì đổi sang JPEG
 
   let app = null;               // các hàm của app.js: toast, showError
@@ -45,12 +46,23 @@ globalThis.ShieldPayPhotos = (() => {
   }
 
 
-  // ---------- Che bớt ảnh ----------
+  // ---------- Che bớt hoặc cắt ảnh, dùng chung một hộp thoại ----------
 
-  const cover = { list: null, index: 0, done: null, image: null, boxes: [], start: null };
+  const cover = { list: null, index: 0, done: null, image: null, boxes: [], start: null, crop: false };
+  const EDITORS = {
+    cover: ['Che bớt ảnh', 'Kéo trên ảnh để che phần không muốn gửi.', 'Bỏ ô vừa che'],
+    crop: ['Cắt lấy tấm ảnh cần xem', 'Kéo một khung quanh tấm ảnh người bán gửi, bỏ phần còn lại của màn hình.', 'Bỏ khung vừa vẽ']
+  };
 
-  async function openCover(list, index, done) {
-    Object.assign(cover, { list, index, done, image: await loadImage(list[index]), boxes: [], start: null });
+  const openCover = (list, index, done) => openEditor(false, list, index, done);
+  const openCrop = (list, index, done) => openEditor(true, list, index, done);
+
+  async function openEditor(crop, list, index, done) {
+    Object.assign(cover, { list, index, done, image: await loadImage(list[index]), boxes: [], start: null, crop });
+    const [title, hint, undo] = EDITORS[crop ? 'crop' : 'cover'];
+    $('coverTitle').textContent = title;
+    $('coverHint').textContent = hint;
+    $('coverUndo').textContent = undo;
     const canvas = $('coverCanvas');
     canvas.width = cover.image.naturalWidth;
     canvas.height = cover.image.naturalHeight;
@@ -61,6 +73,14 @@ globalThis.ShieldPayPhotos = (() => {
   function drawCover(extra) {
     const pen = $('coverCanvas').getContext('2d');
     pen.drawImage(cover.image, 0, 0);
+    if (cover.crop) {
+      const box = extra || cover.boxes.at(-1);
+      if (!box) return;
+      pen.fillStyle = '#000a';
+      pen.fillRect(0, 0, cover.image.naturalWidth, cover.image.naturalHeight);
+      if (box[2] && box[3]) pen.drawImage(cover.image, ...box, ...box);
+      return;
+    }
     pen.fillStyle = '#000';
     for (const box of extra ? [...cover.boxes, extra] : cover.boxes) pen.fillRect(...box);
   }
@@ -68,13 +88,24 @@ globalThis.ShieldPayPhotos = (() => {
   function coverPoint(event) {
     const canvas = $('coverCanvas');
     const area = canvas.getBoundingClientRect();
-    return [(event.clientX - area.left) * canvas.width / area.width, (event.clientY - area.top) * canvas.height / area.height];
+    const inside = (value, most) => Math.min(most, Math.max(0, value));
+    return [inside((event.clientX - area.left) * canvas.width / area.width, canvas.width), inside((event.clientY - area.top) * canvas.height / area.height, canvas.height)];
   }
 
   function coverBox(event) {
     const [x, y] = coverPoint(event);
     const [a, b] = cover.start;
     return [Math.min(a, x), Math.min(b, y), Math.abs(x - a), Math.abs(y - b)];
+  }
+
+  // Phần trong khung, hoặc null khi chưa vẽ khung nào đáng kể: khi đó giữ nguyên ảnh.
+  function cropped() {
+    const box = cover.boxes.at(-1)?.map(Math.round);
+    if (!box || box[2] < MIN_CROP || box[3] < MIN_CROP) return null;
+    const canvas = document.createElement('canvas');
+    [, , canvas.width, canvas.height] = box;
+    canvas.getContext('2d').drawImage(cover.image, ...box, 0, 0, canvas.width, canvas.height);
+    return canvas;
   }
 
   function bindCover() {
@@ -86,7 +117,9 @@ globalThis.ShieldPayPhotos = (() => {
     canvas.addEventListener('pointermove', e => { if (cover.start) drawCover(coverBox(e)); });
     canvas.addEventListener('pointerup', e => {
       if (!cover.start) return;
-      cover.boxes.push(coverBox(e));
+      const box = coverBox(e);
+      // Lỡ bấm một cái thì không mất khung vừa vẽ.
+      if (!cover.crop || box[2] >= MIN_CROP && box[3] >= MIN_CROP) cover.boxes.push(box);
       cover.start = null;
       drawCover();
     });
@@ -94,10 +127,39 @@ globalThis.ShieldPayPhotos = (() => {
     $('coverUndo').addEventListener('click', () => { cover.boxes.pop(); drawCover(); });
     $('coverCancel').addEventListener('click', () => $('coverDialog').close());
     $('coverDone').addEventListener('click', () => {
-      cover.list[cover.index] = toUrl(canvas);
+      const done = cover.crop ? cropped() : canvas;
+      if (done) cover.list[cover.index] = toUrl(done);
       $('coverDialog').close();
       cover.done();
     });
+  }
+
+
+  // ---------- Chụp màn hình đang thấy ----------
+
+  // site, wrongSite như ở create. Trả về địa chỉ ảnh, hoặc null khi không chụp được và đã báo cho người mua.
+  async function shoot(site, wrongSite) {
+    if (!globalThis.chrome?.tabs?.captureVisibleTab) {
+      app.toast('Nút chụp chỉ chạy khi cài thành Chrome Extension.');
+      return null;
+    }
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.url) {
+        app.showError('Chrome chưa cho chụp thẻ này. Hãy bấm biểu tượng ShieldPay trên thanh công cụ một lần, rồi chụp lại.');
+        return null;
+      }
+      if (site && !site.test(tab.url)) {
+        app.showError(wrongSite);
+        return null;
+      }
+      const shot = await redraw(await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' }), tab.width);
+      $('formError').hidden = true;
+      return shot;
+    } catch (e) {
+      app.toast(/quota/i.test(e.message) ? 'Bấm hơi nhanh. Chờ một giây rồi chụp lại.' : 'Không chụp được. Hãy tải lại trang rồi thử lại.');
+      return null;
+    }
   }
 
 
@@ -105,7 +167,7 @@ globalThis.ShieldPayPhotos = (() => {
 
   /* titles    {tên ảnh: [tên hiển thị, hướng dẫn]}
    * optional  [ảnh không bắt buộc]
-   * boxes     id của các phần tử: { required, optional, count }
+   * boxes     id của các phần tử: { required, optional, count }, bỏ count khi không cần đếm
    * site      mẫu địa chỉ trang được chụp, bỏ trống thì trang nào cũng được; wrongSite là câu báo khi sai trang
    */
   function create({ titles, optional, boxes, site, wrongSite }) {
@@ -131,26 +193,8 @@ globalThis.ShieldPayPhotos = (() => {
 
     async function capture(name) {
       if (!hasRoom()) return;
-      if (!globalThis.chrome?.tabs?.captureVisibleTab) {
-        app.toast('Nút chụp chỉ chạy khi cài thành Chrome Extension.');
-        return;
-      }
-      try {
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        if (!tab?.url) {
-          app.showError('Chrome chưa cho chụp thẻ này. Hãy bấm biểu tượng ShieldPay trên thanh công cụ một lần, rồi chụp lại.');
-          return;
-        }
-        if (site && !site.test(tab.url)) {
-          app.showError(wrongSite);
-          return;
-        }
-        const shot = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
-        addPhoto(name, await redraw(shot, tab.width));
-        $('formError').hidden = true;
-      } catch (e) {
-        app.toast(/quota/i.test(e.message) ? 'Bấm hơi nhanh. Chờ một giây rồi chụp lại.' : 'Không chụp được. Hãy tải lại trang rồi thử lại.');
-      }
+      const url = await shoot(site, wrongSite);
+      if (url) addPhoto(name, url);
     }
 
     async function pickFiles(name, files) {
@@ -207,7 +251,7 @@ globalThis.ShieldPayPhotos = (() => {
     function render() {
       $(boxes.required).replaceChildren(...required.map(slot));
       $(boxes.optional).replaceChildren(...optional.map(slot));
-      $(boxes.count).textContent = `Đã có ${required.length - missing().length} trên ${required.length} phần`;
+      if (boxes.count) $(boxes.count).textContent = `Đã có ${required.length - missing().length} trên ${required.length} phần`;
     }
 
     function setRequired(names) {
@@ -233,5 +277,5 @@ globalThis.ShieldPayPhotos = (() => {
     bindCover();
   }
 
-  return { create, toSend, init };
+  return { create, toSend, init, loadImage, redraw, shoot, openCover, openCrop };
 })();

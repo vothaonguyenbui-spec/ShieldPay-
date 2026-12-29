@@ -1,0 +1,337 @@
+{
+  "version": "2026-12-29.1",
+  "thresholds": {
+    "high": 45,
+    "high_min_medium": 2,
+    "caution": 20,
+    "max_shown": 100
+  },
+  "photos": {
+    "chat": "Biết tin nào là của bạn, ở câu hỏi Bạn là ai trong đoạn chat",
+    "enough": "Đoạn chat dài hơn, có cả phần nói về tiền",
+    "confirmed": "Câu trả lời của bạn ở phần Người bán có làm điều nào dưới đây không",
+    "paid": "Bạn đã chuyển tiền"
+  },
+  "required_photos": {
+    "chat": [
+      "chat",
+      "enough",
+      "confirmed"
+    ]
+  },
+  "optional_photos": [
+    "paid"
+  ],
+  "missing_titles": {
+    "unclear": null,
+    "missing": "Để có kết luận, cần thêm"
+  },
+  "signals": {
+    "take_access": {
+      "label": "Xin mã OTP, mật khẩu, số thẻ, hoặc bảo cài ứng dụng, chia sẻ màn hình",
+      "advice": {
+        "title": "Đừng đưa mã hay mật khẩu",
+        "text": "Người bán không cần những thứ này để nhận tiền hay hoàn tiền. Nếu đã đưa hoặc đã cài, hãy gọi ngay số in trên thẻ ngân hàng để khóa tài khoản."
+      },
+      "strength": "strong",
+      "direct": true,
+      "points": {
+        "chat": 45
+      },
+      "needs_all": [
+        "chat"
+      ]
+    },
+    "pay_to_receive": {
+      "label": "Bảo bấm link, quét mã hoặc nhập mã để nhận lại tiền",
+      "advice": {
+        "title": "Đừng bấm link nhận tiền",
+        "text": "Muốn nhận tiền chỉ cần cho số tài khoản. Mã hay lệnh phải nhập trong app ngân hàng thường là lệnh chuyển tiền đi."
+      },
+      "strength": "strong",
+      "direct": true,
+      "points": {
+        "chat": 45
+      },
+      "needs_all": [
+        "chat"
+      ]
+    },
+    "pay_again": {
+      "label": "Bảo chuyển tiền lần nữa vì sai nội dung, lỗi hệ thống hoặc để được hoàn tiền",
+      "advice": {
+        "title": "Đừng chuyển thêm",
+        "text": "App ngân hàng báo thành công là tiền đã đi, ghi sai nội dung không làm mất tiền. Hãy nhắn: \"Bạn hoàn lại khoản đầu trước, rồi mình chuyển lại đúng nội dung nha.\""
+      },
+      "strength": "strong",
+      "direct": true,
+      "points": {
+        "chat": 45
+      },
+      "needs_all": [
+        "paid"
+      ],
+      "optional": true
+    },
+    "blocked": {
+      "label": "Chặn bạn sau khi nhận tiền",
+      "advice": {
+        "title": "Giữ bằng chứng và báo ngân hàng",
+        "text": "Chụp lại đoạn chat, trang cá nhân và biên lai. Gọi ngân hàng của bạn ngay, rồi trình báo công an."
+      },
+      "strength": "strong",
+      "direct": true,
+      "points": {
+        "chat": 45
+      },
+      "needs_all": [
+        "paid"
+      ],
+      "optional": true
+    },
+    "extra_fee": {
+      "label": "Đòi thêm khoản phí không nói từ đầu",
+      "advice": {
+        "title": "Hỏi rõ khoản phí mới",
+        "text": "Hãy nhắn: \"Khoản này có ghi trong bài đăng không bạn? Mình trả khi nhận hàng được không?\" Trả xong một khoản mà lại có khoản khác thì dừng."
+      },
+      "strength": "medium",
+      "direct": true,
+      "points": {
+        "chat": 25
+      },
+      "needs_all": [
+        "paid"
+      ],
+      "optional": true
+    },
+    "unsure_words": {
+      "label": "Có câu giống dấu hiệu nặng, chưa ai xác nhận",
+      "advice": {
+        "title": "Đọc lại câu máy thấy",
+        "text": "Máy có thể hiểu nhầm. Nếu người bán nói đúng như vậy thì đừng chuyển thêm tiền, đừng đưa mã hay mật khẩu, rồi bấm Đúng ở dưới."
+      },
+      "strength": "medium",
+      "points": {
+        "chat": 25
+      },
+      "needs_all": [
+        "chat"
+      ]
+    },
+    "threat": {
+      "label": "Dọa bóc phốt, báo công an hoặc phạt tiền nếu bạn không chuyển",
+      "advice": {
+        "title": "Đừng chuyển vì bị dọa",
+        "text": "Người bán hàng thật không cần dọa. Chụp lại tin nhắn đó và hỏi quản trị viên của nhóm."
+      },
+      "strength": "medium",
+      "points": {
+        "chat": 25
+      },
+      "needs_all": [
+        "chat"
+      ]
+    },
+    "other_account": {
+      "label": "Nhận tiền bằng tài khoản của người khác, hoặc đổi tài khoản giữa chừng",
+      "advice": {
+        "title": "Hỏi tài khoản đứng tên ai",
+        "text": "Người nhỏ tuổi hay mượn tài khoản người nhà, nhưng kẻ gian cũng dùng tài khoản thuê. Hãy nhắn: \"Tài khoản này đứng tên ai vậy bạn?\" và kiểm tra số đó ở mục Tài khoản."
+      },
+      "strength": "medium",
+      "points": {
+        "chat": 20
+      },
+      "needs_all": [
+        "chat"
+      ]
+    },
+    "own_middleman": {
+      "label": "Từ chối trung gian của nhóm, hoặc chỉ chịu trung gian do người bán chọn",
+      "advice": {
+        "title": "Tự chọn trung gian",
+        "text": "Chỉ dùng trung gian có trong danh sách ghim của nhóm và tự bấm vào từ danh sách đó, vì trung gian giả thường đi cùng người bán."
+      },
+      "strength": "medium",
+      "points": {
+        "chat": 20
+      },
+      "needs_all": [
+        "chat"
+      ]
+    },
+    "no_proof": {
+      "label": "Không chịu cho xem hàng thật",
+      "advice": {
+        "title": "Xin bằng chứng có tên bạn",
+        "text": "Hãy nhắn: \"Bạn chụp giúp mình món hàng kèm tờ giấy ghi tên mình và ngày hôm nay nha.\" Chưa thấy hàng thì chưa chuyển tiền."
+      },
+      "strength": "medium",
+      "points": {
+        "chat": 20
+      },
+      "needs_all": [
+        "chat"
+      ]
+    },
+    "changed_deal": {
+      "label": "Hẹn trả khi nhận hàng, rồi lại đòi trả hết trước",
+      "advice": {
+        "title": "Giữ đúng thỏa thuận ban đầu",
+        "text": "Hãy nhắn: \"Lúc đầu mình hẹn nhận hàng rồi trả, bạn gửi đúng vậy giúp mình nha.\" Người giao hàng không gọi trước để đòi chuyển khoản."
+      },
+      "strength": "medium",
+      "points": {
+        "chat": 20
+      },
+      "needs_all": [
+        "paid"
+      ],
+      "optional": true
+    },
+    "no_reply": {
+      "label": "Khất nhiều lần hoặc im lặng sau khi nhận tiền",
+      "advice": {
+        "title": "Hẹn một ngày cụ thể",
+        "text": "Hàng đặt trước có thể trễ thật. Hãy nhắn: \"Nếu tới ngày ... chưa có mã vận đơn thì bạn hoàn tiền giúp mình nha.\" Quá hẹn mà vẫn khất thì trình báo sớm, đừng đợi thêm."
+      },
+      "strength": "medium",
+      "points": {
+        "chat": 20
+      },
+      "needs_all": [
+        "paid"
+      ],
+      "optional": true
+    },
+    "not_sent": {
+      "label": "Tin nhắn của bạn không gửi được nữa",
+      "advice": {
+        "title": "Xem có phải bị chặn không",
+        "text": "Có thể do mạng, cũng có thể người bán đã chặn bạn. Nhờ bạn bè mở trang người bán, nếu họ vẫn thấy thì bạn đã bị chặn."
+      },
+      "strength": "medium",
+      "points": {
+        "chat": 20
+      },
+      "needs_all": [
+        "paid"
+      ],
+      "optional": true,
+      "replaced_by": "blocked"
+    },
+    "rush": {
+      "label": "Thúc chuyển tiền ngay, nếu không sẽ mất hàng",
+      "advice": {
+        "title": "Đừng vội",
+        "text": "Hãy nhắn: \"Để mình xem kỹ rồi báo bạn trong hôm nay nha.\" Mất món này còn món khác."
+      },
+      "strength": "weak",
+      "points": {
+        "chat": 10
+      },
+      "needs_all": [
+        "chat"
+      ]
+    },
+    "hard_to_trace": {
+      "label": "Nhận tiền bằng thẻ cào, thẻ quà tặng hoặc tiền ảo",
+      "advice": {
+        "title": "Chọn cách trả lấy lại được",
+        "text": "Thẻ cào và tiền ảo gửi rồi thì gần như không đòi lại được. Hãy xin trả khi nhận hàng hoặc qua trung gian của nhóm."
+      },
+      "strength": "weak",
+      "points": {
+        "chat": 10
+      },
+      "needs_all": [
+        "chat"
+      ]
+    },
+    "deleted": {
+      "label": "Xóa hoặc thu hồi tin nhắn",
+      "advice": {
+        "title": "Chụp lại đoạn chat",
+        "text": "Chụp lại ngay những tin về tiền, số tài khoản và lời hẹn, phòng khi bị xóa tiếp."
+      },
+      "strength": "weak",
+      "points": {
+        "chat": 10
+      },
+      "needs_all": [
+        "chat"
+      ]
+    },
+    "no_check": {
+      "label": "Không nhận COD hoặc không cho kiểm hàng",
+      "advice": {
+        "title": "Xin kiểm hàng khi nhận",
+        "text": "Nhiều người bán nhỏ không làm COD. Hãy xin video đóng gói và mã vận đơn, rồi quay video lúc mở hàng."
+      },
+      "strength": "weak",
+      "points": {
+        "chat": 5
+      },
+      "needs_all": [
+        "chat"
+      ]
+    },
+    "move_app": {
+      "label": "Rủ sang ứng dụng khác để nói chuyện",
+      "advice": {
+        "title": "Giữ lại đoạn chat cũ",
+        "text": "Đổi ứng dụng là chuyện thường, nhưng hãy chụp lại đoạn chat ở đây trước."
+      },
+      "strength": "weak",
+      "points": {
+        "chat": 5
+      },
+      "needs_all": [
+        "chat"
+      ]
+    }
+  },
+  "levels": {
+    "high": {
+      "label": "Nhiều dấu hiệu rủi ro",
+      "verdict": "Nên dừng lại, đừng chuyển thêm tiền.",
+      "advice": {
+        "title": "Trước hết",
+        "text": "Đừng chuyển thêm tiền. Chụp lại đoạn chat trước khi nói gì với người bán."
+      }
+    },
+    "caution": {
+      "label": "Cần thận trọng",
+      "verdict": "Nên làm rõ trước khi chuyển tiền.",
+      "advice": {
+        "title": "Trước hết",
+        "text": "Làm rõ các điểm dưới đây rồi mới quyết định chuyển tiền."
+      }
+    },
+    "insufficient": {
+      "label": "Chưa đủ dữ liệu",
+      "verdict": "Máy chỉ nhận ra một số cách nói quen thuộc, nên cần bạn trả lời thêm.",
+      "advice": {
+        "title": "Trong lúc chờ",
+        "text": "Chưa nên dựa vào kết quả này để chuyển tiền."
+      }
+    },
+    "few_signs": {
+      "label": "Ít dấu hiệu rủi ro",
+      "verdict": "Có vài điểm nhỏ nên để ý. Đoạn chat bình thường không có nghĩa là an toàn.",
+      "advice": {
+        "title": "Khi mua",
+        "text": "Kiểm tra thêm tài khoản và trang của người bán. Nên nhận hàng rồi mới trả tiền."
+      }
+    },
+    "none_seen": {
+      "label": "Chưa thấy dấu hiệu rủi ro",
+      "verdict": "Nhiều kẻ lừa đảo nhắn tin rất lịch sự, nên đây không có nghĩa là an toàn.",
+      "advice": {
+        "title": "Khi mua",
+        "text": "Kiểm tra thêm tài khoản và trang của người bán. Nên nhận hàng rồi mới trả tiền."
+      }
+    }
+  }
+}

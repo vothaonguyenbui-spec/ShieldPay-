@@ -42,6 +42,23 @@ if [ -n "$CASSO_APP_ID" ] && [ -z "$CASSO_APP_SECRET" ]; then
 fi
 export CASSO_APP_ID="${CASSO_APP_ID//[[:space:]]/}"
 export CASSO_APP_SECRET="${CASSO_APP_SECRET//[[:space:]]/}"
+
+if [ -z "$GOOGLE_VISION_KEY" ]; then
+  read -r -s -p "Dán khóa Google Vision để tìm ảnh trùng rồi nhấn Enter (chưa có thì chỉ nhấn Enter): " GOOGLE_VISION_KEY
+  echo
+fi
+export GOOGLE_VISION_KEY="${GOOGLE_VISION_KEY//[[:space:]]/}"
+
+if [ -z "$SIGHTENGINE_USER" ]; then
+  read -r -s -p "Dán API user của Sightengine để dò ảnh AI rồi nhấn Enter (chưa có thì chỉ nhấn Enter): " SIGHTENGINE_USER
+  echo
+fi
+if [ -n "$SIGHTENGINE_USER" ] && [ -z "$SIGHTENGINE_SECRET" ]; then
+  read -r -s -p "Dán API secret của Sightengine rồi nhấn Enter: " SIGHTENGINE_SECRET
+  echo
+fi
+export SIGHTENGINE_USER="${SIGHTENGINE_USER//[[:space:]]/}"
+export SIGHTENGINE_SECRET="${SIGHTENGINE_SECRET//[[:space:]]/}"
 export SHIELDPAY_INVITE_CODES="${SHIELDPAY_INVITE_CODES:-thu-nghiem}"
 
 echo "Đang thử khóa..."
@@ -82,7 +99,7 @@ PY
 from shieldpay.phone import websearch
 
 if not websearch.enabled():
-    print("Không có khóa Brave. Mục SĐT và STK ngân hàng vẫn tra checkscam.vn, chỉ không tìm trên web.")
+    print("Không có khóa Brave. Mục SĐT và STK ngân hàng vẫn tra checkscam.vn, chỉ không tìm trên web. Mục Giá cần người mua tự nhập giá để so.")
 else:
     try:
         websearch.search("ShieldPay")
@@ -112,6 +129,18 @@ else:
         else:
             print(f"Chưa thử được khóa Casso ({error}). Máy chủ vẫn chạy.")
 PY
+
+# Không gọi thử hai dịch vụ này, vì mỗi lần thử trừ vào lượt miễn phí. Khóa sai thì kết quả kiểm tra sẽ báo.
+if [ -n "$GOOGLE_VISION_KEY" ]; then
+  echo "Đã nhận khóa Google Vision (chưa thử). Máy chủ tự dừng tìm ảnh trước khi hết lượt miễn phí của tháng."
+else
+  echo "Không có khóa Google Vision. Mục Ảnh/Video vẫn chạy, bạn tự tìm ảnh trùng bằng Google Hình ảnh."
+fi
+if [ -n "$SIGHTENGINE_USER" ] && [ -n "$SIGHTENGINE_SECRET" ]; then
+  echo "Đã nhận khóa Sightengine (chưa thử)."
+else
+  echo "Không có khóa Sightengine. Mục Ảnh/Video chỉ đọc dấu AI ghi sẵn trong tệp."
+fi
 
 echo
 echo "XONG. Máy chủ đang chạy. Mã mời: $SHIELDPAY_INVITE_CODES"

@@ -1,0 +1,338 @@
+{
+  "version": "2026-12-28.1",
+  "thresholds": {
+    "high": 45,
+    "high_min_medium": 2,
+    "caution": 20,
+    "max_shown": 100
+  },
+  "photos": {
+    "web": "Tìm ảnh trùng trên mạng",
+    "ai": "Dò dấu vết AI",
+    "proof": "Ảnh hoặc video check có đúng mã và đúng tên người bán",
+    "pages": "Trang có ảnh trùng",
+    "file": "Thông tin trong tệp",
+    "look": "Xem loại ảnh",
+    "check": "Ảnh hoặc video check",
+    "asked": "Câu trả lời của người bán"
+  },
+  "required_photos": {
+    "stock": [
+      "web",
+      "ai",
+      "proof"
+    ],
+    "preorder": [
+      "web",
+      "ai",
+      "proof"
+    ]
+  },
+  "optional_photos": [
+    "pages",
+    "file",
+    "look",
+    "check",
+    "asked"
+  ],
+  "missing_titles": {
+    "unclear": null,
+    "missing": "Còn thiếu"
+  },
+  "signals": {
+    "taken_photo": {
+      "label": "Ảnh rao bán lấy của người khác",
+      "advice": {
+        "title": "Ảnh của người khác",
+        "text": "Chưa chuyển tiền. Nhắn hỏi người đã đăng ảnh gốc, và xin người bán ảnh check có mã."
+      },
+      "direct": true,
+      "strength": "strong",
+      "points": {
+        "stock": 45
+      },
+      "needs_any": [
+        "web",
+        "pages",
+        "look"
+      ]
+    },
+    "borrowed_photo": {
+      "label": "Ảnh rao bán có dùng ảnh của người khác",
+      "advice": {
+        "title": "Ảnh mượn của người khác",
+        "text": "Hỏi người bán vì sao dùng ảnh này. Khi nhận hàng, so với ảnh chụp thật chứ đừng so với ảnh rao bán."
+      },
+      "strength": "medium",
+      "points": {
+        "stock": 25,
+        "preorder": 25
+      },
+      "needs_any": [
+        "web",
+        "pages",
+        "look"
+      ]
+    },
+    "seen_elsewhere": {
+      "label": "Ảnh hoặc video đã có trên trang khác, chưa rõ của ai",
+      "advice": {
+        "title": "Ảnh đã có trên mạng",
+        "text": "Mở từng trang ở dưới, xem ai đăng, rồi bấm câu trả lời phù hợp để ShieldPay tính lại."
+      },
+      "strength": "weak",
+      "points": {
+        "stock": 25,
+        "preorder": 25
+      },
+      "needs_any": [
+        "web",
+        "pages"
+      ],
+      "replaced_by": "taken_photo",
+      "optional": true
+    },
+    "promo_only": {
+      "label": "Chỉ có ảnh quảng cáo, chưa có ảnh chụp món hàng",
+      "advice": {
+        "title": "Chưa thấy hàng thật",
+        "text": "Hàng có sẵn thì chụp lại được ngay. Hãy gửi câu xin ảnh check có mã."
+      },
+      "strength": "medium",
+      "points": {
+        "stock": 20
+      },
+      "needs_any": [
+        "look",
+        "web",
+        "pages"
+      ],
+      "optional": true
+    },
+    "ai_file": {
+      "label": "Ảnh hoặc video tự ghi trong tệp là do AI tạo",
+      "advice": {
+        "title": "Tệp ghi là do AI tạo",
+        "text": "Đây không phải ảnh chụp món hàng. Xin ảnh check có mã trước khi chuyển tiền."
+      },
+      "direct": true,
+      "strength": "medium",
+      "points": {
+        "stock": 25,
+        "preorder": 25
+      },
+      "needs_all": [
+        "file"
+      ]
+    },
+    "ai_guess": {
+      "label": "Ảnh hoặc video có dấu hiệu do AI tạo",
+      "advice": {
+        "title": "Nghi là ảnh AI",
+        "text": "Máy có thể nhầm, nhất là với ảnh chỉnh nhiều. Xin ảnh check có mã để biết chắc hơn."
+      },
+      "strength": "medium",
+      "points": {
+        "stock": 25,
+        "preorder": 25
+      },
+      "needs_any": [
+        "ai",
+        "look"
+      ],
+      "replaced_by": "ai_file"
+    },
+    "check_taken": {
+      "label": "Ảnh hoặc video check lấy từ trang khác",
+      "advice": {
+        "title": "Ảnh check lấy từ nơi khác",
+        "text": "Dừng lại, đừng chuyển tiền. Ảnh check phải do chính người bán chụp."
+      },
+      "direct": true,
+      "strength": "strong",
+      "points": {
+        "stock": 45,
+        "preorder": 45
+      },
+      "needs_all": [
+        "check"
+      ],
+      "optional": true
+    },
+    "check_ai_file": {
+      "label": "Ảnh hoặc video check tự ghi trong tệp là do AI tạo",
+      "advice": {
+        "title": "Ảnh check do AI tạo",
+        "text": "Dừng lại, đừng chuyển tiền. Ảnh check phải là ảnh chụp thật."
+      },
+      "direct": true,
+      "strength": "strong",
+      "points": {
+        "stock": 45,
+        "preorder": 45
+      },
+      "needs_all": [
+        "check"
+      ],
+      "optional": true
+    },
+    "check_ai_guess": {
+      "label": "Ảnh hoặc video check có dấu hiệu do AI tạo",
+      "advice": {
+        "title": "Nghi ảnh check do AI tạo",
+        "text": "Máy có thể nhầm. Xin quay một video liền mạch: cầm tờ giấy ghi mã, xoay món hàng từ trước ra sau."
+      },
+      "strength": "medium",
+      "points": {
+        "stock": 25,
+        "preorder": 25
+      },
+      "needs_all": [
+        "check"
+      ],
+      "replaced_by": "check_ai_file",
+      "optional": true
+    },
+    "check_pasted": {
+      "label": "Ảnh check là ảnh rao bán ghép thêm tờ giấy",
+      "advice": {
+        "title": "Ảnh check bị ghép",
+        "text": "Dừng lại, đừng chuyển tiền. Ảnh này không chứng minh người bán đang giữ món hàng."
+      },
+      "direct": true,
+      "strength": "strong",
+      "points": {
+        "stock": 45,
+        "preorder": 45
+      },
+      "needs_all": [
+        "check"
+      ],
+      "optional": true
+    },
+    "check_same_frame": {
+      "label": "Ảnh check giống hệt khung hình của ảnh rao bán",
+      "advice": {
+        "title": "Có thể là ảnh ghép",
+        "text": "So hai ảnh ở dưới. Nếu chỉ khác tờ giấy thì có thể là ảnh ghép; hãy xin chụp ở góc khác."
+      },
+      "strength": "medium",
+      "points": {
+        "stock": 25,
+        "preorder": 25
+      },
+      "needs_all": [
+        "check"
+      ],
+      "replaced_by": "check_pasted",
+      "optional": true
+    },
+    "check_wrong_name": {
+      "label": "Tờ giấy trong ảnh check ghi tên người khác",
+      "advice": {
+        "title": "Sai tên trên tờ giấy",
+        "text": "Dừng lại, đừng chuyển tiền. Có thể ảnh này là của một người bán khác."
+      },
+      "direct": true,
+      "strength": "strong",
+      "points": {
+        "stock": 45,
+        "preorder": 45
+      },
+      "needs_all": [
+        "check"
+      ],
+      "optional": true
+    },
+    "check_wrong_code": {
+      "label": "Ảnh check không có đúng mã bạn gửi",
+      "advice": {
+        "title": "Chưa có đúng mã",
+        "text": "Ảnh không có mã có thể đã chụp từ lâu. Xin chụp lại với đúng mã."
+      },
+      "strength": "medium",
+      "points": {
+        "stock": 25,
+        "preorder": 25
+      },
+      "needs_all": [
+        "check"
+      ],
+      "optional": true
+    },
+    "check_still": {
+      "label": "Video check chỉ là một tấm ảnh đứng yên",
+      "advice": {
+        "title": "Video đứng yên",
+        "text": "Xin quay lại một lần liền mạch, có tay cầm và xoay món hàng."
+      },
+      "strength": "medium",
+      "points": {
+        "stock": 25,
+        "preorder": 25
+      },
+      "needs_all": [
+        "check"
+      ],
+      "optional": true
+    },
+    "refused": {
+      "label": "Người bán không chịu gửi ảnh check",
+      "advice": {
+        "title": "Không chịu gửi ảnh check",
+        "text": "Có người bán ngại vì mất thời gian, nên đây chưa phải bằng chứng. Hãy đề nghị nhận hàng rồi mới trả tiền."
+      },
+      "strength": "weak",
+      "points": {
+        "stock": 10,
+        "preorder": 10
+      },
+      "needs_all": [
+        "asked"
+      ],
+      "optional": true
+    }
+  },
+  "levels": {
+    "high": {
+      "label": "Nhiều dấu hiệu rủi ro",
+      "verdict": "Nên dừng lại, chưa chuyển tiền.",
+      "advice": {
+        "title": "Trước hết",
+        "text": "Chưa chuyển tiền cho người bán này."
+      }
+    },
+    "caution": {
+      "label": "Cần thận trọng",
+      "verdict": "Nên làm rõ trước khi chuyển tiền.",
+      "advice": {
+        "title": "Trước hết",
+        "text": "Làm rõ các điểm dưới đây rồi mới quyết định chuyển tiền."
+      }
+    },
+    "insufficient": {
+      "label": "Chưa đủ dữ liệu",
+      "verdict": "Chưa thể biết người bán có thật sự giữ món hàng không.",
+      "advice": {
+        "title": "Nên làm",
+        "text": "Cần một ảnh check có đúng mã và đúng tên người bán. Không thấy trùng và không thấy dấu AI chưa có nghĩa là ảnh thật."
+      }
+    },
+    "few_signs": {
+      "label": "Ít dấu hiệu rủi ro",
+      "verdict": "Ảnh check đúng mã và đúng tên. Ảnh thật vẫn không bảo đảm người bán sẽ giao hàng.",
+      "advice": {
+        "title": "Khi mua",
+        "text": "Nhận và kiểm tra hàng rồi mới trả tiền."
+      }
+    },
+    "none_seen": {
+      "label": "Chưa thấy dấu hiệu rủi ro",
+      "verdict": "Ảnh check đúng mã và đúng tên. Ảnh thật vẫn không bảo đảm người bán sẽ giao hàng.",
+      "advice": {
+        "title": "Khi mua",
+        "text": "Nhận và kiểm tra hàng rồi mới trả tiền."
+      }
+    }
+  }
+}

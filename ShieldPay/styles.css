@@ -204,18 +204,6 @@ h1 {
   box-shadow: 0 4px 16px #f7ec8d23;
 }
 
-.method small {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: #0d2648b3;
-  color: #c9d8ec;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.method.active small { background: #15345b24; color: #15345b; }
-
 .method-wide {
   grid-column: span 2;
   flex-direction: row;
@@ -231,41 +219,6 @@ h1 {
   background: linear-gradient(150deg, #36547ca8, #233f659c);
   border: 1px solid #83a7d06b;
   box-shadow: 0 8px 20px #071b3226;
-}
-
-.samplebar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  margin-bottom: 6px;
-  border: 1px dashed #efc36b87;
-  border-radius: 11px;
-  background: #57442255;
-  font-size: 12px;
-  color: #ffeab8;
-}
-
-.chips { display: flex; gap: 6px; }
-
-.chip {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid #efc36b87;
-  background: #66512c99;
-  color: #ffe6ad;
-  font-weight: 850;
-  font-size: 14px;
-}
-
-.chip:hover { background: #8c682e; }
-
-.chip[aria-pressed="true"] {
-  background: var(--primrose);
-  border-color: var(--primrose);
-  color: #15345b;
 }
 
 .label {
@@ -696,38 +649,6 @@ a.secondary { display: flex; align-items: center; justify-content: center; text-
 .places { display: grid; gap: 3px; line-height: 1.45; }
 
 .places b { font-size: 13px; color: #fff; }
-
-.scopechips { display: flex; flex-wrap: wrap; gap: 5px; }
-
-.scopechips span {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #0b234a99;
-  border: 1px solid #ffffff2b;
-  color: #eaf1fb;
-  font-size: 12px;
-  font-weight: 650;
-}
-
-
-/* Hộp trọng điểm */
-
-.focus {
-  background: color-mix(in srgb, var(--lvl) 14%, #163355);
-  border-color: color-mix(in srgb, var(--lvl) 55%, transparent);
-  border-left: 5px solid var(--lvl);
-}
-
-.focus .boxtitle { color: var(--lvl); }
-
-.focusrow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.focusrow b { font-size: 16.5px; line-height: 1.3; }
 
 .pts {
   flex: none;
@@ -1345,6 +1266,74 @@ a.secondary { display: flex; align-items: center; justify-content: center; text-
 .viewer img { display: block; min-width: 100%; max-width: 200%; }
 
 
+/* Kiểm tra tin nhắn */
+.signalnote:empty { display: none; }
+
+.ticks { display: grid; gap: 6px; margin-top: 10px; }
+
+.ticks button {
+  position: relative;
+  min-height: 42px;
+  padding: 9px 12px 9px 38px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #0e2748b3;
+  color: var(--txt);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.ticks button::before { content: ''; position: absolute; left: 12px; top: 12px; width: 15px; height: 15px; border: 1.5px solid var(--muted); border-radius: 4px; }
+
+.ticks button[aria-pressed="true"] { border-color: var(--marigold); background: #f6a93a1f; }
+
+.ticks button[aria-pressed="true"]::before { border-color: var(--marigold); background: var(--marigold); }
+
+.ticks button[aria-pressed="true"]::after { content: ''; position: absolute; left: 17px; top: 14px; width: 4px; height: 8px; border: solid #15345b; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+.ticks small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+
+#sourcesBox .signal > .secondary, #sourcesBox .moreslots > .secondary { width: 100%; min-height: 42px; margin-top: 10px; padding: 9px; }
+
+#sourcesBox .secondary[data-answer="done"][aria-pressed="true"] { border-color: var(--ok); color: var(--ok); }
+
+.chatlines { display: grid; gap: 5px; max-height: 340px; margin-top: 8px; padding: 2px; overflow-y: auto; }
+
+.chatline { justify-self: start; max-width: 84%; padding: 7px 11px; border: 0; border-radius: 13px; background: #274a78; color: var(--txt); font-size: 12.5px; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
+
+.chatline.mine { justify-self: end; background: #cfe0ff; color: #15345b; }
+
+.chatnote { margin: 2px 0; font-size: 12px; text-align: center; color: var(--muted); }
+
+.chatcontact { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 13px; overflow-wrap: anywhere; }
+
+.chatcontact .textbtn { flex: none; padding: 6px 4px; }
+
+.chatdraft { width: 100%; margin-top: 10px; font-size: 12.5px; line-height: 1.5; }
+
+.names { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+
+.names .secondary { min-height: 40px; padding: 8px 14px; overflow-wrap: anywhere; }
+
+.names .secondary[aria-pressed="true"] { border-color: var(--marigold); background: #f6a93a1f; }
+
+
+/* ---------- Kiểm tra giá ---------- */
+
+.segment.three { grid-template-columns: repeat(3, 1fr); }
+
+.pricebars { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; margin-top: 10px; font-size: 13px; }
+
+.pricebars i { grid-column: 1 / -1; height: 8px; margin-bottom: 6px; border-radius: 4px; background: var(--sky); }
+
+.pricebars i:first-of-type { background: var(--primrose); }
+
+.typedprice { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 13.5px; }
+
+.pricelinks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+
+
 /* ---------- Màn hình rất hẹp / chuyển động ---------- */
 
 @media (max-width: 350px) {
@@ -1357,3 +1346,40 @@ a.secondary { display: flex; align-items: center; justify-content: center; text-
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+
+/* Nhập nhiều mục */
+
+.readingparts { margin: 12px 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.9; }
+
+.consentpart { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+.consentpart > summary { font-weight: 800; font-size: 13px; cursor: pointer; }
+
+.signalhead .lvlpill { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 750; }
+
+.samefact { margin: 10px 0 0; }
+
+#reviewMore > .box > .segment, #reviewMore > .box > .secondary { margin-top: 4px; }
+
+/* ---------- Kiểm tra ảnh, video ---------- */
+
+#imagePanel .slots { margin-top: 12px; }
+
+.thumbname { font-size: 12px; color: var(--muted); }
+
+.thumbitem .thumbname { display: block; margin-top: 3px; }
+
+.askseller { margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--primrose); font-size: 13px; line-height: 1.5; }
+
+.segment.pairs { margin-top: 9px; }
+
+.matchgroup { margin-top: 12px; }
+
+.matchhead, .matchpage { display: flex; align-items: center; gap: 10px; }
+
+.matchhead b { font-size: 13px; }
+
+.matchpage img { flex: none; width: 72px; height: 72px; border-radius: 7px; object-fit: contain; background: #122946; }
+
+.verdicts { margin: 8px 0; padding-left: 18px; font-size: 13px; line-height: 1.55; }

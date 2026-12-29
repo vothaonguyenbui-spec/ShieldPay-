@@ -68,19 +68,23 @@ globalThis.ShieldPayPhone = (() => {
     if (number.error) return { error: number.error };
     const official = ShieldPayOfficial.find(number);
     if ((official || number.warned) && !answers.from) return { error: 'Hãy chọn ai đưa bạn số này.' };
-    if (official) return { target: number.key, result: ShieldPayOfficial.result(official, answers.from === 'seller') };
+    if (official) return { target: number.key, result: ShieldPayOfficial.result(official, answers.from === 'seller'), notTheirs: answers.from === 'seller' };
     if (number.foreign && !answers.athome) return { error: 'Hãy chọn người bán có nói đang bán hàng ở Việt Nam không.' };
 
     const same = last?.number.key === number.key ? last : null;
     // Mỗi kết quả giữ riêng dữ liệu của nó, nên sửa màn hình nhập không làm lẫn sang kết quả đang xem.
-    const view = { number, from: answers.from, athome: answers.athome, looked: { ...same?.looked }, verdicts: { ...same?.verdicts }, answers: { ...same?.answers }, more: false };
+    const view = { number, from: answers.from, athome: answers.athome, looked: { ...same?.looked }, verdicts: lookup.ownVerdicts(same), refused: new Set(same?.refused), answers: { ...same?.answers }, more: false };
     const ask = asker(view, toCheck);
     const method = {
       ...METHOD,
       tag: 'SĐT ...' + number.digits.slice(-4),
       places: () => [['checkscam.vn', isSeen(view, 'checkscam')], ['web', ['web', 'google', 'checkaduytin'].some(name => isSeen(view, name))]],
       sources: () => sources(view, ask),
-      saved: () => ({ links: lookup.keptPosts(view) })
+      saved: () => ({ links: lookup.keptPosts(view) }),
+      reports: () => lookup.sureReports(view),
+      adopt: verdicts => lookup.adoptDisputes(view, verdicts),
+      verdicts: () => lookup.ownVerdicts(view),
+      now: () => toCheck(view)
     };
     return { method, target: number.key, consent: 'phone', data: signal => lookUp(view, signal), shots: {} };
   }
@@ -183,7 +187,7 @@ globalThis.ShieldPayPhone = (() => {
   }
 
   return {
-    init, prepare, reset,
+    init, prepare, reset, filled: () => Boolean($('phoneNumber').value.trim()),
     scoring: 'Xanh: dưới 20 điểm và đã tra được checkscam.vn. Không tra được trang đó thì đèn không sáng, trừ khi đã có đủ điểm.'
   };
 })();

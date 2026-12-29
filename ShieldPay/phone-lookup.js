@@ -138,6 +138,40 @@ globalThis.ShieldPayPhoneLookup = (() => {
     return [...looked.checkscam.posts, ...looked.web.posts].filter(post => isReport(post, verdicts[post.url])).map(({ url, title }) => ({ url, title }));
   }
 
+  /* Hai hàm cho Nhập nhiều mục, khi một bài có cả số điện thoại và số tài khoản.
+   * sureReports: link các bài chắc chắn là bài tố, tức là có trên checkscam.vn hoặc người mua đã bấm Đúng. */
+  function sureReports({ looked, verdicts }) {
+    return [...looked.checkscam.posts.filter(post => isReport(post, verdicts[post.url])), ...looked.web.posts.filter(post => verdicts[post.url] === 'yes')].map(post => post.url);
+  }
+
+  /* Người mua đọc bài ở mục khác thấy chỉ là tranh chấp thì ở mục này cũng vậy. Đúng và Sai thì không chép sang,
+   * vì bài có thể đúng về số này mà sai về số kia. others là các câu người mua tự chọn ở mục khác.
+   * view.adopted là các bài đang theo mục khác, nên bên kia đổi thì bên này đổi theo. view.refused là các bài người mua
+   * đã bỏ câu trả lời chép sang, nên không chép lại nữa. */
+  function adoptDisputes(view, others) {
+    const { verdicts, adopted = new Set(), refused = new Set() } = view;
+    const next = { ...verdicts };
+    for (const { url } of [...view.looked.checkscam.posts, ...view.looked.web.posts]) {
+      const isWanted = others[url] === 'dispute';
+      if (adopted.has(url) && verdicts[url] !== 'dispute') {
+        adopted.delete(url);
+        refused.add(url);
+      } else if (adopted.has(url) && !isWanted) {
+        adopted.delete(url);
+        delete next[url];
+      } else if (isWanted && !verdicts[url] && !refused.has(url)) {
+        adopted.add(url);
+        next[url] = 'dispute';
+      }
+    }
+    Object.assign(view, { verdicts: next, adopted, refused });
+  }
+
+  // Các câu người mua tự chọn ở mục này, không kể câu chép từ mục khác.
+  function ownVerdicts(view) {
+    return Object.fromEntries(Object.entries(view?.verdicts || {}).filter(([url, value]) => !(value === 'dispute' && view.adopted?.has(url))));
+  }
+
   function checkscamText(posts) { return posts.length ? `Có ${posts.length} cảnh báo về số này.` : 'Chưa có cảnh báo nào về số này.'; }
 
   function webText({ status, posts }) {
@@ -170,5 +204,5 @@ globalThis.ShieldPayPhoneLookup = (() => {
     return { ...web, posts: web.posts.filter(p => new URL(p.url).hostname.replace(/^www\./, '') !== 'checkscam.vn') };
   }
 
-  return { askCheckscam, askServer, readCheckscam, withoutRepeats, countReports, isReport, keptPosts, checkscamText, webText, whyNotCounted, checkscamUrl };
+  return { askCheckscam, askServer, readCheckscam, withoutRepeats, countReports, isReport, keptPosts, sureReports, adoptDisputes, ownVerdicts, checkscamText, webText, whyNotCounted, checkscamUrl };
 })();

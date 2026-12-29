@@ -78,7 +78,8 @@ globalThis.ShieldPaySocial = (() => {
     const id = first === 'groups' ? fourth : first === 'profile.php' ? link.match(/[?&]id=(\d+)/)?.[1] : first;
     if (/^\d+$/.test(id || '')) return 'trang ...' + id.slice(-4);
     try {
-      return 'trang ' + decodeURIComponent((['people', 'pages'].includes(first) && second) || first);
+      // Tên trang hay có cả số điện thoại, mà tên này đi vào lời sao chép.
+      return 'trang ' + decodeURIComponent((['people', 'pages'].includes(first) && second) || first).replace(/\d{5,}/g, digits => '...' + digits.slice(-4));
     } catch (e) {
       return 'trang ' + first;
     }
@@ -118,7 +119,9 @@ globalThis.ShieldPaySocial = (() => {
     const isReused = sent && sent.page !== page && urls.some(url => sent.urls.includes(url));
     return {
       method: { ...METHOD, tag: nameIn(link) },
-      target: link, consent: 'photos', shots,
+      target: link, consent: 'photos', shots, isPage: type === 'page',
+      // Đọc ảnh mất một lượt AI, nên cùng trang và cùng ảnh thì dùng lại kết quả đã có.
+      same: [page, type, ...urls].join('\n'),
       data: () => {
         sent = { page, urls };
         return { link, account_type: type, photos: ShieldPayPhotos.toSend(shots) };
@@ -149,5 +152,5 @@ globalThis.ShieldPaySocial = (() => {
     setAccountType('personal');
   }
 
-  return { init, prepare, reset };
+  return { init, prepare, reset, filled: () => Boolean($('socialLink').value.trim() || slots.count()) };
 })();

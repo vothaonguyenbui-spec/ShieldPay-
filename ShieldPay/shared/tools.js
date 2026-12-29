@@ -7,9 +7,9 @@ globalThis.ShieldPayTools = (() => {
   const $ = id => document.getElementById(id);
   const API = globalThis.SHIELDPAY_API;
   // Mỗi hộp hỏi đồng ý trong sidepanel.html có một tên để nhớ. Đổi nơi nhận dữ liệu thì đổi tên để hỏi lại người dùng.
-  const CONSENTS = { photos: 'sp-consent-google', phone: 'sp-consent-checkscam-brave', bank: 'sp-consent-bank-checkscam-brave-casso-2' };
+  const CONSENTS = { image: 'sp-consent-image-vision-sightengine-gemini', photos: 'sp-consent-google', phone: 'sp-consent-checkscam-brave', bank: 'sp-consent-bank-checkscam-brave-casso-2' };
 
-  let asking = null;            // {kind, next} đang chờ người dùng trả lời
+  let asking = null;            // {kinds, next} đang chờ người dùng trả lời
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -92,11 +92,34 @@ globalThis.ShieldPayTools = (() => {
 
   function hasConsent(kind) { return stored(CONSENTS[kind], false); }
 
-  // Chạy next sau khi người dùng đồng ý. Đã đồng ý một lần thì không hỏi lại.
+  // Chờ promise, nhưng thôi chờ ngay khi signal bị hủy. Việc đang chạy vẫn chạy tiếp để lần sau dùng.
+  function orAborted(promise, signal) {
+    promise.catch(() => {});
+    return Promise.race([promise, new Promise((_, stop) => {
+      if (signal.aborted) stop(signal.reason);
+      signal.addEventListener('abort', () => stop(signal.reason), { once: true });
+    })]);
+  }
+
+  // Chạy next sau khi người dùng đồng ý. Đã đồng ý một lần thì không hỏi lại. kind bỏ trống khi không gửi gì ra ngoài.
   function withConsent(kind, next) {
-    if (hasConsent(kind)) return next();
-    asking = { kind, next };
-    dialogOf(kind).showModal();
+    withConsents(kind ? [kind] : [], next);
+  }
+
+  /* Nhiều nơi nhận dữ liệu thì hỏi chung một lần, chỉ kể những nơi chưa được đồng ý.
+   * names là tên từng mục, đứng trước phần giải thích của mục đó. */
+  function withConsents(kinds, next, names = {}) {
+    const missing = kinds.filter(kind => !hasConsent(kind));
+    if (!missing.length) return next();
+    asking = { kinds: missing, next };
+    if (missing.length === 1) return dialogOf(missing[0]).showModal();
+    $('consentParts').replaceChildren(...missing.map(kind => {
+      const box = el('details', 'consentpart');
+      box.open = true;
+      box.append(el('summary', '', names[kind]), ...[...dialogOf(kind).querySelectorAll('p')].map(text => text.cloneNode(true)));
+      return box;
+    }));
+    dialogOf('several').showModal();
   }
 
   function dialogOf(kind) { return document.querySelector(`[data-consent=${kind}]`); }
@@ -109,16 +132,16 @@ globalThis.ShieldPayTools = (() => {
       $('inviteCode').focus();
     });
     $('viewerClose').addEventListener('click', () => $('viewerDialog').close());
-    for (const kind of Object.keys(CONSENTS)) {
+    for (const kind of [...Object.keys(CONSENTS), 'several']) {
       const dialog = dialogOf(kind);
       dialog.querySelector('.secondary').addEventListener('click', () => dialog.close());
       dialog.querySelector('.primary').addEventListener('click', () => {
-        keep(CONSENTS[kind], true);
+        for (const agreed of asking.kinds) keep(CONSENTS[agreed], true);
         dialog.close();
         asking.next();
       });
     }
   }
 
-  return { $, el, button, stored, keep, inviteCode, keepCode, call, thumbnail, hasConsent, withConsent, init };
+  return { $, el, button, stored, keep, inviteCode, keepCode, call, thumbnail, hasConsent, withConsent, withConsents, orAborted, init };
 })();

@@ -126,9 +126,10 @@ Bảng màu và font giữ từ v0.2.
 
 **Màn hình kết quả**, từ trên xuống
 1. **Đèn và điểm**, kèm hai mốc trên dải điểm: vàng từ 20, đỏ từ 45. Ngay dưới là **Đã tra** và **Chưa tra được** những nơi nào.
-2. **Nên làm gì?**
-3. **Nơi đã tra**, các bài tố, và những câu chỉ người mua trả lời được. Trả lời xong thì điểm và đèn đổi tại chỗ.
-4. **Dấu hiệu** đã tìm thấy và không thấy.
+2. **Dấu hiệu tìm thấy** (ở Nhập nhiều mục là **Vì sao**).
+3. **Nên làm gì?**
+4. **Nơi đã tra**, các bài tố, và những câu chỉ người mua trả lời được. Trả lời xong thì điểm và đèn đổi tại chỗ.
+5. **Dấu hiệu** chưa đọc rõ và không thấy.
 
 **Đọc bài tố.** Mỗi bài có ba nút: **Đúng**, **Chỉ là tranh chấp**, **Sai**. Tranh chấp, ví dụ cãi nhau vì giao chậm, thì không tính điểm nhưng vẫn giữ link.
 

@@ -20,11 +20,15 @@ Phần đọc lại chữ cần thêm Tesseract, cài bằng `brew install tesse
 
 ## Chạy máy chủ trên máy
 
+Trên Mac:
+
 ```
 bash run_server.sh
 ```
 
-Lệnh này tự cài thư viện vào thư mục `.venv`, hỏi khóa Google AI Studio, khóa Brave Search, app_id và app_secret của Casso, khóa Google Vision, API user và API secret của Sightengine, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Chưa có khóa Brave thì nhấn Enter để bỏ qua, mục SĐT và STK ngân hàng vẫn tra checkscam.vn, mục Giá cần người mua tự nhập giá để so. Chưa có Casso cũng nhấn Enter, người mua tự gõ tên hiện trong app ngân hàng. Hai khóa của mục Ảnh/Video cũng bỏ qua được, và không được gọi thử vì mỗi lần thử mất một lượt. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
+Trên Windows: bấm đúp `chay_tren_windows.bat`. Tệp này gọi `run_server_windows.py`, làm cùng việc với `run_server.sh`. Thêm hay bỏ khóa thì sửa cả hai.
+
+Cả hai cách đều tự cài thư viện vào thư mục `.venv`, hỏi khóa Google AI Studio, khóa Brave Search, app_id và app_secret của Casso, khóa Google Vision, API user và API secret của Sightengine, thử khóa, rồi chạy máy chủ ở cổng 8000. Khóa không hiện trên màn hình và không ghi ra tệp nào. Chưa có khóa Brave thì nhấn Enter để bỏ qua, mục SĐT và STK ngân hàng vẫn tra checkscam.vn, mục Giá cần người mua tự nhập giá để so. Chưa có Casso cũng nhấn Enter, người mua tự gõ tên hiện trong app ngân hàng. Hai khóa của mục Ảnh/Video cũng bỏ qua được, và không được gọi thử vì mỗi lần thử mất một lượt. Mã mời là `thu-nghiem`, đổi bằng biến `SHIELDPAY_INVITE_CODES`, nhiều mã thì cách nhau bằng dấu phẩy.
 
 Nếu tự gõ lệnh `uvicorn`, hãy giữ `--no-access-log`, vì nhật ký mặc định ghi cả địa chỉ mạng của người dùng và mã bản ghi.
 

@@ -72,7 +72,7 @@ globalThis.ShieldPayReview = (() => {
       if (e.status !== 404) throw e;   // máy chủ trước khi có lệnh này trả về 404
     }
     if (version < SHIELDPAY_SERVER_VERSION) {
-      throw new Error('Máy chủ ShieldPay còn chạy bản cũ. Trong Terminal, bấm Control + C, chạy lại bash run_server.sh, đợi hiện Uvicorn running rồi kiểm tra lại.');
+      throw new Error('Máy chủ ShieldPay còn chạy bản cũ. Hãy đóng cửa sổ đang chạy máy chủ, mở lại máy chủ, đợi hiện Uvicorn running rồi kiểm tra lại.');
     }
     if (version > SHIELDPAY_SERVER_VERSION) {
       throw new Error('Tiện ích ShieldPay còn là bản cũ. Hãy mở chrome://extensions, bấm nút tải lại ở ShieldPay rồi kiểm tra lại.');

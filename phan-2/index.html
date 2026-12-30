@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ShieldPay, kiểm tra người bán trước khi chuyển tiền</title>
+  <meta name="description" content="Kiểm tra người bán trước khi chuyển tiền.">
+  <meta name="theme-color" content="#102B53">
+  <link rel="icon" href="assets/icon-32.png">
+  <link rel="stylesheet" href="css/quickcheck.css">
+  <link rel="stylesheet" href="css/shieldy.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/shieldy-character.css">
+  <script>if (window.name === 'shieldpay-mini') document.documentElement.className = 'inmini';</script>
+  <script src="js/content.js" defer></script>
+  <script src="js/core/words.js" defer></script>
+  <script src="js/core/ui.js" defer></script>
+  <script src="js/model/article.js" defer></script>
+  <script src="js/model/bank.js" defer></script>
+  <script src="js/model/mock-data.js" defer></script>
+  <script src="js/model/calendar.js" defer></script>
+  <script src="js/model/report-book.js" defer></script>
+  <script src="js/model/risk.js" defer></script>
+  <script src="js/model/scam-advisor.js" defer></script>
+  <script src="js/model/lessons.js" defer></script>
+  <script src="js/model/language.js" defer></script>
+  <script src="js/model/question-box.js" defer></script>
+  <script src="js/model/shieldy-brain.js" defer></script>
+  <script src="js/view/bank-picker.js" defer></script>
+  <script src="js/view/quick-check.js" defer></script>
+  <script src="js/view/account-page.js" defer></script>
+  <script src="js/view/deal-flow.js" defer></script>
+  <script src="js/vendor/three.min.js" defer></script>
+  <script src="js/view/shieldy-model.js" defer></script>
+  <script src="js/view/shieldy-character.js" defer></script>
+  <script src="js/view/shieldy.js" defer></script>
+  <script src="js/view/mini-window.js" defer></script>
+  <script src="js/view/question-page.js" defer></script>
+  <script src="js/view/intro-page.js" defer></script>
+  <script src="js/view/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Tới nội dung chính</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#gioi-thieu"><img src="assets/logo.svg" width="38" height="38" alt=""><b>Shield<span>Pay</span></b></a>
+    <nav id="menu" aria-label="Điều hướng chính">
+      <a href="#gioi-thieu" data-nav="gioi-thieu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9h-5v-6H9v6H4v-9Z"/></svg>Giới thiệu</a>
+      <a href="#kiem-tra" data-nav="kiem-tra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.500 3 8 7 10 4-2 7-5.500 7-10V6l-7-3Zm-3 9 2.200 2.200L15 10"/></svg>Kiểm tra</a>
+      <a href="#giao-dich" data-nav="giao-dich"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Giao dịch</a>
+      <a href="#canh-bao" data-nav="canh-bao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 20h18L12 4Zm0 6v5m0 2.500v.01"/></svg>Cảnh báo</a>
+      <a href="#huong-dan" data-nav="huong-dan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4V5Zm6 4 5 3-5 3V9Z"/></svg>Hướng dẫn</a>
+    </nav>
+    <div class="tools">
+      <button type="button" class="minibtn" data-mini aria-pressed="false" aria-label="Tiện ích"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4V5Zm9 6h7v8h-7v-8Z"/></svg><span>Tiện ích</span></button>
+      <a class="ico" href="#da-luu" data-nav="da-luu" aria-label="Hồ sơ đã lưu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4V4Z"/></svg><i id="savedCounter" hidden>0</i></a>
+      <a class="ico" id="navLogin" href="#dang-nhap" data-nav="dang-nhap" aria-label="Đăng nhập"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8.500c1-4 4-5.500 8-5.500s7 1.500 8 5.500"/></svg></a>
+      <a class="ico" id="navProfile" href="#tai-khoan" data-nav="tai-khoan" hidden><span class="avatar sm" id="navAvatar"></span></a>
+      <a class="sos" href="#scam-sos" data-nav="scam-sos">SOS</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <!-- ===== GIỚI THIỆU: trang đầu tiên khi mở web ===== -->
+  <section class="page" id="page-gioi-thieu">
+    <div class="band gold hero"><div class="wrap intro-hero">
+      <div class="heroText">
+        <h1>Biết rõ người bán trước khi chuyển tiền</h1>
+        <p class="intro">Dán số tài khoản, link hoặc tin nhắn. ShieldPay chỉ ra dấu hiệu đáng ngờ.</p>
+        <div class="row"><a class="btn dark big" href="#kiem-tra">Kiểm tra ngay</a><button type="button" class="btn line big" data-mini aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4V5Zm9 6h7v8h-7v-8Z"/></svg>Mở tiện ích</button></div>
+      </div>
+      <div class="scene stage">
+        <button type="button" class="stage-say" data-chat title="Hỏi Shieldy"></button>
+        <button type="button" class="stage-body" aria-label="Chạm vào Shieldy"><span data-shieldy></span></button>
+      </div>
+    </div></div>
+
+    <div class="band"><div class="wrap">
+      <div class="headrow"><h2>Báo chí cảnh báo</h2><a href="#canh-bao">Xem tất cả</a></div>
+      <div id="introPress" class="press"></div>
+    </div></div>
+
+    <div class="band navy"><div class="wrap">
+      <h2>ShieldPay giúp gì?</h2>
+      <div class="helps">
+        <a href="#kiem-tra"><img class="shieldy-scene tile" src="assets/shieldy/canh-soi.webp" width="960" height="600" alt="" loading="lazy"><b>Kiểm tra nhanh</b>Trước khi chuyển tiền</a>
+        <a href="#giao-dich"><img class="shieldy-scene tile" src="assets/shieldy/canh-hang.webp" width="960" height="600" alt="" loading="lazy"><b>Theo dõi giao dịch</b>Từ lúc trả tiền tới khi nhận hàng</a>
+        <a href="#scam-sos"><img class="shieldy-scene tile" src="assets/shieldy/canh-goi.webp" width="960" height="600" alt="" loading="lazy"><b>Scam SOS</b>Khi đã lỡ chuyển</a>
+      </div>
+    </div></div>
+
+    <div class="band"><div class="wrap">
+      <ul class="values"><li><img class="shieldy-scene tile" src="assets/shieldy/canh-ro.webp" width="960" height="600" alt="" loading="lazy"><b>Minh bạch</b>Nêu dấu hiệu, không kết luận thay bạn.</li><li><img class="shieldy-scene tile" src="assets/shieldy/canh-cung.webp" width="960" height="600" alt="" loading="lazy"><b>Cộng đồng</b>Mỗi báo cáo bảo vệ người mua sau.</li><li><img class="shieldy-scene tile" src="assets/shieldy/canh-dung.webp" width="960" height="600" alt="" loading="lazy"><b>Trách nhiệm</b>Không giữ tiền, không thay cơ quan chức năng.</li></ul>
+    </div></div>
+  </section>
+
+  <!-- ===== KIỂM TRA NHANH ===== -->
+  <section class="page" id="page-kiem-tra" hidden>
+    <div class="band gold hero"><div class="wrap">
+      <div class="heroText">
+        <h1>Kiểm tra trước khi chuyển tiền</h1>
+        <button type="button" class="btn dark big" data-mini aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4V5Zm9 6h7v8h-7v-8Z"/></svg>Ghim lên màn hình</button>
+        <p class="small" id="miniWhere"></p>
+      </div>
+      <div class="tool qc" aria-label="Bộ kiểm tra nhanh">
+        <div class="winbar"><img src="assets/logo.svg" width="26" height="26" alt=""><b>ShieldPay</b><button type="button" data-mini aria-pressed="false" aria-label="Ghim lên màn hình" title="Ghim lên màn hình"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 5H5v14h14v-5"/></svg></button></div>
+        <div class="methods" role="group" aria-label="Chọn loại thông tin">
+
+          <button type="button" class="method active" data-method="bank" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>
+            <span>Tài khoản</span>
+          </button>
+
+          <button type="button" class="method" data-method="phone" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM10.5 18h3"/></svg>
+            <span>SĐT</span>
+          </button>
+
+          <button type="button" class="method" data-method="social" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+            <span>Link</span>
+          </button>
+
+          <button type="button" class="method" data-method="chat" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/></svg>
+            <span>Tin nhắn</span>
+          </button>
+
+          <button type="button" class="method" data-method="image" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4V5Zm0 11 5-5 4 4 3-3 4 4M15.5 9.5h.01"/></svg>
+            <span>Ảnh/Video</span>
+          </button>
+
+          <button type="button" class="method" data-method="price" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5 12.5 20a2 2 0 0 1-2.8 0L4 14.3V4h10.3l5.7 5.7a2 2 0 0 1 0 2.8ZM8.5 8.5h.01"/></svg>
+            <span>Giá</span>
+          </button>
+
+          <button type="button" class="method method-wide" data-method="full" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            <span>Nhập nhiều mục</span>
+          </button>
+
+        </div>
+        <form id="checkForm" novalidate>
+          <div class="card">
+
+            <!-- Tài khoản / SĐT / Link -->
+            <div id="singleForm" class="formbody">
+
+              <label class="label" for="singleValue" id="singleLabel">Số tài khoản</label>
+              <div class="inputwrap">
+                <input id="singleValue" type="text" placeholder="Nhập số tài khoản" autocomplete="off" spellcheck="false">
+                <button id="pasteBtn" type="button" class="pastebtn">Dán</button>
+              </div>
+
+              <div id="singleBankExtra">
+                <span class="label" id="singleBankLabel">Ngân hàng</span>
+                <input id="singleBank" type="text" hidden>
+                <button type="button" class="bankbtn" id="singleBankBtn" aria-haspopup="dialog" aria-describedby="singleBankLabel"></button>
+              </div>
+
+              
+
+            </div>
+
+            <!-- Tin nhắn / Ảnh-Video -->
+            <div id="mediaForm" class="formbody" hidden>
+
+              <span class="label" id="mediaLabel">Ảnh chụp tin nhắn</span>
+              <label class="drop" for="mediaInput">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0L8 9m4-4 4 4M5 15v4h14v-4"/></svg>
+                <span id="mediaDropText">Chọn ảnh</span>
+                <input type="file" id="mediaInput" class="sronly" accept="image/png,image/jpeg,image/webp">
+              </label>
+              <div id="mediaPreview" class="media-preview" hidden></div>
+
+              <div id="textWrap">
+                <label class="label" for="textInput">Hoặc dán nội dung tin nhắn</label>
+                <textarea id="textInput" rows="3" placeholder="Dán đoạn chat vào đây..."></textarea>
+              </div>
+
+            </div>
+
+            <!-- Giá -->
+            <div id="priceForm" class="formbody" hidden>
+
+              <label class="label" for="productInput">Tên sản phẩm</label>
+              <input id="productInput" class="field" type="text" placeholder="Ví dụ: poster có chữ ký">
+
+              <label class="label" for="priceInput">Giá seller đưa ra (VNĐ)</label>
+              <input id="priceInput" class="field" type="text" inputmode="numeric" placeholder="Ví dụ: 1.610.000">
+
+              <label class="label" for="marketInput">Giá bạn biết (không bắt buộc)</label>
+              <input id="marketInput" class="field" type="text" inputmode="numeric" placeholder="Ví dụ: 1.840.000">
+
+            </div>
+
+            <!-- Nhập nhiều mục -->
+            <div id="fullForm" class="formbody" hidden>
+
+              <details class="fieldgroup" open>
+                <summary>
+                  <span class="gname">Thanh toán</span>
+                  <span class="gcheck" hidden>✓</span>
+                </summary>
+                <div class="groupbody">
+                  <label class="label" for="fullBankAccount">Số tài khoản</label>
+                  <input class="field" id="fullBankAccount" type="text" placeholder="Số tài khoản nhận tiền">
+
+                  <span class="label" id="fullBankLabel">Ngân hàng</span>
+                <input id="fullBank" type="text" hidden>
+                <button type="button" class="bankbtn" id="fullBankBtn" aria-haspopup="dialog" aria-describedby="fullBankLabel"></button>
+
+                  <label class="label" for="fullPhone">Số điện thoại</label>
+                  <input class="field" id="fullPhone" type="text" placeholder="Số điện thoại seller">
+                </div>
+              </details>
+
+              <details class="fieldgroup">
+                <summary>
+                  <span class="gname">Tài khoản seller</span>
+                  <span class="gcheck" hidden>✓</span>
+                </summary>
+                <div class="groupbody">
+                  <label class="label" for="fullSocial">Link Facebook / Instagram / Threads</label>
+                  <input id="fullSocial" class="field" type="text" placeholder="https://...">
+                  
+                </div>
+              </details>
+
+              <details class="fieldgroup">
+                <summary>
+                  <span class="gname">Tin nhắn</span>
+                  <span class="gcheck" hidden>✓</span>
+                </summary>
+                <div class="groupbody">
+                  <label class="label" for="fullChat">Nội dung chat</label>
+                  <textarea id="fullChat" rows="3" placeholder="Dán đoạn chat vào đây..."></textarea>
+
+                  <span class="label">Ảnh chụp chat</span>
+                  <label class="drop" for="fullChatFile">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0L8 9m4-4 4 4M5 15v4h14v-4"/></svg>
+                    <span>Chọn ảnh</span>
+                    <input type="file" id="fullChatFile" class="sronly" accept="image/png,image/jpeg,image/webp">
+                  </label>
+                  <div id="fullChatPreview" class="media-preview" hidden></div>
+                </div>
+              </details>
+
+              <details class="fieldgroup">
+                <summary>
+                  <span class="gname">Ảnh / video sản phẩm</span>
+                  <span class="gcheck" hidden>✓</span>
+                </summary>
+                <div class="groupbody">
+                  <span class="label">Ảnh hoặc video seller gửi</span>
+                  <label class="drop" for="fullProductFile">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0L8 9m4-4 4 4M5 15v4h14v-4"/></svg>
+                    <span>Chọn ảnh hoặc video</span>
+                    <input type="file" id="fullProductFile" class="sronly" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm">
+                  </label>
+                  <div id="fullProductPreview" class="media-preview" hidden></div>
+
+                  <label class="label" for="fullProductLink">Hoặc dán link ảnh/video</label>
+                  <input class="field" id="fullProductLink" type="text" placeholder="https://...">
+                </div>
+              </details>
+
+              <details class="fieldgroup">
+                <summary>
+                  <span class="gname">Sản phẩm &amp; giá</span>
+                  <span class="gcheck" hidden>✓</span>
+                </summary>
+                <div class="groupbody">
+                  <label class="label" for="fullProduct">Tên sản phẩm</label>
+                  <input class="field" id="fullProduct" type="text" placeholder="Tên sản phẩm">
+
+                  <label class="label" for="fullPrice">Giá seller đưa ra (VNĐ)</label>
+                  <input class="field" id="fullPrice" type="text" inputmode="numeric" placeholder="Ví dụ: 1.610.000">
+
+                  <label class="label" for="fullMarket">Giá bạn biết (không bắt buộc)</label>
+                  <input class="field" id="fullMarket" type="text" inputmode="numeric" placeholder="Ví dụ: 1.840.000">
+                </div>
+              </details>
+
+            </div>
+
+            <p class="error" id="formError" hidden role="alert"></p>
+
+            <button class="primary" id="runCheck" type="submit">
+              <span>Kiểm tra</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </button>
+
+          </div>
+        </form>
+      </div>
+      <div class="scene stage">
+        <button type="button" class="stage-say" data-chat title="Hỏi Shieldy"></button>
+        <button type="button" class="stage-body" aria-label="Chạm vào Shieldy"><span data-shieldy></span></button>
+      </div>
+    </div></div>
+
+    <div class="band"><div class="wrap">
+      <h2>Đặt cạnh khung chat, dán là kiểm tra</h2>
+      <ol class="shots three" id="homeGuide"></ol>
+    </div></div>
+
+    <div class="band navy"><div class="wrap">
+      <div class="headrow"><h2>Đi cùng bạn cả giao dịch</h2><a class="btn" href="#giao-dich">Bắt đầu</a></div>
+      <ol class="journey" id="journey"></ol>
+    </div></div>
+
+  </section>
+
+  <!-- ===== KẾT QUẢ KIỂM TRA NHANH ===== -->
+  <section class="page band navy qc" id="page-ket-qua" hidden>
+    <div class="wrap" id="page-result">
+      <h1>Kết quả</h1>
+      <div class="resulttop">
+          <button type="button" id="editCheck" class="textbtn">← Sửa thông tin</button>
+          <span id="targetSummary" class="target"></span>
+        </div>
+
+        <div class="rgrid"><div class="rcol">
+        <!-- Hộp 1: điểm + đèn giao thông -->
+        <div id="scoreCard" class="scorecard lvl-unknown">
+
+          <div class="scoretop">
+            <div>
+              <div class="scorehead">Điểm rủi ro</div>
+              <div class="score"><strong id="scoreValue">—</strong><span>/100</span></div>
+            </div>
+
+            <div class="light" aria-hidden="true">
+              <i class="lamp red"></i>
+              <i class="lamp amber"></i>
+              <i class="lamp green"></i>
+            </div>
+          </div>
+
+          <div class="bar"><div id="barFill"></div></div>
+
+          <div class="verdictrow">
+            <span id="scoreStatus" class="riskbadge">Chưa đủ dữ liệu</span>
+            <span id="verdict" class="verdict"></span>
+          </div>
+
+          <div class="scope">
+            <span>Đã kiểm tra:</span>
+            <div id="coverageChips" class="scopechips"></div>
+          </div>
+
+        </div>
+
+        <!-- Hộp 2: trọng điểm -->
+        <div id="focusBox" class="box focus" hidden>
+          <div class="boxtitle">Đáng chú ý nhất</div>
+          <div class="focusrow">
+            <b id="focusText"></b>
+            <span id="focusPoints" class="pts"></span>
+          </div>
+        </div>
+
+        <div id="selfChecks" class="box" hidden></div>
+
+        </div><div class="rcol">
+        <!-- Hộp 3: các yếu tố còn lại -->
+        <div id="factorBox" class="box" hidden>
+          <div class="boxtitle" id="factorTitle">Các yếu tố khác</div>
+          <ul id="factorList" class="factors"></ul>
+        </div>
+
+        <!-- Hộp 4: nên làm gì -->
+        <div class="box todo">
+          <div class="boxtitle">Nên làm gì?</div>
+          <ul id="adviceList" class="todolist"></ul>
+        </div>
+
+
+        </div></div>
+
+        <div class="rfoot">
+        <details class="how">
+          <summary>Cách tính điểm</summary>
+          <p id="scoreFormula"></p>
+        </details>
+
+
+        <!-- Hành động -->
+        <button type="button" id="saveBtn" class="primary">
+          <span>Lưu hồ sơ</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5V4Zm3 0v5h7V4M8 20v-6h8v6"/></svg>
+        </button>
+        
+
+        <div class="actionrow">
+          <button type="button" class="secondary" id="newCheck">Kiểm tra mới</button>
+          <button type="button" class="secondary" id="copyResult">Sao chép kết quả</button>
+        </div>
+
+        <details class="box rate">
+          <summary>Đánh giá trải nghiệm</summary>
+
+          <div id="stars" class="stars" role="group" aria-label="Đánh giá ShieldPay từ 1 đến 5 sao">
+            <button type="button" data-star="1" aria-label="1 sao">☆</button>
+            <button type="button" data-star="2" aria-label="2 sao">☆</button>
+            <button type="button" data-star="3" aria-label="3 sao">☆</button>
+            <button type="button" data-star="4" aria-label="4 sao">☆</button>
+            <button type="button" data-star="5" aria-label="5 sao">☆</button>
+          </div>
+          <p id="starChoice" class="starmsg">Chọn số sao</p>
+
+          <textarea rows="2" id="ratingComment" placeholder="Góp ý thêm (không bắt buộc)"></textarea>
+          <button type="button" id="ratingSubmit" class="secondary fullwidth">Lưu đánh giá</button>
+        </details>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ĐÃ LƯU ===== -->
+  <section class="page band navy qc" id="page-da-luu" hidden><div class="wrap narrow">
+    <!-- Danh sách -->
+        <div id="savedListView">
+
+          <h1>Hồ sơ đã lưu</h1>
+
+          <div class="savedstats">
+            <div><b id="totalSaved">0</b><span>Hồ sơ</span></div>
+            <div><b id="successSaved">0</b><span>Thành công</span></div>
+            <div><b id="pendingSaved">0</b><span>Chờ cập nhật</span></div>
+          </div>
+
+          <div id="savedList" class="savedlist"></div>
+
+          <div id="emptySaved" class="empty">
+            <img class="shieldy-scene" src="assets/shieldy/canh-trong.webp" width="960" height="600" alt="" loading="lazy">
+            <h3>Chưa có hồ sơ nào</h3>
+            <p>Hồ sơ bạn lưu sau khi kiểm tra sẽ nằm ở đây.</p>
+            <button type="button" class="secondary" id="emptyBack">Kiểm tra ngay</button>
+          </div>
+
+        </div>
+
+        <!-- Chi tiết -->
+        <div id="savedDetailView" hidden>
+
+          <button class="textbtn" type="button" id="savedBack">← Tất cả hồ sơ</button>
+          <h1 id="detailTitle">Hồ sơ</h1>
+
+          <div class="saved-detail-summary">
+            <div><span>Ngày kiểm tra</span><b id="detailDate"></b></div>
+            <div><span>Điểm</span><b id="detailScore"></b></div>
+            <div><span>Trạng thái</span><b id="detailStatus"></b></div>
+          </div>
+
+          <div class="box">
+            <div class="boxtitle">Thông tin đã lưu</div>
+            <div id="detailFields" class="detailfields"></div>
+          </div>
+
+          <div class="box">
+            <div class="boxtitle">Kết quả giao dịch của bạn</div>
+
+            <div class="outcomechoices">
+              <button type="button" id="markSuccess" class="ok">
+                <span>✓</span><b>Giao dịch thành công</b>
+              </button>
+              <button type="button" id="markSuspect" class="warn">
+                <span>!</span><b>Nghi bị lừa</b>
+              </button>
+              <button type="button" id="markPending">
+                <span>◷</span><b>Chưa có kết quả</b>
+              </button>
+            </div>
+
+            <div id="successPanel" class="outcomepanel" hidden>
+              <span class="label">Ảnh minh chứng (không bắt buộc)</span>
+              <label class="drop" for="proofFile">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0L8 9m4-4 4 4M5 15v4h14v-4"/></svg>
+                <span>Chọn ảnh</span>
+                <input type="file" id="proofFile" class="sronly" accept="image/png,image/jpeg,image/webp">
+              </label>
+              <div id="proofPreview" class="media-preview" hidden></div>
+
+              <label class="label" for="proofNote">Ghi chú (không bắt buộc)</label>
+              <textarea id="proofNote" rows="2" placeholder="Ví dụ: Đã nhận hàng đúng mô tả."></textarea>
+
+              <p class="microhint">Hãy che thông tin cá nhân trước khi tải ảnh.</p>
+
+              <button class="primary" id="confirmSuccess" type="button">
+                <span>Ghi nhận thành công</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+              </button>
+            </div>
+
+            
+          </div>
+
+          <button type="button" class="dangerbtn" id="deleteSaved">Xóa hồ sơ khỏi máy này</button>
+
+        </div>
+  </div></section>
+
+  <!-- ===== GIAO DỊCH 6 BƯỚC ===== -->
+  <section class="page band navy qc" id="page-giao-dich" hidden><div class="wrap mid">
+    <h1 class="sronly">Giao dịch</h1>
+    <div class="flow" id="steps">
+      <button type="button" data-s="1" class="on"></button><button type="button" data-s="2" disabled></button><button type="button" data-s="3" disabled></button><button type="button" data-s="4" disabled></button><button type="button" data-s="5" disabled></button><button type="button" data-s="6" disabled></button>
+    </div>
+
+    <!-- Bước 1 -->
+    <form class="card step on" id="s1" novalidate>
+      <div class="dots" id="partDots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div id="part1">
+        <h2>Người bán là ai?</h2>
+        <label class="label" for="dSeller">Tài khoản người bán</label><input class="field" id="dSeller" placeholder="@ten.nguoiban hoặc link" autocomplete="off"><small class="err" id="dSellerErr"></small>
+        <span class="label">Nền tảng</span><select id="dPlatform" hidden><option>Facebook</option><option>Instagram</option><option>Threads</option><option>Khác</option></select><div class="picks" data-for="dPlatform" role="group" aria-label="Nền tảng"></div>
+        <span class="label">Tài khoản lập bao lâu?</span><select id="dAge" hidden><option value="">Chọn</option><option value="lt1">Dưới 1 tháng</option><option value="m1to6">1–6 tháng</option><option value="m6to24">6–24 tháng</option><option value="gt24">Trên 2 năm</option><option value="unknown">Không rõ</option></select><div class="picks" data-for="dAge" role="group" aria-label="Tuổi tài khoản"></div><small class="err" id="dAgeErr"></small>
+      </div>
+      <div id="part2" hidden>
+        <h2>Chuyển tiền cho ai?</h2>
+        <div class="two">
+          <div><label class="label" for="dAcc">Số tài khoản</label><input class="field" id="dAcc" inputmode="numeric" autocomplete="off"><small class="err" id="dAccErr"></small></div>
+          <div><label class="label" for="dHolder">Tên chủ tài khoản</label><input class="field" id="dHolder" autocomplete="off"><small class="err" id="dHolderErr"></small></div>
+        </div>
+        <label class="label" for="dPhone">Số điện thoại (nếu có)</label><input class="field" id="dPhone" inputmode="tel" autocomplete="off"><small class="err" id="dPhoneErr"></small>
+        <span class="label">Cách trả tiền</span><select id="dPay" hidden><option value="">Chọn</option><option value="prepay">Trả trước hết</option><option value="deposit">Đặt cọc</option><option value="cod">COD, gặp mặt</option></select><div class="picks" data-for="dPay" role="group" aria-label="Cách trả tiền"></div><small class="err" id="dPayErr"></small>
+      </div>
+      <div id="part3" hidden>
+        <h2>Mua món gì?</h2>
+        <div class="two">
+          <div><label class="label" for="dItem">Sản phẩm</label><input class="field" id="dItem" autocomplete="off"><small class="err" id="dItemErr"></small></div>
+          <div><label class="label" for="dDays">Giao trong mấy ngày?</label><input class="field" id="dDays" inputmode="numeric" placeholder="1–60" autocomplete="off"><small class="err" id="dDaysErr"></small></div>
+          <div><label class="label" for="dPrice">Giá bán (đ)</label><input class="field" id="dPrice" inputmode="numeric" autocomplete="off"><small class="err" id="dPriceErr"></small></div>
+          <div><label class="label" for="dRef">Giá thị trường (nếu biết)</label><input class="field" id="dRef" inputmode="numeric" autocomplete="off"><small class="err" id="dRefErr"></small></div>
+        </div>
+        <label class="label" for="dChat">Tin nhắn của người bán</label><textarea id="dChat" rows="2" placeholder="Dán đoạn chat"></textarea>
+        <label class="label" for="dFiles">Ảnh chat</label><input class="field" type="file" id="dFiles" accept="image/*" multiple>
+      </div>
+      <div class="error" id="dError" role="alert" hidden></div>
+      <div class="navrow"><button type="button" class="secondary" id="partBack">Quay lại</button><button type="button" class="primary" id="partNext">Tiếp</button><button type="button" class="primary" id="dBtn">Kiểm tra</button></div>
+    </form>
+
+    <!-- Bước 2 -->
+    <div class="step" id="s2">
+      <p class="target" id="riskSummary"></p>
+      <div class="rgrid">
+        <div>
+          <div class="scorecard" id="riskCard">
+            <div class="scoretop"><div class="score"><strong id="riskScore">0</strong><span>/100</span></div><div class="light" aria-hidden="true"><i class="lamp red"></i><i class="lamp amber"></i><i class="lamp green"></i></div></div>
+            <div class="bar dealbar"><div id="riskBar"></div></div>
+            <div class="verdictrow"><span class="riskbadge" id="riskLevel"></span><span class="verdict" id="riskSay"></span></div>
+          </div>
+        </div>
+        <div>
+          <div class="box"><div class="boxtitle">Vì sao?</div><ul class="factors" id="riskTop"></ul>
+            <details class="how"><summary>Xem cách tính</summary><ul class="factors" id="riskRows"></ul><p id="riskFormula"></p></details></div>
+          <div class="box todo" id="riskTipsBox"><div class="boxtitle">Nên làm gì?</div><ul class="todolist" id="riskTips"></ul></div>
+        </div>
+      </div>
+      <div class="navrow"><button type="button" class="secondary" id="backTo1">Sửa</button><button type="button" class="primary" id="toVault">Lưu hồ sơ</button></div>
+    </div>
+
+    <!-- Bước 3 -->
+    <form class="card step" id="s3" novalidate>
+      <h2>Bạn đã chuyển tiền chưa?</h2>
+      <div class="big2">
+        <label><input type="radio" name="vPaid" value="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Chưa</label>
+        <label><input type="radio" name="vPaid" value="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>Rồi</label>
+      </div><small class="err" id="vPaidErr"></small>
+      <div id="vPayBox" hidden><div class="two">
+        <div><label class="label" for="vAmount">Số tiền (đ)</label><input class="field" id="vAmount" inputmode="numeric" autocomplete="off"><small class="err" id="vAmountErr"></small></div>
+        <div><label class="label" for="vTime">Lúc nào?</label><input class="field" id="vTime" type="datetime-local"><small class="err" id="vTimeErr"></small><button type="button" class="textbtn" id="vNow">Vừa xong</button></div>
+      </div><p class="microhint" id="vDiff"></p></div>
+      <label class="label" for="vFiles">Ảnh biên lai, sản phẩm</label><input class="field" type="file" id="vFiles" accept="image/*" multiple>
+      <label class="label" for="vPost">Link bài đăng</label><input class="field" id="vPost" placeholder="https://..." autocomplete="off">
+      <details class="how"><summary>Hồ sơ <span id="vaultId"></span></summary><div class="timeline" id="vaultTimeline"></div></details>
+      <div class="error" id="vError" role="alert" hidden></div>
+      <button class="primary" id="vBtn" type="button">Lưu hồ sơ</button>
+    </form>
+
+    <!-- Bước 4 -->
+    <div class="step" id="s4">
+      <form id="outForm" class="card" novalidate>
+        <h2>Nhận hàng chưa?</h2><p class="muted" id="deadlineInfo"></p>
+        <div class="big2 threecol">
+          <label class="ok"><input type="radio" name="outcome" value="ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>Đúng hàng</label>
+          <label class="mid"><input type="radio" name="outcome" value="issue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v9m0 4v.01"/></svg>Hàng lỗi, sai</label>
+          <label class="no"><input type="radio" name="outcome" value="late"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>Không nhận được</label>
+        </div><small class="err" id="outcomeErr"></small>
+        <button class="primary" id="outBtn" type="button">Xác nhận</button>
+      </form>
+      <div class="card" id="noPayBox" hidden><h2>Đã lưu hồ sơ</h2><p class="muted">Chuyển tiền xong, quay lại cập nhật.</p><button type="button" class="primary" id="backTo3">Cập nhật</button></div>
+      <div class="card" id="doneBox" hidden><img class="shieldy-scene donescene" src="assets/shieldy/canh-xong.webp" width="960" height="600" alt="" loading="lazy"><h2>Hoàn tất</h2><p class="muted" id="doneText"></p><div class="navrow"><button type="button" class="secondary" id="tryProblem">Có sự cố</button><button type="button" class="primary" id="newDeal4">Giao dịch mới</button></div></div>
+      <div class="box"><div class="boxtitle">Lịch sử <span id="histSeller"></span></div><div class="stats" id="histStats"></div><p class="microhint"><span id="vaultNote"></span></p></div>
+    </div>
+
+    <!-- Bước 5 -->
+    <div class="card step" id="s5">
+      <form id="dealSosForm" novalidate>
+        <h2>Chuyện gì xảy ra?</h2>
+        <select id="sosType" hidden><option value="">Chọn</option><option>Người bán không giao hàng</option><option>Hàng nhận được sai với mô tả</option><option>Người bán chặn liên lạc</option><option>Bài đăng hoặc tài khoản người bán bị xóa</option></select><div class="picks tall" data-for="sosType" role="group" aria-label="Sự việc"></div><small class="err" id="sosTypeErr"></small>
+        <button class="primary" id="sosBtn" type="button">Tạo hồ sơ</button>
+      </form>
+      <div id="sosResult" hidden>
+        <h2 id="sosUrgency"></h2>
+        <div class="bar sosbar"><div id="sosBar"></div></div><p class="microhint">Đã làm <span id="sosCount">0/5</span></p>
+        <div id="sosChecklist" class="check">
+          <label><input type="checkbox"><span id="sosFirst"></span></label>
+          <label><input type="checkbox"><span>Gom biên lai, ảnh chat</span></label>
+          <label><input type="checkbox"><span>Xem lại mốc thời gian</span></label>
+          <label><input type="checkbox"><span>Trình báo công an</span></label>
+          <label><input type="checkbox"><span>Gửi báo cáo cho người mua sau</span></label>
+        </div>
+        <details class="how"><summary>Mốc thời gian</summary><div class="timeline" id="sosTimeline"></div></details>
+        <details class="how"><summary>Hồ sơ để gửi ngân hàng, công an</summary><textarea id="sosSummary" rows="12" readonly aria-label="Hồ sơ tóm tắt"></textarea></details>
+        <span class="status" id="dealSosCopyStatus" role="status" hidden></span>
+        <div class="navrow"><button type="button" class="secondary" id="dealSosCopy">Sao chép hồ sơ</button><button type="button" class="primary" id="sosSend">Báo cáo (thử)</button></div>
+      </div>
+    </div>
+
+    <!-- Bước 6 -->
+    <div class="card step" id="s6">
+      <h2>Vụ việc liên quan</h2>
+      <div class="stats" id="relStats"></div>
+      <div id="relTable" class="scroll"></div>
+      <button type="button" class="primary" id="newDeal6">Giao dịch mới</button>
+    </div>
+  </div></section>
+
+  <!-- ===== CẢNH BÁO ===== -->
+  <section class="page band" id="page-canh-bao" hidden><div class="wrap">
+    <img class="shieldy-scene headscene" src="assets/shieldy/canh-bao.webp" width="960" height="600" alt="" loading="lazy"><h1>Cảnh báo</h1>
+    <div class="finder">
+      <input id="q" type="search" placeholder="Tìm: vé, đặt cọc, OTP" aria-label="Tìm cảnh báo" autocomplete="off">
+      <div id="filters" class="filters" role="group" aria-label="Lọc theo loại"></div>
+    </div>
+    <p id="count" class="sronly" role="status"></p>
+    <div id="articles" class="cards"></div>
+    <div id="noArticles" class="none" hidden><p>Không tìm thấy.</p><button type="button" class="btn dark" id="clearFind">Xóa tìm kiếm</button></div>
+    <nav id="pager" class="pager" aria-label="Phân trang"></nav>
+  </div></section>
+  <section class="page" id="page-bai" hidden><article id="article"></article></section>
+
+  <!-- ===== HƯỚNG DẪN ===== -->
+  <section class="page band" id="page-huong-dan" hidden><div class="wrap">
+    <img class="shieldy-scene headscene" src="assets/shieldy/canh-chi.webp" width="960" height="600" alt="" loading="lazy"><h1>Hướng dẫn</h1>
+    <div class="tabs" id="guideTabs" role="tablist" aria-label="Chọn hướng dẫn"></div>
+    <div id="guide" role="tabpanel" tabindex="-1">
+      <div id="guideAction" class="guideaction" hidden><button type="button" class="btn dark big" data-mini aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4V5Zm9 6h7v8h-7v-8Z"/></svg>Mở tiện ích</button></div>
+      <ol class="shots" id="guideSteps"></ol>
+      <p class="small" id="guideNote"></p>
+    </div>
+  </div></section>
+
+  <!-- ===== SCAM SOS ===== -->
+  <section class="page" id="page-scam-sos" hidden>
+    <div class="band gold"><div class="wrap">
+      <h1>Bị lừa? Làm ngay 4 việc</h1>
+      <ol class="shots four" id="sosSteps"></ol>
+    </div></div>
+    <div class="band"><div class="wrap">
+      <h2>Báo ở đâu?</h2>
+      <div class="channels">
+        <div><strong>113</strong><p>Đang bị đe dọa</p></div>
+        <div><strong>156</strong><p>Cuộc gọi lừa đảo, miễn phí</p></div>
+        <div><strong>5656</strong><p>Nhắn: <code>LD [số điện thoại] [nội dung]</code></p></div>
+        <div><strong>VNeID</strong><p><a href="#huong-dan-vneid">Xem hình hướng dẫn</a></p></div>
+      </div>
+      <details class="src"><summary>Nguồn</summary><p><a href="https://nospam.vncert.vn" rel="noopener" target="_blank">nospam.vncert.vn</a> · <a href="https://cafef.vn/cong-an-thong-tin-ve-tinh-nang-tren-vneid-nguoi-dan-can-biet-188260223151848277.chn" rel="noopener" target="_blank">Công an tỉnh Điện Biên, 23/02/2026</a> · <a href="https://dantocphattrien.vietnamnet.vn/ngan-hang/kien-thuc/bi-lua-chuyen-tien-thi-lam-gi" rel="noopener" target="_blank">VietNamNet, 24/09/2026</a>. Đối chiếu 26/12/2026.</p></details>
+    </div></div>
+    <div class="band navy qc"><div class="wrap mid">
+      <h2>Soạn đơn trình báo</h2>
+      <form id="sosForm" novalidate class="two">
+        <div class="wide" id="sosPickWrap" hidden><label class="label" for="sosPick">Lấy từ hồ sơ đã lưu</label><select class="field" id="sosPick"></select></div>
+        <div><label class="label" for="sosAmount">Số tiền (đ)</label><input class="field" id="sosAmount" type="text" inputmode="numeric"></div>
+        <div><label class="label" for="sosTime">Lúc nào?</label><input class="field" id="sosTime" type="datetime-local"></div>
+        <div><label class="label" for="sosAcc">Số tài khoản nhận</label><input class="field" id="sosAcc" type="text" autocomplete="off"></div>
+        <div><span class="label" id="sosBankLabel">Ngân hàng</span><input id="sosBank" type="text" hidden><button type="button" class="bankbtn" id="sosBankBtn" aria-haspopup="dialog" aria-describedby="sosBankLabel"></button></div>
+        <div><label class="label" for="sosPhone">Số điện thoại</label><input class="field" id="sosPhone" type="text" inputmode="tel" autocomplete="off"></div>
+        <div><label class="label" for="sosLink">Link người bán</label><input class="field" id="sosLink" type="text" autocomplete="off"></div>
+        <div class="wide"><label class="label" for="sosStory">Chuyện gì đã xảy ra?</label><textarea id="sosStory" rows="3" aria-describedby="sosError"></textarea></div>
+        <p class="error wide" id="sosError" role="alert" hidden></p>
+        <button class="primary wide" type="submit">Tạo đơn</button>
+      </form>
+      <div id="sosOut" hidden>
+        <label class="label" for="sosText">Đơn trình báo</label><textarea id="sosText" rows="14"></textarea>
+        <p class="microhint">ShieldPay không nhận, không lưu đơn này. Bạn tự nộp cho công an.</p>
+        <div class="navrow"><button type="button" class="secondary" id="sosReset">Làm lại</button><button type="button" class="primary" id="sosCopy">Sao chép</button></div>
+        <div id="sosSms" class="box" hidden><div class="boxtitle">Nhắn tới 5656</div><code id="sosSmsText"></code></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- ===== TÀI KHOẢN ===== -->
+  <section class="page band navy qc" id="page-dang-nhap" hidden><div class="wrap authwrap">
+    <span class="shieldy-still" data-shieldy></span>
+    <form id="loginForm" class="card" novalidate>
+      <h1>Đăng nhập</h1>
+      <label class="label" for="loginEmail">Email</label><input class="field" id="loginEmail" type="email" autocomplete="off"><small class="err" id="loginEmailErr"></small>
+      <label class="label" for="loginPass">Mật khẩu</label><div class="inputwrap"><input id="loginPass" type="password" autocomplete="off"><button type="button" class="pastebtn" data-toggle="loginPass">Hiện</button></div><small class="err" id="loginPassErr"></small>
+      <button type="button" class="textbtn" id="forgot">Quên mật khẩu?</button><p class="microhint" id="forgotMsg" hidden>Chưa gửi được email. Hãy đăng ký lại.</p>
+      <div class="error" id="loginError" role="alert" hidden></div>
+      <button class="primary" id="loginBtn" type="button">Đăng nhập</button>
+      <p class="microhint">Đừng dùng mật khẩu thật.</p>
+      <p class="swap">Chưa có tài khoản? <a href="#dang-ky">Đăng ký</a></p>
+    </form>
+  </div></section>
+
+  <section class="page band navy qc" id="page-dang-ky" hidden><div class="wrap authwrap">
+    <span class="shieldy-still" data-shieldy></span>
+    <form id="signupForm" class="card" novalidate>
+      <h1>Đăng ký</h1>
+      <label class="label" for="suName">Họ và tên</label><input class="field" id="suName" autocomplete="off"><small class="err" id="suNameErr"></small>
+      <label class="label" for="suEmail">Email</label><input class="field" id="suEmail" type="email" autocomplete="off"><small class="err" id="suEmailErr"></small>
+      <label class="label" for="suPass">Mật khẩu</label><div class="inputwrap"><input id="suPass" type="password" placeholder="8 ký tự, có chữ và số" autocomplete="off"><button type="button" class="pastebtn" data-toggle="suPass">Hiện</button></div>
+      <div class="strength"><div><i id="suStrengthFill"></i></div><span id="suStrengthText">Độ mạnh</span></div><small class="err" id="suPassErr"></small>
+      <label class="label" for="suConfirm">Nhập lại mật khẩu</label><div class="inputwrap"><input id="suConfirm" type="password" autocomplete="off"><button type="button" class="pastebtn" data-toggle="suConfirm">Hiện</button></div><small class="err" id="suConfirmErr"></small>
+      <span class="label">Bạn hay mua gì?</span><select id="suInterest" hidden><option>Đồ sưu tầm</option><option>Merchandise</option><option>Hàng limited</option><option>Second-hand</option><option>Khác</option></select><div class="picks" data-for="suInterest" role="group" aria-label="Bạn hay mua gì"></div>
+      <label class="tick"><input type="checkbox" id="suTerms">Tôi đồng ý với điều khoản sử dụng</label><small class="err" id="suTermsErr"></small>
+      <div class="error" id="signupError" role="alert" hidden></div>
+      <button class="primary" id="signupBtn" type="button">Tạo tài khoản</button>
+      <p class="microhint">Đừng dùng mật khẩu thật.</p>
+      <p class="swap">Đã có tài khoản? <a href="#dang-nhap">Đăng nhập</a></p>
+    </form>
+  </div></section>
+
+  <section class="page band navy qc" id="page-tai-khoan" hidden><div class="wrap profile">
+    <aside class="card">
+      <div class="avatar" id="avatarBig"></div><h1 id="sideName"></h1><p class="muted" id="sideEmail"></p><p class="muted"><span id="sideJoined"></span></p>
+      <div class="swatches" id="swatches"></div>
+      <div class="navrow"><label class="secondary filebtn" for="avatarFile">Đổi ảnh<input type="file" id="avatarFile" class="sronly" accept="image/*"></label><button type="button" class="secondary" id="avatarClear">Xóa ảnh</button></div><small class="status" id="avatarStatus" role="status" hidden></small>
+      <button type="button" class="secondary fullwidth" id="logoutBtn">Đăng xuất</button>
+    </aside>
+    <div>
+      <form class="card" id="profileForm" novalidate><div class="two">
+        <div><label class="label" for="pfName">Họ và tên</label><input class="field" id="pfName" autocomplete="off"><small class="err" id="pfNameErr"></small></div>
+        <div><label class="label" for="pfEmail">Email</label><input class="field" id="pfEmail" type="email" autocomplete="off"><small class="err" id="pfEmailErr"></small></div>
+        <div><label class="label" for="pfPhone">Số điện thoại</label><input class="field" id="pfPhone" autocomplete="off"><small class="err" id="pfPhoneErr"></small></div>
+        <div><label class="label" for="pfCity">Tỉnh, thành phố</label><input class="field" id="pfCity" autocomplete="off"></div></div>
+        <label class="label" for="pfBio">Giới thiệu <span id="bioCount">0</span>/160</label><textarea id="pfBio" rows="2" maxlength="160"></textarea><small class="err" id="pfBioErr"></small>
+        <span class="label">Hay mua</span><div class="opts"><label><input type="checkbox" name="interest" value="Đồ sưu tầm">Đồ sưu tầm</label><label><input type="checkbox" name="interest" value="Merchandise">Merchandise</label><label><input type="checkbox" name="interest" value="Hàng limited">Hàng limited</label><label><input type="checkbox" name="interest" value="Second-hand">Second-hand</label><label><input type="checkbox" name="interest" value="Khác">Khác</label></div>
+        <label class="tick"><input type="checkbox" id="ntRisk">Báo khi người bán rủi ro</label><label class="tick"><input type="checkbox" id="ntNews">Nhận mẹo an toàn</label>
+        <button class="primary" id="profileBtn" type="button">Lưu thay đổi</button><span class="status" id="infoStatus" role="status" hidden></span>
+      </form>
+      <details class="box"><summary>Đổi mật khẩu</summary><form id="pwForm" novalidate>
+        <label class="label" for="pwCurrent">Mật khẩu hiện tại</label><input class="field" id="pwCurrent" type="password" autocomplete="off"><small class="err" id="pwCurrentErr"></small>
+        <label class="label" for="pwNew">Mật khẩu mới</label><input class="field" id="pwNew" type="password" autocomplete="off"><small class="err" id="pwNewErr"></small>
+        <label class="label" for="pwConfirm">Nhập lại</label><input class="field" id="pwConfirm" type="password" autocomplete="off"><small class="err" id="pwConfirmErr"></small>
+        <button class="primary" id="pwBtn" type="button">Cập nhật mật khẩu</button><span class="status" id="pwStatus" role="status" hidden></span></form></details>
+      <details class="box"><summary>Xóa tài khoản</summary><button type="button" class="dangerbtn" id="deleteAsk">Xóa tài khoản</button><div id="deleteConfirm" hidden><p>Xóa là mất ngay.</p><div class="navrow"><button type="button" class="secondary" id="deleteNo">Hủy</button><button type="button" class="dangerbutton" id="deleteYes">Xóa</button></div></div></details>
+    </div>
+  </div></section>
+
+  <!-- ===== VỀ CHÚNG TÔI ===== -->
+  <section class="page band gold" id="page-ve-chung-toi" hidden><div class="wrap aboutgrid">
+    <div><h1>Mua bán ngoài sàn, an tâm hơn từng bước</h1><ul><li><b>Minh bạch</b>Nêu dấu hiệu, không kết luận thay bạn.</li><li><b>Cộng đồng</b>Mỗi báo cáo bảo vệ người mua sau.</li><li><b>Trách nhiệm</b>Không giữ tiền, không thay cơ quan chức năng.</li></ul></div>
+    <span class="shieldy-still" data-shieldy role="img" aria-label="Shieldy, trợ lý của ShieldPay"></span>
+  </div></section>
+
+  <!-- Trang cho đội ngũ, không có trên menu: #hop-cau-hoi -->
+  <section class="page band" id="page-hop-cau-hoi" hidden><div class="wrap">
+    <h1>Hộp câu hỏi</h1>
+    <p id="qbCount" class="count"></p>
+    <div class="qbtools"><button type="button" class="btn dark" id="qbCopy">Sao chép</button><button type="button" class="btn dark" id="qbSave">Tải tệp</button><button type="button" class="btn" id="qbClear">Xóa hết</button></div>
+    <div id="qbList" class="qblist"></div>
+  </div></section>
+  <section class="page band" id="page-404" hidden><div class="wrap narrow lost"><img class="shieldy-scene" src="assets/shieldy/canh-lac.webp" width="960" height="600" alt="" loading="lazy"><div><h1>Không tìm thấy trang</h1><br><a class="btn dark" href="#gioi-thieu">Về trang đầu</a></div></div></section>
+</main>
+
+<footer><div class="wrap">
+  <p><b class="fname">Shield<span>Pay</span></b><br>Tin và ảnh báo chí thuộc về tòa soạn ghi ở mỗi bài.</p>
+  <nav aria-label="Liên kết cuối trang"><a href="#ve-chung-toi">Về chúng tôi</a><a href="#huong-dan-tien-ich">Tiện ích</a></nav>
+</div></footer>
+
+<!-- ===== TRỢ LÝ SHIELDY ===== -->
+<div class="bot" id="bot">
+  <div class="bot-panel" id="botPanel" hidden>
+    <div class="bot-head"><button type="button" id="botBack" class="back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>Quay lại</button><span class="bot-mini" data-shieldy></span><div><b>Shieldy</b></div><button type="button" id="botClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>Đóng</button></div>
+    <div class="bot-msgs" id="botMsgs" aria-live="polite"></div><div class="bot-chips" id="botChips"></div>
+    <div class="bot-input"><label class="bot-attach" for="botFile">Ảnh<input type="file" id="botFile" class="sronly" accept="image/*"></label><input id="botText" placeholder="Dán số tài khoản..." aria-label="Nhắn cho Shieldy" autocomplete="off"><button type="button" id="botSend">Gửi</button></div>
+  </div>
+  <div class="bot-bubble" id="botBubble" hidden>Cần mình giúp gì không?</div>
+  <button type="button" class="bot-launch" id="botLaunch" aria-label="Mở trợ lý Shieldy"><span id="botMascot" data-shieldy></span></button>
+</div>
+
+<!-- ===== TIỆN ÍCH GHIM TRÊN TRANG ===== -->
+<aside id="miniPanel" class="minipanel" aria-label="Tiện ích ShieldPay" hidden>
+  <div id="miniBar" class="winbar"><img src="assets/logo.svg" width="26" height="26" alt=""><b>ShieldPay</b>
+    <button type="button" id="miniSize" aria-label="Thu nhỏ" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+    <button type="button" id="miniClose" aria-label="Đóng tiện ích"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div id="miniBody"><p id="miniFail" hidden>Chưa mở được tiện ích. Hãy kiểm tra ở trang Kiểm tra.</p></div>
+</aside>
+
+<!-- Thanh dưới, chỉ hiện trong cửa sổ tiện ích -->
+<nav class="mininav" aria-label="Tiện ích">
+  <a href="#kiem-tra" data-nav="kiem-tra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.500 3 8 7 10 4-2 7-5.500 7-10V6l-7-3Zm-3 9 2.200 2.200L15 10"/></svg>Kiểm tra</a>
+  <a href="#da-luu" data-nav="da-luu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4V4Z"/></svg>Đã lưu</a>
+  <a href="#scam-sos" data-nav="scam-sos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 20h18L12 4Zm0 6v5m0 2.500v.01"/></svg>SOS</a>
+</nav>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- ========== HỘP THOẠI ========== -->
+  <dialog id="saveDialog" class="modal">
+    <form method="dialog">
+      <div class="modalheading">Lưu hồ sơ này?</div>
+      <p>Hồ sơ chỉ lưu trên trình duyệt này, không gửi lên ShieldPay.</p>
+      <div class="modalbuttons">
+        <button type="button" id="cancelSave" class="secondary">Không lưu</button>
+        <button type="button" id="confirmSave" class="primary"><span>Lưu</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="bankDialog" class="modal bankmodal" aria-labelledby="bankTitle">
+    <div class="bankhead"><div id="bankTitle">Chọn ngân hàng</div><button type="button" id="bankClose" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+    <label class="banksearch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 4.5 4.5"/></svg><input id="bankSearch" type="search" placeholder="Tìm kiếm" aria-label="Tìm ngân hàng" autocomplete="off" autofocus enterkeyhint="search"></label>
+    <div id="bankGrid" class="banklist"></div>
+    <button type="button" id="bankOther" hidden></button>
+  </dialog>
+
+  <dialog id="deleteDialog" class="modal">
+    <form method="dialog">
+      <div class="modalheading">Xóa hồ sơ này?</div>
+      <p>Thông tin và ảnh đính kèm sẽ bị xóa khỏi máy. Không thể hoàn tác.</p>
+      <div class="modalbuttons">
+        <button type="button" class="secondary" id="cancelDelete">Hủy</button>
+        <button type="button" class="dangerbutton" id="confirmDelete">Xóa</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

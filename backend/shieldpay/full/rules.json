@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-29.1",
-  "thresholds": {"high": 45, "high_min_medium": 2, "caution": 20, "max_shown": 100},
+  "version": "2026-12-30.1",
+  "thresholds": {"high": 45, "caution": 20, "max_shown": 100},
   "other_part_weak": 5,
   "max_advice": 4,
   "parts": {
@@ -58,7 +58,6 @@
     "price": ["far_below", "below"],
     "links": ["hotline"]
   },
-  "not_for_red": {"image": ["seen_elsewhere"]},
   "links": {
     "two_reports": {
       "label": "Bị tố ở hai nơi khác nhau",

@@ -271,7 +271,6 @@
   // corrected: người mua vừa sửa một dấu hiệu, nên giữ nguyên chỗ đang xem và cập nhật hồ sơ đã lưu.
   // inside: đây là một mục của Nhập nhiều mục, nên chỉ để xem và sửa. Lưu và sao chép thì làm ở kết quả chung.
   async function showServerResult(key, target, result, corrected, inside = false) {
-    const points = result.signals.map(s => s.points);
     const next = {
       mode: key,
       level: result.level,
@@ -279,8 +278,7 @@
       color: SERVER_COLORS[result.level] || 'unknown',
       verdict: result.verdict,
       score: SERVER_COLORS[result.level] === 'unknown' ? null : result.score,
-      formula: result.formula || (points.length ? 'Điểm = ' + points.join(' + ') + ' = ' + points.reduce((a, b) => a + b, 0) + '. ' : 'Không có dấu hiệu nào được cộng điểm. ') +
-        'Đỏ: có một dấu hiệu mạnh, hoặc từ 45 điểm với ít nhất hai dấu hiệu vừa, trong đó có ' + (SERVER_CHECKS[key].direct || 'người tố hoặc cảnh báo') + '. Vàng: từ 20 điểm. ' +
+      formula: result.formula || ShieldPayTools.explainScore(result.signals, SERVER_CHECKS[key].direct || 'người tố hoặc cảnh báo') + ' ' +
         (SERVER_CHECKS[key].scoring || 'Xanh: dưới 20 điểm và đọc đủ ảnh. Thiếu ảnh hoặc không đọc rõ dấu hiệu quan trọng thì đèn không sáng.'),
       factors: [...result.signals, ...(result.light || [])].map(s => ({ cat: key, short: s.label, note: s.quote || '', points: s.points, sev: s.strength === 'strong' ? 'bad' : 'warn' })),
       data: { values: { [mainField(key)]: target }, attachments: {}, categories: [key] },

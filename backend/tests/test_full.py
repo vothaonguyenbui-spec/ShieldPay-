@@ -94,13 +94,11 @@ class Combining(unittest.TestCase):
                     self.assertGreaterEqual(full["score"], fewer["score"])
                     self.assertGreaterEqual(LEVELS.index(full["level"]), LEVELS.index(fewer["level"]))
 
-    def test_photo_seen_elsewhere_never_helps_red(self):
+    def test_colour_follows_the_score(self):
         for parts in some_checks():
-            if parts.get("image", {}).get("signals", {}).get("seen_elsewhere", {}).get("state") != "yes":
-                continue
-            without = json.loads(json.dumps(parts))
-            without["image"]["signals"]["seen_elsewhere"]["state"] = "no"
-            self.assertEqual(score_full({"parts": parts})["level"] == "high", score_full({"parts": without})["level"] == "high")
+            result = score_full({"parts": parts})
+            self.assertEqual(result["level"] == "high", result["score"] >= 45)
+            self.assertEqual(result["level"] == "caution", 20 <= result["score"] < 45)
 
     def test_red_always_has_direct_evidence(self):
         for parts in some_checks():

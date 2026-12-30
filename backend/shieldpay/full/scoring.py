@@ -1,12 +1,12 @@
 """Gộp nhiều mục nói về một người bán thành một kết quả, theo rules.json cùng thư mục.
 
-Mỗi mục vẫn chấm bằng bảng điểm của mục đó, rồi mới gộp:
+Mỗi mục vẫn chấm bằng bảng điểm của mục đó. Kết quả chung gom điểm trong bảng của mọi mục rồi tính một lần bằng
+cùng công thức (shared/scoring.py), không cộng các điểm đã tính của từng mục:
 
   1. Hai mục nói về cùng một việc (rules["same_fact"]) thì lấy số lớn hơn, không cộng.
   2. Dấu hiệu nhẹ tính đủ ở một mục. Mỗi mục khác có dấu hiệu nhẹ chỉ thêm other_part_weak điểm, vì càng
      kiểm tra nhiều mục thì càng dễ gặp vài dấu hiệu nhẹ ở người bán thật.
-  3. Dấu hiệu dễ có ở người bán thật (rules["not_for_red"]) được cộng điểm nhưng không góp vào điểm để ra đỏ.
-  4. Mức chung không bao giờ nhẹ hơn mức của một mục, và mục đã nhập mà không đọc được thì không có đèn xanh.
+  3. Mức chung không bao giờ nhẹ hơn mức của một mục, và mục đã nhập mà không đọc được thì không có đèn xanh.
 
 Nhờ vậy một mục cho ra đúng kết quả của mục đó, và thêm mục không bao giờ làm giảm điểm.
 """
@@ -56,10 +56,10 @@ def score_full(check: dict) -> dict:
 
     kept, dropped = _once_per_fact(found)
     counted, light = _weigh_weak(kept)
-    total = _total(kept)
+    total = scoring.share_points([*counted, *light], RULES["thresholds"])
     counted.sort(key=lambda s: -s["points"])
 
-    level = _choose_level(total, _is_red(kept, found), [r["level"] for r in parts.values()], failed)
+    level = _choose_level(total, [r["level"] for r in parts.values()], failed)
     text = RULES["levels"][level]
     return {
         "method": "full",
@@ -106,8 +106,8 @@ def _check_shape(check: dict) -> tuple:
 
 
 def _signal(part: str, found: dict, rule: dict) -> dict:
-    return {"part": part, "id": found["id"], "label": found["label"], "strength": found["strength"], "points": found["points"],
-            "direct": bool(rule.get("direct")), "advice": rule["advice"]}
+    return {"part": part, "id": found["id"], "label": found["label"], "strength": found["strength"],
+            "direct": bool(rule.get("direct")), "table_points": found["table_points"], "advice": rule["advice"]}
 
 
 def _links_found(links: dict, found: list) -> list:
@@ -119,7 +119,7 @@ def _links_found(links: dict, found: list) -> list:
             continue
         if len(reported) < rule.get("needs_reports_in", 0):
             raise InvalidCheck(f"{signal_id} ghi là có, nhưng không đủ mục có lời tố")
-        signals.append(_signal(LINKS, {"id": signal_id, **rule}, rule))
+        signals.append(_signal(LINKS, {"id": signal_id, "table_points": rule["points"], **rule}, rule))
     return signals
 
 
@@ -134,7 +134,7 @@ def _once_per_fact(found: list) -> tuple:
         group = GROUP_OF.get((s["part"], s["id"]))
         if group:
             groups.setdefault(group, set()).add(s["part"])
-    own = {name: sum(s["points"] for s in found if s["part"] == name) for name in {s["part"] for s in found}}
+    own = {name: sum(s["table_points"] for s in found if s["part"] == name) for name in {s["part"] for s in found}}
 
     def is_kept(s: dict, choice: dict) -> bool:
         return choice.get(GROUP_OF.get((s["part"], s["id"])), s["part"]) == s["part"]
@@ -142,7 +142,7 @@ def _once_per_fact(found: list) -> tuple:
     def weight(choice: dict) -> tuple:
         kept = [s for s in found if is_kept(s, choice)]
         # Bằng điểm thì giữ dấu hiệu trực tiếp, rồi tới mục có nhiều điểm hơn.
-        return _is_red(kept, found), _total(kept), sum(s["direct"] for s in kept), sum(own[part] for part in choice.values())
+        return _exact_total(kept), sum(s["direct"] for s in kept), sum(own[part] for part in choice.values())
 
     choices = [dict(zip(groups, parts)) for parts in product(*(sorted(parts) for parts in groups.values()))]
     best = max(choices, key=weight)
@@ -154,19 +154,11 @@ def _once_per_fact(found: list) -> tuple:
     return [s for s in found if is_kept(s, best)], dropped
 
 
-def _total(kept: list) -> int:
+def _exact_total(kept: list) -> float:
     counted, light = _weigh_weak(kept)
-    return sum(s["points"] for s in counted) + sum(p["points"] for p in light)
-
-
-def _is_red(kept: list, found: list) -> bool:
-    """Một dấu hiệu mạnh, hoặc đủ điểm từ ít nhất hai dấu hiệu vừa và có bằng chứng trực tiếp."""
-    limits = RULES["thresholds"]
-    if any(s["strength"] == "strong" for s in found):
-        return True
-    for_red = [s for s in kept if s["id"] not in RULES["not_for_red"].get(s["part"], [])]
-    mediums = sum(s["strength"] == "medium" for s in for_red)
-    return _total(for_red) >= limits["high"] and mediums >= limits["high_min_medium"] and any(s["direct"] for s in found)
+    direct = sum(s["table_points"] for s in counted if s["direct"])
+    suspicion = sum(s["table_points"] for s in [*counted, *light] if not s["direct"])
+    return scoring.total_points(direct, suspicion, RULES["thresholds"])
 
 
 def _weigh_weak(counted: list) -> tuple:
@@ -175,16 +167,16 @@ def _weigh_weak(counted: list) -> tuple:
     for s in counted:
         if s["strength"] == "weak":
             weak.setdefault(s["part"], []).append(s)
-    main = max(weak, key=lambda part: sum(s["points"] for s in weak[part]), default=None)
+    main = max(weak, key=lambda part: sum(s["table_points"] for s in weak[part]), default=None)
     kept = [s for s in counted if s["strength"] != "weak" or s["part"] == main]
     light = [{"part": part, "ids": [s["id"] for s in signals], "labels": [s["label"] for s in signals],
-              "points": min(RULES["other_part_weak"], sum(s["points"] for s in signals))}
+              "direct": False, "table_points": min(RULES["other_part_weak"], sum(s["table_points"] for s in signals))}
              for part, signals in weak.items() if part != main]
     return kept, light
 
 
-def _choose_level(total: int, is_red: bool, part_levels: list, failed: list) -> str:
-    if is_red:
+def _choose_level(total: int, part_levels: list, failed: list) -> str:
+    if total >= RULES["thresholds"]["high"]:
         level = "high"
     elif total >= RULES["thresholds"]["caution"]:
         level = "caution"

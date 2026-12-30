@@ -1,6 +1,10 @@
 """Chấm điểm rủi ro theo một bảng quy tắc, dùng chung cho mọi cách kiểm tra.
 
-Phần này chỉ cộng điểm. Nó không đọc ảnh, không gọi AI và không lưu gì. Dấu hiệu
+Điểm = T + 45 × (1 − (5/9)^(N/20)), làm tròn xuống. T là tổng điểm bằng chứng trực tiếp, N là tổng điểm
+nghi ngờ. Càng nhiều nghi ngờ thì điểm càng tăng chậm và không bao giờ tới 45, nên đèn đỏ luôn cần bằng chứng
+trực tiếp. 20 điểm nghi ngờ vẫn ra đúng 20. Mức chỉ dựa vào điểm: đỏ từ 45, vàng từ 20.
+
+Phần này chỉ tính điểm. Nó không đọc ảnh, không gọi AI và không lưu gì. Dấu hiệu
 được tính điểm ngay cả khi người mua chưa xác nhận, nhưng kết quả ghi rõ dấu hiệu
 nào chưa được xác nhận.
 
@@ -16,7 +20,7 @@ Bảng quy tắc (rules.json của từng cách kiểm tra) gồm:
 
 Ba trường cuối quyết định màu đèn và câu kết luận:
   direct          true khi dấu hiệu là bằng chứng trực tiếp, như có người tố hoặc ngân hàng cảnh báo.
-                  Không có dấu hiệu nào như vậy thì cộng bao nhiêu điểm cũng chỉ tới đèn vàng.
+                  Điểm được cộng vào T. Dấu hiệu khác là nghi ngờ, điểm được cộng vào N.
   verdict         câu thay cho câu chung của mức "caution" khi có dấu hiệu này
   green_needs_no  {verdict, advice}: chưa chắc chắn là "không" thì tắt đèn (mức "too_new") và hiện hai câu này
 """
@@ -24,6 +28,7 @@ Ba trường cuối quyết định màu đèn và câu kết luận:
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 PHOTO_STATES = ("ok", "missing", "unreadable")
@@ -36,6 +41,35 @@ class InvalidCheck(ValueError):
 
 def load_rules(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def total_points(direct: int, suspicion: int, limits: dict) -> float:
+    """Điểm chưa làm tròn, từ tổng điểm trực tiếp và tổng điểm nghi ngờ trong bảng."""
+    red, yellow = limits["high"], limits["caution"]
+    return direct + red * (1 - ((red - yellow) / red) ** (suspicion / yellow))
+
+
+def share_points(signals: list, limits: dict) -> int:
+    """Ghi vào "points" phần mỗi dấu hiệu góp vào điểm, từ "table_points" và "direct". Trả về tổng, đã làm tròn xuống.
+
+    Nghi ngờ chia theo tỉ lệ điểm trong bảng. Phần lẻ dồn cho dấu hiệu bị cắt nhiều nhất, để các dòng cộng lại đúng bằng tổng.
+    """
+    suspicions = [s for s in signals if not s["direct"]]
+    direct = sum(s["table_points"] for s in signals if s["direct"])
+    suspicion = sum(s["table_points"] for s in suspicions)
+    exact = total_points(direct, suspicion, limits)
+    total = math.floor(exact + 1e-9)  # 25 + 20 phải ra 45, dù máy tính ra 44,999...
+    for s in signals:
+        s["points"] = s["table_points"]
+    if suspicions:
+        shares = [(exact - direct) * s["table_points"] / suspicion for s in suspicions]
+        for s, share in zip(suspicions, shares):
+            s["points"] = math.floor(share)
+        left = total - direct - sum(s["points"] for s in suspicions)
+        most_cut = sorted(range(len(shares)), key=lambda i: math.floor(shares[i]) - shares[i])
+        for i in most_cut[:left]:
+            suspicions[i]["points"] += 1
+    return total
 
 
 def score(rules: dict, method: str, kind: str, check: dict, doubted: tuple = ()) -> dict:
@@ -78,7 +112,8 @@ def score(rules: dict, method: str, kind: str, check: dict, doubted: tuple = ())
                 "id": signal_id,
                 "label": rule["label"],
                 "strength": rule["strength"],
-                "points": rule["points"][kind],
+                "direct": bool(rule.get("direct")),
+                "table_points": rule["points"][kind],
                 "state": "yes",
                 "quote": answer.get("quote"),
                 "must_confirm": bool(rule.get("must_confirm")),
@@ -90,10 +125,10 @@ def score(rules: dict, method: str, kind: str, check: dict, doubted: tuple = ())
     found = [s for s in found if rules["signals"][s["id"]].get("replaced_by") not in found_ids]
 
     photos_to_retake = [p for p in rules["required_photos"][kind] if photos[p] != "ok"]
-    total = sum(s["points"] for s in found)
+    total = share_points(found, rules["thresholds"])
     not_sure_no = {*unreadable, *not_checked, *found_ids}
     too_new = next((r["green_needs_no"] for k, r in rules["signals"].items() if k in not_sure_no and "green_needs_no" in r), None)
-    level = _choose_level(rules, total, found, photos_to_retake, unreadable, too_new is not None)
+    level = _choose_level(rules, total, photos_to_retake, unreadable, too_new is not None)
 
     found.sort(key=lambda s: -s["points"])
     said = {**rules["levels"][level], **(too_new if level == "too_new" else {})}
@@ -183,16 +218,11 @@ def _advice(rules: dict, level: str, first: dict, found: list, photos_to_retake:
     return advice + [rules["signals"][s["id"]]["advice"] for s in found]
 
 
-def _choose_level(rules: dict, total: int, found: list, photos_to_retake: list, unreadable: list,
+def _choose_level(rules: dict, total: int, photos_to_retake: list, unreadable: list,
                   too_new: bool = False) -> str:
     """Xét lần lượt từ trên xuống, dừng ở điều kiện đầu tiên đúng."""
     limits = rules["thresholds"]
-    strengths = [s["strength"] for s in found]
-    if "strong" in strengths:
-        return "high"
-    # Dấu hiệu gián tiếp, như đổi tên hay khen giống nhau, cộng lại vẫn không tự làm đèn đỏ.
-    direct = any(rules["signals"][s["id"]].get("direct") for s in found)
-    if direct and total >= limits["high"] and strengths.count("medium") >= limits["high_min_medium"]:
+    if total >= limits["high"]:
         return "high"
     if total >= limits["caution"]:
         return "caution"

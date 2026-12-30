@@ -47,7 +47,7 @@
   "missing": [
    "proof"
   ],
-  "score": 25,
+  "score": 23,
   "level": "caution"
  },
  {
@@ -130,7 +130,7 @@
    "borrowed_photo"
   ],
   "missing": [],
-  "score": 25,
+  "score": 23,
   "level": "caution"
  },
  {
@@ -217,7 +217,7 @@
   "missing": [
    "proof"
   ],
-  "score": 25,
+  "score": 23,
   "level": "caution"
  },
  {
@@ -291,8 +291,8 @@
   "missing": [
    "proof"
   ],
-  "score": 50,
-  "level": "caution"
+  "score": 48,
+  "level": "high"
  },
  {
   "name": "Nghi AI và trùng chưa rõ: hai điều chưa chắc không thành đỏ",
@@ -313,7 +313,7 @@
   "missing": [
    "proof"
   ],
-  "score": 50,
+  "score": 34,
   "level": "caution"
  },
  {
@@ -359,7 +359,7 @@
   "missing": [
    "proof"
   ],
-  "score": 25,
+  "score": 23,
   "level": "caution"
  },
  {
@@ -382,7 +382,7 @@
   "missing": [
    "proof"
   ],
-  "score": 25,
+  "score": 23,
   "level": "caution"
  },
  {
@@ -447,7 +447,7 @@
   "missing": [
    "proof"
   ],
-  "score": 25,
+  "score": 23,
   "level": "caution"
  },
  {
@@ -506,7 +506,7 @@
   "missing": [
    "proof"
   ],
-  "score": 25,
+  "score": 23,
   "level": "caution"
  },
  {
@@ -546,7 +546,7 @@
   "missing": [
    "proof"
   ],
-  "score": 10,
+  "score": 11,
   "level": "insufficient"
  },
  {
@@ -568,7 +568,7 @@
   "missing": [
    "proof"
   ],
-  "score": 30,
+  "score": 26,
   "level": "caution"
  },
  {
@@ -609,7 +609,7 @@
   "missing": [
    "proof"
   ],
-  "score": 25,
+  "score": 23,
   "level": "caution"
  },
  {
@@ -635,7 +635,7 @@
   "missing": [
    "proof"
   ],
-  "score": 25,
+  "score": 23,
   "level": "caution"
  },
  {
@@ -813,7 +813,7 @@
   "missing": [
    "proof"
   ],
-  "score": 70,
+  "score": 68,
   "level": "high"
  },
  {

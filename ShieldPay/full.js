@@ -6,7 +6,7 @@
  */
 globalThis.ShieldPayFull = (() => {
 
-  const { $, el, button } = ShieldPayTools;
+  const { $, el, explainScore, button } = ShieldPayTools;
   const review = ShieldPayReview;
   const { twoReports } = ShieldPayFullLinks;
 
@@ -476,14 +476,10 @@ globalThis.ShieldPayFull = (() => {
   }
 
   function formulaOf({ signals, light_parts: light, same_fact: same }) {
-    const terms = [...signals.map(s => String(s.points)), ...light.map(l => `${l.points} (dấu hiệu nhẹ ở ${nameOf(l.part)})`)];
-    const total = [...signals, ...light].reduce((sum, s) => sum + s.points, 0);
     return [
-      terms.length ? `Điểm = ${terms.join(' + ')} = ${total}.` : 'Không có dấu hiệu nào được cộng điểm.',
+      explainScore([...signals, ...light], 'người tố, cảnh báo, hoặc điều người bán đã làm mà bạn xác nhận'),
       same.length ? 'Một việc thấy ở hai mục chỉ tính một lần.' : '',
-      'Dấu hiệu nhẹ chỉ tính đủ ở một mục, mỗi mục khác thêm nhiều nhất 5 điểm, vì nhập càng nhiều mục càng dễ gặp vài dấu hiệu nhẹ ở người bán thật.',
-      'Đỏ: có một dấu hiệu mạnh, hoặc từ 45 điểm với ít nhất hai dấu hiệu vừa, trong đó có bằng chứng trực tiếp như người tố, cảnh báo, hoặc điều người bán đã làm mà bạn xác nhận. Vàng: từ 20 điểm.',
-      signals.some(s => s.id === 'seen_elsewhere') ? 'Ảnh đã có trên trang khác mà chưa rõ của ai thì không góp vào đèn đỏ.' : '',
+      'Dấu hiệu nhẹ chỉ tính đủ ở một mục, mỗi mục khác thêm nhiều nhất 5 điểm nghi ngờ, vì nhập càng nhiều mục càng dễ gặp vài dấu hiệu nhẹ ở người bán thật.',
       'Xanh: dưới 20 điểm và mọi mục đã nhập đều đủ dữ liệu. Kết quả chung không bao giờ nhẹ hơn một mục.'
     ].filter(Boolean).join(' ');
   }

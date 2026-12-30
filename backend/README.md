@@ -129,7 +129,7 @@ Phần so giá nằm trong `ShieldPay/price-compare.js`, vì lệnh chấm đi�
 Riêng nhập nhiều mục, trong `shieldpay/full/`:
 
 - `scoring.py`: chấm từng mục bằng bảng điểm của mục đó rồi gộp. Cũng đổi check của nhiều mục về khuôn của một mục để lưu bản ghi.
-- `rules.json`: `same_fact` là những dấu hiệu nói cùng một việc, `alone` là những dấu hiệu còn lại, `not_for_red` là những dấu hiệu không góp vào đèn đỏ. Thêm dấu hiệu mới ở mục nào cũng phải xếp nó vào đây, `tests/test_full.py` sẽ báo nếu quên.
+- `rules.json`: `same_fact` là những dấu hiệu nói cùng một việc, `alone` là những dấu hiệu còn lại. Thêm dấu hiệu mới ở mục nào cũng phải xếp nó vào đây, `tests/test_full.py` sẽ báo nếu quên.
 
 Công cụ và kiểm tra:
 
@@ -147,13 +147,15 @@ Công cụ và kiểm tra:
 
 ## Cách chọn kết quả
 
+Điểm = T + 45 × (1 − (5/9)^(N/20)), làm tròn xuống. T là tổng điểm của dấu hiệu có `direct` trong `rules.json`, N là tổng điểm của các dấu hiệu còn lại. N lớn đến đâu cũng không tới 45, nên mức 1 luôn có bằng chứng trực tiếp. Trong kết quả, `table_points` là điểm trong bảng, `points` là phần góp vào điểm.
+
 Xét từ trên xuống, dừng ở điều kiện đầu tiên đúng:
 
-1. **Nhiều dấu hiệu rủi ro:** có một dấu hiệu mạnh, hoặc từ 45 điểm và có ít nhất hai dấu hiệu vừa, trong đó có người tố hoặc cảnh báo (`direct` trong `rules.json`).
+1. **Nhiều dấu hiệu rủi ro:** từ 45 điểm.
 2. **Cần thận trọng:** từ 20 điểm.
 3. **Chưa đủ dữ liệu:** thiếu hoặc không đọc được một ảnh bắt buộc, hoặc có dấu hiệu mạnh hay vừa không đọc được trong các ảnh đó.
 4. **Chưa đủ dữ liệu vì còn quá mới (`too_new`):** trang chưa cho thấy bài nào cũ hơn 30 ngày, hoặc Trang mới lập dưới 90 ngày (`green_needs_no` trong `rules.json`).
-5. **Ít dấu hiệu rủi ro:** từ 5 đến 15 điểm và đọc được đủ dữ liệu.
+5. **Ít dấu hiệu rủi ro:** dưới 20 điểm, có ít nhất một dấu hiệu, và đọc được đủ dữ liệu.
 6. **Chưa thấy dấu hiệu rủi ro:** các trường hợp còn lại.
 
 Mức 1 hiện đèn đỏ, mức 2 đèn vàng, mức 5 và 6 đèn xanh, mức 3 và 4 không sáng đèn.

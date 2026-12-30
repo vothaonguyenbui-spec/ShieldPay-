@@ -143,5 +143,23 @@ globalThis.ShieldPayTools = (() => {
     }
   }
 
-  return { $, el, button, stored, keep, inviteCode, keepCode, call, thumbnail, hasConsent, withConsent, withConsents, orAborted, init };
+  /* Câu giải thích điểm. rows là các dấu hiệu máy chủ trả về: direct, table_points là điểm trong bảng, points là phần góp vào điểm.
+   * example là ví dụ về bằng chứng trực tiếp của mục đang xem. */
+  function explainScore(rows, example) {
+    const sum = (list, field) => list.reduce((total, row) => total + row[field], 0);
+    const added = list => list.map(row => row.table_points).join(' + ') + (list.length > 1 ? ` = ${sum(list, 'table_points')}` : '');
+    const direct = rows.filter(row => row.direct), doubts = rows.filter(row => !row.direct);
+    const [sure, doubt] = [sum(direct, 'points'), sum(doubts, 'points')];
+    const total = sure + doubt;
+    return [
+      rows.length ? '' : 'Không có dấu hiệu nào được cộng điểm.',
+      direct.length ? `Bằng chứng trực tiếp, cộng thẳng: ${added(direct)}.` : '',
+      doubts.length ? `Dấu hiệu nghi ngờ: ${added(doubts)}, tính thành ${doubt} theo công thức 45 × (1 − (5/9)^(${sum(doubts, 'table_points')}/20)), làm tròn xuống.` : '',
+      direct.length && doubts.length ? `Điểm = ${sure} + ${doubt} = ${total}.` : '',
+      total > 100 ? 'Điểm hiện nhiều nhất là 100.' : '',
+      `Vàng: từ 20 điểm. Đỏ: từ 45 điểm. Càng nhiều nghi ngờ thì điểm càng tăng chậm và không bao giờ tới 45, nên chỉ đỏ khi có bằng chứng trực tiếp, ví dụ ${example}.`
+    ].filter(Boolean).join(' ');
+  }
+
+  return { $, el, explainScore, button, stored, keep, inviteCode, keepCode, call, thumbnail, hasConsent, withConsent, withConsents, orAborted, init };
 })();

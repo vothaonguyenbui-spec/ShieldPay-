@@ -28,9 +28,9 @@
     },
     "reached_page_end": true,
     "expected": {
-      "score": 15,
+      "score": 16,
       "level": "too_new",
-      "by_hand": "10 + 5 = 15, ngay dưới mốc 20"
+      "by_hand": "nghi ngờ 10 + 5 = 15 tính thành 16, dưới mốc 20"
     }
   },
   {
@@ -46,7 +46,7 @@
     "expected": {
       "score": 25,
       "level": "caution",
-      "by_hand": "25"
+      "by_hand": "trực tiếp 25"
     }
   },
   {
@@ -65,9 +65,9 @@
       "pressure_tactics": "Cọc trước 50%, không nhận COD, chỉ còn hôm nay"
     },
     "expected": {
-      "score": 50,
+      "score": 34,
       "level": "caution",
-      "by_hand": "15 + 15 + 10 + 10 = 50, hai dấu hiệu vừa nhưng không có bằng chứng trực tiếp"
+      "by_hand": "nghi ngờ 15 + 15 + 10 + 10 = 50 tính thành 34, không có bằng chứng trực tiếp nên không tới 45"
     }
   },
   {
@@ -106,7 +106,7 @@
     "expected": {
       "score": 45,
       "level": "high",
-      "by_hand": "45, một dấu hiệu mạnh"
+      "by_hand": "trực tiếp 45"
     }
   },
   {
@@ -124,7 +124,7 @@
     "expected": {
       "score": 45,
       "level": "high",
-      "by_hand": "45, một dấu hiệu mạnh",
+      "by_hand": "trực tiếp 45",
       "not_checked": ["content_change"]
     }
   },
@@ -162,7 +162,7 @@
     "expected": {
       "score": 20,
       "level": "caution",
-      "by_hand": "10 + 10 = 20, đúng mốc 20"
+      "by_hand": "nghi ngờ 10 + 10 = 20 vẫn là 20, đúng mốc 20"
     }
   },
   {
@@ -179,8 +179,8 @@
     },
     "expected": {
       "score": 45,
-      "level": "caution",
-      "by_hand": "25 + 10 + 10 = 45, chỉ một dấu hiệu vừa nên không lên mức cao nhất"
+      "level": "high",
+      "by_hand": "trực tiếp 25, nghi ngờ 10 + 10 = 20 vẫn là 20: 45, đúng mốc 45"
     }
   },
   {
@@ -195,9 +195,9 @@
       "similar_praise": "Hàng đẹp y hình, giao nhanh, shop tư vấn nhiệt tình, sẽ ủng hộ tiếp (3 người viết gần giống nhau)"
     },
     "expected": {
-      "score": 40,
+      "score": 41,
       "level": "caution",
-      "by_hand": "25 + 15 = 40"
+      "by_hand": "trực tiếp 25, nghi ngờ 15 tính thành 16: 41"
     }
   },
   {
@@ -215,7 +215,7 @@
     "expected": {
       "score": 45,
       "level": "high",
-      "by_hand": "25 + 15 + 5 = 45, hai dấu hiệu vừa"
+      "by_hand": "trực tiếp 25, nghi ngờ 15 + 5 = 20 vẫn là 20: 45"
     }
   },
   {
@@ -237,9 +237,9 @@
     },
     "reached_page_end": true,
     "expected": {
-      "score": 50,
+      "score": 34,
       "level": "caution",
-      "by_hand": "10 x 4 + 5 x 2 = 50, dấu hiệu yếu không bao giờ lên mức cao nhất"
+      "by_hand": "nghi ngờ 10 x 4 + 5 x 2 = 50 tính thành 34"
     }
   },
   {
@@ -256,9 +256,9 @@
       "empty_profile": null
     },
     "expected": {
-      "score": 15,
+      "score": 16,
       "level": "insufficient",
-      "by_hand": "10 + 5 = 15, thiếu ảnh bình luận"
+      "by_hand": "nghi ngờ 10 + 5 = 15 tính thành 16, thiếu ảnh bình luận"
     }
   },
   {
@@ -311,9 +311,9 @@
       "pressure_tactics": "Cọc trước 50%, không nhận COD, chỉ còn hôm nay"
     },
     "expected": {
-      "score": 10,
+      "score": 11,
       "level": "too_new",
-      "by_hand": "10, bài gần đây không cộng vì thiếu ảnh bài cũ",
+      "by_hand": "nghi ngờ 10 tính thành 11, bài gần đây không cộng vì thiếu ảnh bài cũ",
       "not_counted": [
         "only_recent_posts"
       ],
@@ -339,9 +339,9 @@
       "comments_restricted": "Tác giả đã giới hạn người có thể bình luận"
     },
     "expected": {
-      "score": 15,
+      "score": 16,
       "level": "too_new",
-      "by_hand": "10 + 5 = 15, bài gần đây không cộng vì chưa hết trang",
+      "by_hand": "nghi ngờ 10 + 5 = 15 tính thành 16, bài gần đây không cộng vì chưa hết trang",
       "not_counted": [
         "only_recent_posts"
       ],
@@ -364,9 +364,9 @@
       "pressure_tactics": "Cọc trước 50%, không nhận COD, chỉ còn hôm nay"
     },
     "expected": {
-      "score": 55,
+      "score": 56,
       "level": "high",
-      "by_hand": "45 + 10 = 55, không cộng thêm 25 của một người tố",
+      "by_hand": "trực tiếp 45, nghi ngờ 10 tính thành 11: 56, không cộng thêm 25 của một người tố",
       "not_counted": [
         "one_accuser"
       ]
@@ -397,7 +397,7 @@
     "expected": {
       "score": 100,
       "level": "high",
-      "by_hand": "45 + 45 + 15 + 15 + 10 x 4 + 5 = 165, hiển thị 100",
+      "by_hand": "trực tiếp 45 + 45 = 90, nghi ngờ 15 + 15 + 10 x 4 + 5 = 75 tính thành 40: 130, hiển thị 100",
       "not_checked": []
     }
   },
@@ -417,9 +417,9 @@
       "similar_praise"
     ],
     "expected": {
-      "score": 5,
+      "score": 6,
       "level": "insufficient",
-      "by_hand": "5, không biết có lời tố cáo hay không"
+      "by_hand": "nghi ngờ 5 tính thành 6, không biết có lời tố cáo hay không"
     }
   },
   {
@@ -469,9 +469,9 @@
       "no_contact_info": null
     },
     "expected": {
-      "score": 15,
+      "score": 16,
       "level": "too_new",
-      "by_hand": "10 + 5 = 15, Trang chưa đến 90 ngày nên không bật đèn xanh"
+      "by_hand": "nghi ngờ 10 + 5 = 15 tính thành 16, Trang chưa đến 90 ngày nên không bật đèn xanh"
     }
   },
   {
@@ -487,7 +487,7 @@
     "expected": {
       "score": 25,
       "level": "caution",
-      "by_hand": "25"
+      "by_hand": "trực tiếp 25"
     }
   },
   {
@@ -503,7 +503,7 @@
     "expected": {
       "score": 20,
       "level": "caution",
-      "by_hand": "20, đúng mốc 20"
+      "by_hand": "nghi ngờ 20 vẫn là 20, đúng mốc 20"
     }
   },
   {
@@ -520,9 +520,9 @@
       "comments_restricted": "Trang đã giới hạn bình luận"
     },
     "expected": {
-      "score": 45,
+      "score": 33,
       "level": "caution",
-      "by_hand": "20 + 15 + 5 + 5 = 45, hai dấu hiệu vừa nhưng không có bằng chứng trực tiếp"
+      "by_hand": "nghi ngờ 20 + 15 + 5 + 5 = 45 tính thành 33, không có bằng chứng trực tiếp"
     }
   },
   {
@@ -538,9 +538,9 @@
       "no_contact_info": null
     },
     "expected": {
-      "score": 40,
+      "score": 31,
       "level": "caution",
-      "by_hand": "20 + 15 + 5 = 40, ngay dưới mốc 45"
+      "by_hand": "nghi ngờ 20 + 15 + 5 = 40 tính thành 31"
     }
   },
   {
@@ -558,7 +558,7 @@
     "expected": {
       "score": 45,
       "level": "high",
-      "by_hand": "45, một dấu hiệu mạnh",
+      "by_hand": "trực tiếp 45",
       "not_checked": []
     }
   },
@@ -574,9 +574,9 @@
       "similar_praise": "Hàng đẹp y hình, giao nhanh, shop tư vấn nhiệt tình, sẽ ủng hộ tiếp (3 người viết gần giống nhau)"
     },
     "expected": {
-      "score": 60,
+      "score": 61,
       "level": "high",
-      "by_hand": "45 + 15 = 60, một dấu hiệu mạnh"
+      "by_hand": "trực tiếp 45, nghi ngờ 15 tính thành 16: 61"
     }
   },
   {
@@ -592,9 +592,9 @@
       "other_shop_images": "Ảnh túi có dòng chữ Shop Mây Giả Lập"
     },
     "expected": {
-      "score": 10,
+      "score": 11,
       "level": "insufficient",
-      "by_hand": "10, thiếu ảnh minh bạch"
+      "by_hand": "nghi ngờ 10 tính thành 11, thiếu ảnh minh bạch"
     }
   },
   {
@@ -627,9 +627,9 @@
       "foreign_admin"
     ],
     "expected": {
-      "score": 10,
+      "score": 11,
       "level": "insufficient",
-      "by_hand": "10, một dấu hiệu vừa không đọc được"
+      "by_hand": "nghi ngờ 10 tính thành 11, một dấu hiệu vừa không đọc được"
     }
   },
   {
@@ -646,8 +646,8 @@
     },
     "expected": {
       "score": 45,
-      "level": "caution",
-      "by_hand": "25 + 10 + 10 = 45, chỉ một dấu hiệu vừa"
+      "level": "high",
+      "by_hand": "trực tiếp 25, nghi ngờ 10 + 10 = 20 vẫn là 20: 45"
     }
   },
   {
@@ -661,9 +661,9 @@
       "similar_praise": "Hàng đẹp y hình, giao nhanh, shop tư vấn nhiệt tình, sẽ ủng hộ tiếp (3 người viết gần giống nhau)"
     },
     "expected": {
-      "score": 15,
+      "score": 16,
       "level": "few_signs",
-      "by_hand": "15, một dấu hiệu vừa không đủ mốc 20"
+      "by_hand": "nghi ngờ 15 tính thành 16, không đủ mốc 20"
     }
   }
 ]

@@ -446,7 +446,8 @@ globalThis.ShieldPayChat = (() => {
 
   return {
     init, prepare, filled, reset,
+    direct: 'người bán xin mã OTP, bảo chuyển tiền lần nữa, hoặc đòi thêm phí không nói từ đầu',
     scoring: 'Xanh: dưới 20 điểm, đoạn chat có nói về tiền và bạn đã xem hết danh sách dấu hiệu. Thiếu một trong hai thì đèn không sáng. ' +
-      'Câu máy thấy giống dấu hiệu nặng chỉ tính 25 điểm cho tới khi bạn bấm Đúng.'
+      'Câu máy thấy giống dấu hiệu nặng chỉ là nghi ngờ cho tới khi bạn bấm Đúng.'
   };
 })();

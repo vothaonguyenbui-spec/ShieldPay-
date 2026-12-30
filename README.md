@@ -68,7 +68,7 @@ Máy chủ chỉ nhận trạng thái có hay không của từng dấu hiệu. 
 3. Thấy giá ở nơi khác thì nhập thêm, một hoặc vài giá. Riêng vé thì cần giá gốc của đúng hạng vé, vì máy không tự tìm giá vé.
 4. Bấm **Kiểm tra**. Hộp **So giá** hiện giá người bán cạnh giá giữa của các nơi khác. Mở từng trang rồi bấm **Đúng món** hoặc **Sai món**, hoặc thêm giá khác, điểm và đèn đổi theo.
 
-**Cách chấm.** Giá bằng một nửa giá tham khảo hoặc ít hơn thì cộng 25 điểm, đèn vàng. Thấp hơn từ 30% thì cộng 10 điểm, đèn xanh. Đã có nơi khác bán rẻ bằng hoặc rẻ hơn thì nhẹ đi một bậc, riêng giá máy tự tìm thì cần hai nơi như vậy. Riêng giá không bao giờ làm đèn đỏ, và giá bình thường không được trừ điểm, vì nhiều vụ lừa vẫn bán đúng giá. Đắt hơn thì chỉ báo cho biết.
+**Cách chấm.** Giá bằng một nửa giá tham khảo hoặc ít hơn thì cộng 25 điểm, đèn vàng. Thấp hơn từ 30% thì cộng 10 điểm, đèn xanh. Đã có nơi khác bán rẻ bằng hoặc rẻ hơn thì nhẹ đi một bậc, riêng giá máy tự tìm thì cần hai nơi như vậy. Đây là điểm trong bảng, tính ra thành 23 và 11. Riêng giá không bao giờ làm đèn đỏ, và giá bình thường không được trừ điểm, vì nhiều vụ lừa vẫn bán đúng giá. Đắt hơn thì chỉ báo cho biết.
 
 **Giá tham khảo.** Có giá người mua nhập hoặc bấm **Đúng món** thì chỉ dùng các giá đó. Chưa có thì máy tự dùng giá tìm trên web, khi có từ ba trang trở lên và trang đắt nhất không quá ba lần trang rẻ nhất. Hàng cũ chỉ so với hàng cũ. Giá trên mạng xã hội và giá đăng hơn một năm thì không tự tính. Không có giá để so thì đèn không sáng.
 
@@ -82,7 +82,7 @@ Máy chủ chỉ nhận trạng thái có hay không của từng dấu hiệu. 
 4. Bấm **Kiểm tra**. Kết quả trả lời ba câu: đã đăng ở nơi khác chưa, có phải do AI tạo không, người bán có đang giữ món hàng không.
 5. Trang nào có ảnh trùng thì mở xem rồi chọn trang đó của ai. Điểm và đèn đổi theo.
 
-**Tìm ảnh trùng.** Máy chủ hỏi Google Cloud Vision. Google hay đưa nhầm, nên trang chưa ai xem chỉ là **chưa chắc**: 25 điểm, và không góp vào đèn đỏ. Google không thấy ảnh trong nhóm kín và tin nhắn riêng, và không tìm được cả đoạn video. Chưa có khóa hoặc hết lượt thì người mua tự tìm bằng Google Hình ảnh rồi chọn điều mình thấy, riêng cho ảnh rao bán và ảnh check.
+**Tìm ảnh trùng.** Máy chủ hỏi Google Cloud Vision. Google hay đưa nhầm, nên trang chưa ai xem chỉ là **chưa chắc**: 25 điểm, và một mình nó không làm đèn đỏ. Google không thấy ảnh trong nhóm kín và tin nhắn riêng, và không tìm được cả đoạn video. Chưa có khóa hoặc hết lượt thì người mua tự tìm bằng Google Hình ảnh rồi chọn điều mình thấy, riêng cho ảnh rao bán và ảnh check.
 
 **Dò ảnh AI.** Tiện ích đọc lời khai nằm trong tệp ngay trên máy, máy chủ hỏi thêm Sightengine. Máy dò nhầm được cả hai chiều, nên từ 80% chỉ gọi là **nghi**.
 
@@ -97,7 +97,7 @@ Máy chủ chỉ nhận trạng thái có hay không của từng dấu hiệu. 
 3. Bấm **Kiểm tra** một lần cho tất cả. Chỉ hỏi đồng ý một lần, kể rõ mục nào gửi dữ liệu đi đâu.
 4. Kết quả chung có đèn, lý do nặng nhất và kết quả từng mục. Bấm **Xem và sửa** để vào một mục, trả lời hay sửa, rồi bấm **Kết quả chung** thì điểm được tính lại.
 
-**Cách gộp.** Cùng một việc thấy ở hai mục chỉ tính một lần, lấy số lớn hơn. Dấu hiệu nhẹ chỉ tính đủ ở một mục, mỗi mục khác thêm nhiều nhất 5 điểm. Kết quả chung không bao giờ nhẹ hơn một mục. Hai bài tố khác nhau ở hai mục thì đỏ; máy không so được hai lời tố thì hỏi người mua. Ảnh đã có trên trang khác mà chưa rõ của ai thì không góp vào đèn đỏ.
+**Cách gộp.** Cùng một việc thấy ở hai mục chỉ tính một lần, lấy số lớn hơn. Dấu hiệu nhẹ chỉ tính đủ ở một mục, mỗi mục khác thêm nhiều nhất 5 điểm. Kết quả chung không bao giờ nhẹ hơn một mục. Hai bài tố khác nhau ở hai mục thì đỏ; máy không so được hai lời tố thì hỏi người mua. Điểm trong bảng của mọi mục được gom lại rồi tính một lần theo công thức chung.
 
 **Đèn xanh** chỉ sáng khi mọi mục đã nhập đều đủ dữ liệu. Vì vậy nếu có nhập ảnh thì vẫn cần ảnh check. Mục chưa nhập không chặn đèn, chỉ được ghi tên ở **Chưa nhập**.
 
@@ -125,11 +125,13 @@ Bảng màu và font giữ từ v0.2.
 - Nút **Kiểm tra** luôn nằm trong tầm nhìn. Mã mời nhập một lần, sau đó thu lại thành **Đã nhập mã mời. Đổi**.
 
 **Màn hình kết quả**, từ trên xuống
-1. **Đèn và điểm**, kèm hai mốc trên dải điểm: vàng từ 20, đỏ từ 45. Ngay dưới là **Đã tra** và **Chưa tra được** những nơi nào.
+1. **Đèn và điểm**, kèm hai mốc trên dải điểm: vàng từ 20, đỏ từ 45. Màu chỉ dựa vào điểm, xem **Công thức điểm** ở dưới. Ngay dưới là **Đã tra** và **Chưa tra được** những nơi nào.
 2. **Dấu hiệu tìm thấy** (ở Nhập nhiều mục là **Vì sao**).
 3. **Nên làm gì?**
 4. **Nơi đã tra**, các bài tố, và những câu chỉ người mua trả lời được. Trả lời xong thì điểm và đèn đổi tại chỗ.
 5. **Dấu hiệu** chưa đọc rõ và không thấy.
+
+**Công thức điểm.** Điểm = T + 45 × (1 − (5/9)^(N/20)), làm tròn xuống. T là tổng điểm bằng chứng trực tiếp, N là tổng điểm nghi ngờ, theo `direct` và `points` trong `rules.json`. Nghi ngờ tăng chậm dần và không bao giờ tới 45, nên đèn đỏ luôn cần bằng chứng trực tiếp. Số cạnh mỗi dấu hiệu là phần nó góp vào điểm, có thể khác số trong bảng. Ví dụ hai nghi ngờ 25 điểm ra 34, mỗi dòng 17.
 
 **Đọc bài tố.** Mỗi bài có ba nút: **Đúng**, **Chỉ là tranh chấp**, **Sai**. Tranh chấp, ví dụ cãi nhau vì giao chậm, thì không tính điểm nhưng vẫn giữ link.
 

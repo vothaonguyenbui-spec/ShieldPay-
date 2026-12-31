@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
@@ -14,6 +15,8 @@ from shieldpay.social.reading import build_requests, quotes_in, to_check, userna
 # Công tắc của các phần phụ. Tắt một phần không ảnh hưởng phần khác.
 USE_SECOND_READING = True
 USE_AVATAR_HASH = True
+# So hai ảnh đại diện mất tới cả phút trên máy miễn phí của Render. Bỏ qua thì khi AI nói hai ảnh giống nhau, người mua tự so lại.
+WEAK_SERVER = os.environ.get("SHIELDPAY_WEAK_SERVER") == "1"
 
 # Ảnh cao hơn mức này được cắt ra để chữ không bị thu nhỏ.
 TILE_HEIGHT = 1600
@@ -36,7 +39,8 @@ def read_account(files: dict, account_type: str, link: str, today: date) -> dict
             raw.update(part)
         raw = second_reading.cross_check(raw, {n: _join([t.result() for t in parts]) for n, parts in texts.items()}, quotes_in)
     if USE_AVATAR_HASH and {"profile_top", "official_account"} <= set(whole):
-        decide_picture(raw, avatars.same_picture(whole["profile_top"][0], whole["official_account"][0]))
+        same = None if WEAK_SERVER else avatars.same_picture(whole["profile_top"][0], whole["official_account"][0])
+        decide_picture(raw, same)
     return to_check(raw, account_type, link, list(files), today)
 
 

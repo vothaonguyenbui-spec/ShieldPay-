@@ -60,7 +60,7 @@ SCORERS = {"social": score_account, "phone": score_phone, "bank": score_bank, "c
 
 MAX_IMAGES = 12
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
-MAX_READ_BYTES = 30 * 1024 * 1024  # Cloud Run nhận tối đa 32 MB một yêu cầu
+MAX_READ_BYTES = 30 * 1024 * 1024
 MAX_SMALL_BYTES = 64 * 1024
 MAX_CHAT_BYTES = 256 * 1024
 VIETNAM = timezone(timedelta(hours=7))
@@ -73,7 +73,7 @@ SEARCHES_PER_DAY = int(os.environ.get("SHIELDPAY_SEARCHES_PER_DAY", "30"))
 # Casso cho cá nhân 500 lượt tra tên, chỉ cấp một lần.
 NAMES_PER_DAY = int(os.environ.get("SHIELDPAY_NAMES_PER_DAY", "20"))
 # Google Vision tặng 1.000 ảnh mỗi tháng rồi tính tiền vào thẻ, nên phải tự dừng trước mức đó.
-# Máy chạy thử và website mỗi nơi đếm riêng mà dùng chung một khóa: ở đây 350, website 600 (dua-len-mang.sh), cộng lại vẫn dưới 1.000.
+# Máy chạy thử và website mỗi nơi đếm riêng mà dùng chung một khóa: ở đây 350, website 600 (render.yaml), cộng lại vẫn dưới 1.000.
 PICTURES_PER_DAY = int(os.environ.get("SHIELDPAY_PICTURES_PER_DAY", "30"))
 PICTURES_PER_MONTH = int(os.environ.get("SHIELDPAY_PICTURES_PER_MONTH", "350"))
 # Sightengine tặng 400 ảnh mỗi tháng, tối đa 100 ảnh mỗi ngày.

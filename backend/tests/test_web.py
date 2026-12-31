@@ -41,12 +41,10 @@ class Web(unittest.TestCase):
 
 
 class Keys(unittest.TestCase):
-    def test_only_known_names_are_loaded(self):
-        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as file:
-            file.write("GEMINI_API_KEY=a=b\nPATH=/xau\nBRAVE_API_KEY=\nSHIELDPAY_INVITE_CODES=x\n")
-        with mock.patch.dict(os.environ, {"PATH": "/tot"}, clear=True):
-            cloud_start.load_keys(file.name)
-            self.assertEqual(dict(os.environ), {"GEMINI_API_KEY": "a=b", "PATH": "/tot", "SHIELDPAY_INVITE_CODES": "x"})
+    def test_missing_keys_are_dropped(self):
+        with mock.patch.dict(os.environ, {"PATH": "/tot", "GEMINI_API_KEY": " a=b\n", "BRAVE_API_KEY": "Khong", "CASSO_APP_ID": ""}, clear=True):
+            cloud_start.drop_missing_keys()
+            self.assertEqual(dict(os.environ), {"PATH": "/tot", "GEMINI_API_KEY": "a=b"})
 
 
 if __name__ == "__main__":

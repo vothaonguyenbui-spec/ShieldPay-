@@ -1,0 +1,48 @@
+# Website ShieldPay trên Render, toàn bộ dùng gói miễn phí. Cách làm nằm ở phần "Trang web" trong backend/README.md.
+services:
+  - type: web
+    name: shieldpay
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /config.js
+    envVars:
+      # Render hỏi các mục sync: false một lần lúc tạo. Không ghi khóa vào tệp này.
+      - key: SHIELDPAY_INVITE_CODES
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: BRAVE_API_KEY
+        sync: false
+      - key: CASSO_APP_ID
+        sync: false
+      - key: CASSO_APP_SECRET
+        sync: false
+      - key: GOOGLE_VISION_KEY
+        sync: false
+      - key: SIGHTENGINE_USER
+        sync: false
+      - key: SIGHTENGINE_SECRET
+        sync: false
+      # Đĩa của máy miễn phí bị xóa mỗi lần ngủ, nên số lượt đã dùng nằm trong cơ sở dữ liệu này.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: shieldpay-db
+          property: connectionString
+      # Mọi người dùng chung một mã mời nên hai giới hạn bằng nhau.
+      - key: SHIELDPAY_CHECKS_PER_CODE
+        value: "120"
+      - key: SHIELDPAY_CHECKS_PER_DAY
+        value: "120"
+      # Google Vision miễn phí 1.000 ảnh một tháng: website 600, máy chủ trên máy 350.
+      - key: SHIELDPAY_PICTURES_PER_MONTH
+        value: "600"
+      # Bỏ phần so ảnh đại diện bằng máy, xem shieldpay/social/check.py.
+      - key: SHIELDPAY_WEAK_SERVER
+        value: "1"
+
+databases:
+  - name: shieldpay-db
+    plan: free
+    region: singapore
+    ipAllowList: []

@@ -38,6 +38,6 @@ def clean(data: bytes, tile_height: int | None = None) -> list:
         out = io.BytesIO()
         plain = Image.new("RGB", (image.width, tile_height))
         plain.paste(image.crop((0, top, image.width, top + tile_height)))
-        plain.save(out, "PNG")
+        plain.save(out, "PNG", compress_level=2)  # nén nhẹ nhanh gấp đôi, ảnh vẫn y nguyên; máy chủ miễn phí rất yếu
         parts.append(out.getvalue())
     return parts

@@ -1,3 +1,3 @@
-# Thêm cho máy chủ trên Google Cloud. Chạy trên máy mình thì không cần.
+# Thêm cho website trên Render. Chạy trên máy mình thì không cần.
 -r requirements.txt
-google-cloud-firestore>=2.19
+psycopg[binary]>=3.2

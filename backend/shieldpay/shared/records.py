@@ -1,6 +1,6 @@
 """Lưu phần chấm điểm khi người mua đồng ý, và đếm lượt theo mã mời.
 
-Trên máy thì dùng một tệp SQLite. Trên mạng thì dùng CloudStore trong cloud_records.py, có cùng các lệnh. Không có ảnh, tên, link hay câu trích nào ở đây,
+Trên máy thì dùng một tệp SQLite. Trên mạng thì dùng Postgres, xem cloud_records.py. Không có ảnh, tên, link hay câu trích nào ở đây,
 và bản ghi không cho biết mã mời nào đã tạo ra nó.
 """
 
@@ -80,7 +80,7 @@ class Store:
             full = "code" if used.get(code, 0) >= code_limit else "total" if used.get(everyone, 0) >= total_limit else None
             if not full:
                 for name in (code, everyone):
-                    db.execute("INSERT INTO counts VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET used = used + 1", (day, name))
+                    db.execute("INSERT INTO counts VALUES (?, ?, 1) ON CONFLICT (day, code) DO UPDATE SET used = counts.used + 1", (day, name))
             db.execute("COMMIT")
         return full
 
@@ -96,14 +96,14 @@ class Store:
             used = dict(db.execute("SELECT day, used FROM counts WHERE code = ?", (name,)))
             given = max(0, min(wanted, day_limit - used.get(day, 0), month_limit - sum(used.values())))
             if given:
-                db.execute("INSERT INTO counts VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET used = used + excluded.used", (day, name, given))
+                db.execute("INSERT INTO counts VALUES (?, ?, ?) ON CONFLICT (day, code) DO UPDATE SET used = counts.used + excluded.used", (day, name, given))
             db.execute("COMMIT")
         return given
 
 
 def open_store():
-    """SHIELDPAY_STORE=firestore khi chạy trên Google Cloud, vì tệp trên máy chủ đó mất mỗi lần máy ngủ."""
-    if os.environ.get("SHIELDPAY_STORE") == "firestore":
+    """Có DATABASE_URL khi chạy trên Render, vì tệp trên máy chủ đó mất mỗi lần máy ngủ."""
+    if os.environ.get("DATABASE_URL"):
         from shieldpay.shared.cloud_records import CloudStore
-        return CloudStore()
+        return CloudStore(os.environ["DATABASE_URL"])
     return Store(os.environ.get("SHIELDPAY_DB", "shieldpay.db"))

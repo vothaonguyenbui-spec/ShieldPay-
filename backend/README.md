@@ -52,15 +52,20 @@ Máy chủ này phát luôn trang web, dùng chính các tệp giao diện trong
 
 Trang web khác tiện ích ở ba điểm: ảnh do người dùng tự chọn hoặc dán vào, không lấy được link của trang đang mở, và người dùng tự mở checkscam.vn rồi chọn kết quả, vì trang đó không cho website khác đọc.
 
-**Đưa lên mạng.** Push mã lên GitHub trước. Mở [Cloud Shell](https://shell.cloud.google.com), dán lệnh này, rồi làm theo lời nhắc. Muốn cập nhật thì chạy lại đúng lệnh đó, link không đổi.
+**Đưa lên mạng.** Website chạy trên [Render](https://render.com) bằng gói miễn phí, theo `render.yaml`. Làm một lần:
 
-```
-rm -rf sp && git clone --depth 1 https://github.com/vothaonguyenbui-spec/ShieldPay-.git sp && bash sp/dua-len-mang.sh
-```
+1. Push mã lên GitHub.
+2. Mở [link tạo website](https://render.com/deploy?repo=https://github.com/vothaonguyenbui-spec/ShieldPay-) và đăng nhập Render.
+3. Điền mã mời tự đặt và các khóa. Khóa nào chưa có thì gõ `khong`. Rồi bấm nút tạo.
+4. Tạo xong thì mở `shieldpay` trong Render để lấy địa chỉ. Link gửi người test là địa chỉ đó thêm `/#ma=` và mã mời.
 
-Website chạy trên Google Cloud Run, nhiều nhất một máy, không ai dùng thì tự ngủ và lần mở sau chờ vài giây. Khóa nằm trong Secret Manager. Số lượt đã dùng và phần chấm điểm được đồng ý lưu nằm trong Firestore (`shared/cloud_records.py`), nên không mất khi máy ngủ. Nhật ký của Google Cloud có ghi địa chỉ mạng của người dùng và lệnh được gọi, không có nội dung họ nhập.
+**Cập nhật.** Push mã mới, mở `shieldpay` trong Render, bấm Manual Deploy rồi Deploy latest commit. Link không đổi. Đổi khóa hay mã mời ở mục Environment.
 
-Tắt website: mở Cloud Run trong Google Cloud, chọn `shieldpay`, bấm Delete.
+**Giới hạn của gói miễn phí.** Không ai dùng 15 phút thì website ngủ, lần mở sau chờ khoảng một phút. Đĩa của máy bị xóa mỗi lần ngủ, nên số lượt đã dùng và phần chấm điểm được đồng ý lưu nằm trong cơ sở dữ liệu `shieldpay-db` (`shared/cloud_records.py`). Render cho cơ sở dữ liệu này hết hạn sau 30 ngày, lúc đó website ngừng. Muốn chạy tiếp thì xóa `shieldpay-db` rồi bấm Manual Sync trong Blueprints để tạo cái mới; số lượt đếm lại từ 0 và phần đã lưu mất.
+
+**Khác với máy chủ trên máy mình.** Máy của Render rất yếu nên website bỏ hai phần phụ: đọc lại chữ bằng Tesseract, và so ảnh đại diện bằng mã ảnh. Khi AI nói hai ảnh đại diện giống nhau thì người mua tự so lại.
+
+Tắt website: mở `shieldpay` rồi `shieldpay-db` trong Render, vào Settings, bấm Delete.
 
 ## Thử AI đọc ảnh
 
@@ -90,7 +95,7 @@ Hai công tắc `USE_SECOND_READING` và `USE_AVATAR_HASH` nằm ở đầu `shi
 
 ## Các tệp
 
-- `../dua-len-mang.sh`, `../Dockerfile`, `requirements-cloud.txt`, `shieldpay/cloud_start.py`, `shieldpay/shared/cloud_records.py`: đưa website lên Google Cloud.
+- `../render.yaml`, `../Dockerfile`, `requirements-cloud.txt`, `shieldpay/cloud_start.py`, `shieldpay/shared/cloud_records.py`: đưa website lên Render.
 - `shieldpay/web.py`: phát trang web.
 - `shieldpay/server.py`: nhận yêu cầu, kiểm tra mã mời, giới hạn lượt và ảnh. Lệnh chấm lại và lưu bản ghi dùng chung cho mọi cách kiểm tra có trong `SCORERS`.
 
@@ -165,7 +170,7 @@ Công cụ và kiểm tra:
 - `tests/mock_prices.json`: món và giá bịa, kèm kết quả tính tay. `price_compare.mjs` thử phần so giá của tiện ích trên các ca này, cần có Node.
 - `tests/mock_images.json`: tình huống giả về ảnh, video và kết quả tính tay.
 - `tests/mock_full.json`: tình huống bịa có nhiều mục, kèm kết quả tính tay.
-- `tests/test_full.py`, `tests/test_image.py`, `tests/test_price.py`, `tests/test_price_lookup.py`, `tests/test_chat.py`, `tests/test_phone.py`, `tests/test_bank.py`, `tests/test_websearch.py`, `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_providers.py`, `tests/test_server.py`, `tests/test_web.py`, `tests/test_cloud_records.py`: kiểm tra tự động. Tệp cuối cần Firestore giả lập, xem đầu tệp.
+- `tests/test_full.py`, `tests/test_image.py`, `tests/test_price.py`, `tests/test_price_lookup.py`, `tests/test_chat.py`, `tests/test_phone.py`, `tests/test_bank.py`, `tests/test_websearch.py`, `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_providers.py`, `tests/test_server.py`, `tests/test_web.py`, `tests/test_cloud_records.py`: kiểm tra tự động. Tệp cuối cần một Postgres để thử, xem đầu tệp.
 
 ## Cách chọn kết quả
 

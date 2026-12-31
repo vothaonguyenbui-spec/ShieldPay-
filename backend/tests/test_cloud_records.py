@@ -1,13 +1,15 @@
-"""CloudStore phải đếm và lưu giống hệt Store. Cần Firestore giả lập của Google và google-cloud-firestore, không có thì bỏ qua:
+"""CloudStore phải đếm và lưu giống hệt Store. Cần một Postgres để thử và psycopg, không có thì bỏ qua:
 
-docker run -d --network host google/cloud-sdk:emulators gcloud emulators firestore start --host-port=127.0.0.1:8085
-FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 python -m unittest tests.test_cloud_records
+docker run -d --network host -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18-alpine
+SHIELDPAY_TEST_DB=postgresql://postgres@127.0.0.1/postgres python -m unittest tests.test_cloud_records
+
+Các bảng records và counts trong cơ sở dữ liệu đó bị xóa trước mỗi lần thử.
 """
 import os
 import tempfile
 import unittest
-import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -18,14 +20,14 @@ RESULT = {"method": "social", "read_by": "ai", "rules_version": "1", "level": "h
 CHECK = {"photos": {"about": "ok"}, "signals": {"one_accuser": {"state": "yes", "confirmed_by_buyer": True, "quote": "câu bí mật"}}}
 
 
-@unittest.skipUnless(os.environ.get("FIRESTORE_EMULATOR_HOST"), "cần Firestore giả lập")
+@unittest.skipUnless(os.environ.get("SHIELDPAY_TEST_DB"), "cần Postgres để thử")
 class Cloud(unittest.TestCase):
     def setUp(self):
-        from google.auth.credentials import AnonymousCredentials
-        from google.cloud import firestore
-
-        from shieldpay.shared.cloud_records import CloudStore
-        self.cloud = CloudStore(firestore.Client(project="thu-" + uuid.uuid4().hex[:8], credentials=AnonymousCredentials()))
+        from shieldpay.shared.cloud_records import CloudStore, Connection
+        url = os.environ["SHIELDPAY_TEST_DB"]
+        with closing(Connection(url)) as db:
+            db.execute("DROP TABLE IF EXISTS records, counts")
+        self.cloud = CloudStore(url)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.local = Store(str(Path(folder.name) / "a.db"))
@@ -51,16 +53,21 @@ class Cloud(unittest.TestCase):
             got = list(pool.map(lambda _: self.cloud.take_units("p:", 1, 5, 5, DAY), range(8)))
         self.assertEqual(sum(got), 5)
 
+    def test_counts_survive_a_restart(self):
+        self.cloud.take_units("p:", 5, 5, 5, DAY)
+        self.assertEqual(type(self.cloud)(self.cloud.path).take_units("p:", 1, 5, 5, DAY), 0)
+
     def test_records(self):
         old = self.cloud.add(CHECK, RESULT, ["one_accuser", "khác"], DAY - timedelta(days=366))
         new = self.cloud.add(CHECK, RESULT, ["one_accuser", "khác"], DAY)
         self.assertFalse(self.cloud.set_outcome(old, "scammed"))
         self.assertTrue(self.cloud.set_outcome(new, "scammed"))
-        kept = self.cloud.records.document(new).get().to_dict()
-        self.assertEqual(kept["outcome"], "scammed")
-        self.assertIn('"edited": ["one_accuser"]', kept["data"])
-        self.assertNotIn("quote", kept["data"])
-        self.cloud.delete(new)
+        with closing(self.cloud._open()) as db:
+            [(data, outcome)] = db.execute("SELECT data, outcome FROM records")
+        self.assertEqual(outcome, "scammed")
+        self.assertIn('"edited": ["one_accuser"]', data)
+        self.assertNotIn("quote", data)
+        self.assertTrue(self.cloud.delete(new))
         self.assertFalse(self.cloud.set_outcome(new, "scammed"))
 
 

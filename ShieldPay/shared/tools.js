@@ -143,22 +143,23 @@ globalThis.ShieldPayTools = (() => {
     }
   }
 
-  /* Câu giải thích điểm. rows là các dấu hiệu máy chủ trả về: direct, table_points là điểm trong bảng, points là phần góp vào điểm.
-   * example là ví dụ về bằng chứng trực tiếp của mục đang xem. */
-  function explainScore(rows, example) {
-    const sum = (list, field) => list.reduce((total, row) => total + row[field], 0);
-    const added = list => list.map(row => row.table_points).join(' + ') + (list.length > 1 ? ` = ${sum(list, 'table_points')}` : '');
-    const direct = rows.filter(row => row.direct), doubts = rows.filter(row => !row.direct);
-    const [sure, doubt] = [sum(direct, 'points'), sum(doubts, 'points')];
-    const total = sure + doubt;
+  /* Phép tính điểm, mỗi dòng một bước. rows là các dấu hiệu máy chủ trả về: direct, table_points là điểm trong bảng, points là
+   * phần góp vào điểm. Số mũ viết là ^(...), app.js đổi thành chữ nhỏ ở trên. */
+  function explainScore(rows) {
+    const total = rows.reduce((sum, row) => sum + row.points, 0);
+    const [sure, doubt] = [true, false].map(direct => {
+      const points = rows.filter(row => row.direct === direct).map(row => row.table_points);
+      const sum = points.reduce((a, b) => a + b, 0);
+      return { sum, text: points.length > 1 ? `${points.join(' + ')} = ${sum}` : String(sum) };
+    });
+    // Nghi ngờ bằng 0 hoặc 20 thì phép tính ra số tròn, còn lại đều bị cắt phần lẻ.
+    const note = [doubt.sum % 20 || doubt.sum > 20 ? 'làm tròn xuống' : '', total > 100 ? 'hiện nhiều nhất 100' : ''].filter(Boolean).join(', ');
     return [
-      rows.length ? '' : 'Không có dấu hiệu nào được cộng điểm.',
-      direct.length ? `Bằng chứng trực tiếp, cộng thẳng: ${added(direct)}.` : '',
-      doubts.length ? `Dấu hiệu nghi ngờ: ${added(doubts)}, tính thành ${doubt} theo công thức 45 × (1 − (5/9)^(${sum(doubts, 'table_points')}/20)), làm tròn xuống.` : '',
-      direct.length && doubts.length ? `Điểm = ${sure} + ${doubt} = ${total}.` : '',
-      total > 100 ? 'Điểm hiện nhiều nhất là 100.' : '',
-      `Vàng: từ 20 điểm. Đỏ: từ 45 điểm. Càng nhiều nghi ngờ thì điểm càng tăng chậm và không bao giờ tới 45, nên chỉ đỏ khi có bằng chứng trực tiếp, ví dụ ${example}.`
-    ].filter(Boolean).join(' ');
+      'Điểm = T + 45 × (1 − (5/9)^(N/20))',
+      `T, bằng chứng trực tiếp = ${sure.text}`,
+      `N, dấu hiệu nghi ngờ = ${doubt.text}`,
+      `Điểm = ${sure.sum} + 45 × (1 − (5/9)^(${doubt.sum}/20)) = ${total}${note ? ` (${note})` : ''}`
+    ].join('\n');
   }
 
   return { $, el, explainScore, button, stored, keep, inviteCode, keepCode, call, thumbnail, hasConsent, withConsent, withConsents, orAborted, init };

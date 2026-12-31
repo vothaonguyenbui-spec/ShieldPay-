@@ -326,7 +326,6 @@ globalThis.ShieldPayPrice = (() => {
   }
 
   return {
-    init, prepare, filled, reset,
-    scoring: 'Riêng mục Giá không bao giờ ra đỏ. Xanh: dưới 20 điểm và có giá ở nơi khác để so. Chưa có giá để so thì đèn không sáng.'
+    init, prepare, filled, reset
   };
 })();

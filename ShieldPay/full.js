@@ -6,7 +6,7 @@
  */
 globalThis.ShieldPayFull = (() => {
 
-  const { $, el, explainScore, button } = ShieldPayTools;
+  const { $, el, button } = ShieldPayTools;
   const review = ShieldPayReview;
   const { twoReports } = ShieldPayFullLinks;
 
@@ -255,7 +255,6 @@ globalThis.ShieldPayFull = (() => {
       const isNew = current !== run;
       const isChanged = !isNew && JSON.stringify(now) !== sent;
       sent = JSON.stringify(now);
-      result.formula = formulaOf(result);
       // Tên riêng của lượt này, ví dụ "khác tên chủ shop".
       const labelOf = (part, id, label) => madeOf(part)?.method.labels?.[id] || label;
       for (const s of result.signals) s.label = labelOf(s.part, s.id, s.label);
@@ -322,8 +321,8 @@ globalThis.ShieldPayFull = (() => {
 
     function reasons({ signals, light_parts: light, same_fact: same }) {
       const rows = [
-        ...signals.map(s => reason(s.label, s.points, nameOf(s.part))),
-        ...light.map(l => reason(`Dấu hiệu nhẹ ở ${nameOf(l.part)}`, l.points, l.labels.join('. ') + '.'))
+        ...signals.map(s => reason(s.label, nameOf(s.part))),
+        ...light.map(l => reason(`Dấu hiệu nhẹ ở ${nameOf(l.part)}`, l.labels.join('. ') + '.'))
       ];
       const more = rows.splice(REASONS_SHOWN);
       if (more.length) {
@@ -467,22 +466,14 @@ globalThis.ShieldPayFull = (() => {
     return node;
   }
 
-  function reason(label, points, note) {
+  function reason(label, note) {
     const row = el('div', 'signal');
     const head = el('div', 'signalhead');
-    head.append(el('b', '', label), el('span', 'pts', '+' + points));
+    head.append(el('b', '', label));
     row.append(head, el('p', 'signalnote', note));
     return row;
   }
 
-  function formulaOf({ signals, light_parts: light, same_fact: same }) {
-    return [
-      explainScore([...signals, ...light], 'người tố, cảnh báo, hoặc điều người bán đã làm mà bạn xác nhận'),
-      same.length ? 'Một việc thấy ở hai mục chỉ tính một lần.' : '',
-      'Dấu hiệu nhẹ chỉ tính đủ ở một mục, mỗi mục khác thêm nhiều nhất 5 điểm nghi ngờ, vì nhập càng nhiều mục càng dễ gặp vài dấu hiệu nhẹ ở người bán thật.',
-      'Xanh: dưới 20 điểm và mọi mục đã nhập đều đủ dữ liệu. Kết quả chung không bao giờ nhẹ hơn một mục.'
-    ].filter(Boolean).join(' ');
-  }
 
 
   // ---------- Khởi động ----------

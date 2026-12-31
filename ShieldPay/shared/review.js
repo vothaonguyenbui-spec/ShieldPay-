@@ -288,12 +288,11 @@ globalThis.ShieldPayReview = (() => {
     made.check.photos = photos;
   }
 
-  function signalRow(q, { title, note, points, evidence, actions }) {
+  function signalRow(q, { title, note, evidence, actions }) {
     const row = el('div', 'signal');
     row.dataset.signal = q.id;
     const head = el('div', 'signalhead');
     head.append(el('b', '', title || q.label));
-    if (points) head.append(el('span', 'pts', '+' + points));
     row.append(head);
     if (evidence) {
       // Câu trích là của AI. Người mua tự chọn "Có" thì không có câu trích nào để dẫn.
@@ -341,7 +340,6 @@ globalThis.ShieldPayReview = (() => {
     if (problem) $('reviewProblem').textContent = PROBLEMS[problem] + ' Bạn có thể tự xem ảnh và chọn từng dấu hiệu ở dưới, điểm sẽ đổi theo câu trả lời của bạn.';
 
     const found = result.signals.map(s => signalRow(byId[s.id], {
-      points: s.points,
       evidence: true,
       note: method.editInForm ? '' : confirmed.has(s.id) ? 'Bạn đã xác nhận.' : s.must_confirm ? 'AI đọc được, bạn chưa xác nhận.' : '',
       actions: buttons([['Đúng', 'yes', true, confirmed.has(s.id)], ['Sai', 'no', true]])

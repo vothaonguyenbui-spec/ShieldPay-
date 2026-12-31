@@ -428,7 +428,6 @@ globalThis.ShieldPayBank = (() => {
   }
 
   return {
-    init, prepare, reset, filled: () => Boolean($('bankNumber').value.trim()),
-    scoring: 'Xanh: dưới 20 điểm và đã tra được checkscam.vn. Không tra được trang đó thì đèn không sáng, trừ khi đã có đủ điểm.'
+    init, prepare, reset, filled: () => Boolean($('bankNumber').value.trim())
   };
 })();

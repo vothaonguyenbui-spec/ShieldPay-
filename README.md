@@ -131,7 +131,7 @@ Bảng màu và font giữ từ v0.2.
 4. **Nơi đã tra**, các bài tố, và những câu chỉ người mua trả lời được. Trả lời xong thì điểm và đèn đổi tại chỗ.
 5. **Dấu hiệu** chưa đọc rõ và không thấy.
 
-**Công thức điểm.** Điểm = T + 45 × (1 − (5/9)^(N/20)), làm tròn xuống. T là tổng điểm bằng chứng trực tiếp, N là tổng điểm nghi ngờ, theo `direct` và `points` trong `rules.json`. Nghi ngờ tăng chậm dần và không bao giờ tới 45, nên đèn đỏ luôn cần bằng chứng trực tiếp. Số cạnh mỗi dấu hiệu là phần nó góp vào điểm, có thể khác số trong bảng. Ví dụ hai nghi ngờ 25 điểm ra 34, mỗi dòng 17.
+**Công thức điểm.** Điểm = T + 45 × (1 − (5/9)^(N/20)), làm tròn xuống. T là tổng điểm bằng chứng trực tiếp, N là tổng điểm nghi ngờ, theo `direct` và `points` trong `rules.json`. Nghi ngờ tăng chậm dần và không bao giờ tới 45, nên đèn đỏ luôn cần bằng chứng trực tiếp. Ví dụ hai nghi ngờ 25 điểm ra 34. Các dấu hiệu không ghi điểm riêng; mục **Cách tính điểm** ở cuối kết quả ghi công thức và phép tính.
 
 **Đọc bài tố.** Mỗi bài có ba nút: **Đúng**, **Chỉ là tranh chấp**, **Sai**. Tranh chấp, ví dụ cãi nhau vì giao chậm, thì không tính điểm nhưng vẫn giữ link.
 

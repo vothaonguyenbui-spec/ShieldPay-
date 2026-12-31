@@ -650,17 +650,6 @@ a.secondary { display: flex; align-items: center; justify-content: center; text-
 
 .places b { font-size: 13px; color: #fff; }
 
-.pts {
-  flex: none;
-  min-width: 42px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--lvl);
-  color: #12294a;
-  font-size: 14px;
-  font-weight: 900;
-  text-align: center;
-}
 
 
 /* Hộp các yếu tố */
@@ -699,18 +688,7 @@ a.secondary { display: flex; align-items: center; justify-content: center; text-
 .dot.warn { background: var(--warn); }
 .dot.bad  { background: var(--bad); }
 
-.factors .p {
-  flex: none;
-  min-width: 34px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 850;
-  text-align: center;
-}
 
-.factors .p.plus  { background: #ff7b7b2e; color: #ffb3b3; }
-.factors .p.minus { background: #8fd3b02e; color: #a4e4c1; }
 
 
 /* Hộp nên làm gì */
@@ -754,6 +732,10 @@ a.secondary { display: flex; align-items: center; justify-content: center; text-
 .how summary { cursor: pointer; padding: 4px 0; font-weight: 650; }
 
 .how p { margin: 4px 0 0; line-height: 1.55; }
+
+.how p span { display: block; }
+
+.how sup { font-size: 12px; line-height: 0; }
 
 .fine {
   margin: 8px 0 16px;

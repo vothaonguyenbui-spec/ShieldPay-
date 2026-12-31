@@ -517,8 +517,6 @@ globalThis.ShieldPayImage = (() => {
   }
 
   return {
-    init, prepare, filled, reset,
-    direct: 'ảnh đã xác nhận là lấy của người khác, hoặc tệp tự ghi là do AI tạo',
-    scoring: 'Xanh: dưới 20 điểm, đã tìm ảnh trùng, đã dò ảnh AI, và có ảnh check đúng mã, đúng tên. Thiếu một trong các phần đó thì đèn không sáng.'
+    init, prepare, filled, reset
   };
 })();

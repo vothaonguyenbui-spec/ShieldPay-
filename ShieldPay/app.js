@@ -93,7 +93,6 @@
     window.scrollTo(0, 0);
   }
 
-  function signed(n) { return n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0'; }
 
   function levelOf(score) {
     if (score === null || score === undefined) return 'unknown';
@@ -193,12 +192,6 @@
 
     li.append(dot, text);
 
-    if (f.points) {
-      const pts = document.createElement('span');
-      pts.className = 'p ' + (f.points > 0 ? 'plus' : 'minus');
-      pts.textContent = signed(f.points);
-      li.append(pts);
-    }
     return li;
   }
 
@@ -251,7 +244,16 @@
     }
 
     // Cách tính điểm (thu gọn)
-    $('scoreFormula').textContent = r.formula;
+    $('scoreFormula').replaceChildren(...r.formula.split('\n').map(line => {
+      const row = document.createElement('span');
+      row.append(...line.split(/\^\(([^)]*)\)/).map((text, i) => {
+        if (i % 2 === 0) return text;
+        const power = document.createElement('sup');
+        power.textContent = text;
+        return power;
+      }));
+      return row;
+    }));
 
     $('saveBtn').querySelector('span').textContent = currentSavedId ? 'Đã lưu · Mở hồ sơ' : 'Lưu hồ sơ';
   }
@@ -279,8 +281,7 @@
       color: SERVER_COLORS[result.level] || 'unknown',
       verdict: result.verdict,
       score: SERVER_COLORS[result.level] === 'unknown' ? null : result.score,
-      formula: result.formula || ShieldPayTools.explainScore(result.signals, SERVER_CHECKS[key].direct || 'người tố hoặc cảnh báo') + ' ' +
-        (SERVER_CHECKS[key].scoring || 'Xanh: dưới 20 điểm và đọc đủ ảnh. Thiếu ảnh hoặc không đọc rõ dấu hiệu quan trọng thì đèn không sáng.'),
+      formula: result.formula || ShieldPayTools.explainScore([...result.signals, ...(result.light_parts || [])]),
       factors: [...result.signals, ...(result.light || [])].map(s => ({ cat: key, short: s.label, note: s.quote || '', points: s.points, sev: s.strength === 'strong' ? 'bad' : 'warn' })),
       data: { values: { [mainField(key)]: target }, attachments: {}, categories: [key] },
       createdAt: Date.now(),

@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-30.1",
+  "version": "2026-12-31.1",
   "thresholds": {
     "high": 45,
     "caution": 20,
@@ -9,6 +9,7 @@
     "number": "Loại số",
     "checkscam": "checkscam.vn",
     "web": "Tìm trên web",
+    "web_enough": "Chỉ dựa vào kết quả tìm trên web",
     "google": "Google",
     "checkaduytin": "checkaduytin.vn",
     "ntrust": "Ứng dụng nTrust",
@@ -20,8 +21,14 @@
       "checkscam"
     ]
   },
+  "stand_ins": {
+    "checkscam": [
+      "web_enough"
+    ]
+  },
   "optional_photos": [
     "web",
+    "web_enough",
     "google",
     "checkaduytin",
     "ntrust",

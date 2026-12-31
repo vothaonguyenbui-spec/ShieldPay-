@@ -6,7 +6,7 @@
  */
 globalThis.ShieldPayPhone = (() => {
 
-  const { $ } = ShieldPayTools;
+  const { $, isWeb } = ShieldPayTools;
   const { place, postRow, asker } = ShieldPaySources;
   const { parse } = ShieldPayPhoneNumber;
   const lookup = ShieldPayPhoneLookup;
@@ -79,7 +79,7 @@ globalThis.ShieldPayPhone = (() => {
       ...METHOD,
       tag: 'SĐT ...' + number.digits.slice(-4),
       places: () => [['checkscam.vn', isSeen(view, 'checkscam')], ['web', ['web', 'google', 'checkaduytin'].some(name => isSeen(view, name))]],
-      remark: () => lookup.nextStep(isSeen(view, 'checkscam')),
+      remark: () => isWebEnough(view) ? 'Điểm này dựa vào kết quả tìm trên web, chưa có checkscam.vn. Muốn chắc hơn thì mở trang đó ở phần “Đã tra ở đâu”.' : lookup.nextStep(isSeen(view, 'checkscam')),
       sources: () => sources(view, ask),
       saved: () => ({ links: lookup.keptPosts(view) }),
       reports: () => lookup.sureReports(view),
@@ -111,12 +111,16 @@ globalThis.ShieldPayPhone = (() => {
 
   function isSeen({ looked, answers }, name) { return looked[name]?.status === 'ok' || name in answers; }
 
+  // Trang web không tự tra checkscam.vn được, nên ở đó tìm được trên web là đủ để có điểm. Tiện ích thì vẫn cần checkscam.vn.
+  function isWebEnough(view) { return isWeb && isSeen(view, 'web') && !isSeen(view, 'checkscam'); }
+
   function toCheck(view) {
     const { number, from, athome, looked, verdicts, answers } = view;
     const seen = name => isSeen(view, name);
     const state = (wasSeen, condition) => ({ state: !wasSeen ? 'unreadable' : condition ? 'yes' : 'no' });
     const photos = { number: 'ok' };
     for (const name of ['checkscam', 'web', 'google', 'checkaduytin', 'ntrust', 'call']) photos[name] = seen(name) ? 'ok' : 'missing';
+    if (isWebEnough(view)) photos.web_enough = 'ok';
 
     const counted = lookup.countReports(looked.checkscam, looked.web, verdicts);
     const told = ['checkscam', 'google', 'checkaduytin'].map(name => answers[name]);

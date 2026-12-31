@@ -3,6 +3,7 @@
   {"id": "S02", "about": "Chỉ tra được checkscam.vn, không có gì", "seen": ["checkscam"], "yes": [], "score": 0, "level": "none_seen"},
   {"id": "S03", "about": "Không tra được nơi nào", "seen": [], "yes": [], "score": 0, "level": "insufficient"},
   {"id": "S04", "about": "checkscam.vn lỗi, web không có gì: không được coi là không ai tố", "seen": ["web"], "yes": [], "score": 0, "level": "insufficient"},
+  {"id": "S04W", "about": "Trang web không tra được checkscam.vn, web không có gì: vẫn có điểm", "seen": ["web", "web_enough"], "yes": [], "score": 0, "level": "none_seen"},
   {"id": "S05", "about": "checkscam.vn lỗi, web có một bài", "seen": ["web"], "yes": ["one_report"], "score": 25, "level": "caution"},
   {"id": "S06", "about": "Một bài tố", "seen": ["checkscam", "web"], "yes": ["one_report"], "score": 25, "level": "caution"},
   {"id": "S07", "about": "Hai bài tố", "seen": ["checkscam", "web"], "yes": ["many_reports"], "score": 45, "level": "high"},

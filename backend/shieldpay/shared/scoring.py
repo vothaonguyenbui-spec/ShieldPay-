@@ -12,6 +12,7 @@ Bảng quy tắc (rules.json của từng cách kiểm tra) gồm:
   version, thresholds, levels   mốc điểm và câu chữ từng mức
   photos                        {tên ảnh: tên hiển thị}
   required_photos               {loại: [ảnh bắt buộc]}; cách kiểm tra không cần ảnh thì để []
+  stand_ins                     {ảnh bắt buộc: [ảnh thay được]}, không ghi thì không có gì thay được
   optional_photos               [ảnh không bắt buộc]
   missing_titles                {unclear, missing}: tiêu đề lời nhắc khi thiếu dữ liệu, null thì không nhắc; không ghi thì nhắc chụp ảnh
   signals                       {mã: {label, unclear, advice, strength, points: {loại: điểm},
@@ -124,7 +125,8 @@ def score(rules: dict, method: str, kind: str, check: dict, doubted: tuple = ())
     found_ids = {s["id"] for s in found}
     found = [s for s in found if rules["signals"][s["id"]].get("replaced_by") not in found_ids]
 
-    photos_to_retake = [p for p in rules["required_photos"][kind] if photos[p] != "ok"]
+    stand_ins = rules.get("stand_ins", {})
+    photos_to_retake = [p for p in rules["required_photos"][kind] if not any(photos[q] == "ok" for q in (p, *stand_ins.get(p, ())))]
     total = share_points(found, rules["thresholds"])
     not_sure_no = {*unreadable, *not_checked, *found_ids}
     too_new = next((r["green_needs_no"] for k, r in rules["signals"].items() if k in not_sure_no and "green_needs_no" in r), None)

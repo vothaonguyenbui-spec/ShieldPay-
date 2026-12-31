@@ -50,7 +50,7 @@ Bản miễn phí của Google cấm gửi thông tin cá nhân, và Google có 
 
 Máy chủ này phát luôn trang web, dùng chính các tệp giao diện trong `ShieldPay/`. Chạy trên máy thì xem ở `http://localhost:8000/#ma=thu-nghiem`. Phần sau `#ma=` là mã mời, trang tự điền rồi xóa khỏi thanh địa chỉ. Sửa giao diện một lần là đổi cả tiện ích và trang web. Phần chỉ dành cho một nơi thì ghi `data-only="web"` hoặc `data-only="extension"` trong `sidepanel.html`, hoặc xem `isWeb` trong `shared/tools.js`.
 
-Trang web khác tiện ích ở ba điểm: ảnh do người dùng tự chọn hoặc dán vào, không lấy được link của trang đang mở, và người dùng tự mở checkscam.vn rồi chọn kết quả, vì trang đó không cho website khác đọc.
+Trang web khác tiện ích ở ba điểm: ảnh do người dùng tự chọn hoặc dán vào, không lấy được link của trang đang mở, và người dùng tự mở checkscam.vn rồi chọn kết quả, vì trang đó không cho website khác đọc. Riêng mục SĐT, website tìm được trên web là có điểm ngay, không cần chờ checkscam.vn; tiện ích vẫn cần.
 
 **Đưa lên mạng.** Website chạy trên [Render](https://render.com) bằng gói miễn phí, theo `render.yaml`. Làm một lần:
 

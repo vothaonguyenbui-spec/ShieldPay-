@@ -3,6 +3,7 @@
 Không có AI. Tiện ích nhận loại số ngay trên máy người mua, người mua trả lời đã thấy gì ở
 các trang tra cứu, và máy chủ chỉ nhận câu trả lời, không nhận số điện thoại. Trong bảng quy
 tắc và trong check, "photos" là các nguồn đã xem: "ok" là đã xem, "missing" là chưa xem.
+"web_enough" chỉ trang web gửi: ở đó không tự tra checkscam.vn được, nên tìm được trên web là đủ để có điểm.
 """
 
 from __future__ import annotations

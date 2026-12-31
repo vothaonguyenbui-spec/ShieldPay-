@@ -38,6 +38,11 @@ globalThis.ShieldPayPrice = (() => {
     new: 'Trang này không ghi là hàng cũ nên chưa tính. Nếu vẫn so được thì bấm Đúng món.',
     old: 'Giá này đăng đã hơn một năm nên chưa tính. Nếu vẫn so được thì bấm Đúng món.'
   };
+  const APART = 'Giá này lệch hẳn các nơi khác nên chưa tính. Nếu đúng món thì bấm Đúng món.';
+  const ABOUT_EQUAL = 10;      // chênh dưới 10% thì nói là ngang giá, vì mỗi nơi bán mỗi khác
+  const SHOWN = 4;             // số trang hiện sẵn, các trang còn lại nằm trong mục mở thêm
+  // Món có nhiều bản dung lượng mà tên chưa ghi bản nào.
+  const HAS_SIZES = /iphone|ipad|macbook|galaxy|samsung|xiaomi|redmi|oppo|pixel/i, SIZE = /\d\s*(?:gb|tb)\b|\b(?:64|128|256|512)\b/i;
 
   let app = null;
   let last = null;             // lượt gần nhất, để không tốn lượt tìm cho cùng một món
@@ -59,7 +64,7 @@ globalThis.ShieldPayPrice = (() => {
   }
 
   function compared(view) {
-    const known = reference(view.answers.typed, view.found.posts, view.verdicts);
+    const known = reference(view.price, view.answers.typed, view.found.posts, view.verdicts);
     return known && { ...known, ...compare(view.price, known) };
   }
 
@@ -133,8 +138,8 @@ globalThis.ShieldPayPrice = (() => {
         ...METHOD,
         // Tên này nằm trong lời sao chép, nên không để lộ số điện thoại hay số tài khoản lỡ dán kèm.
         tag: product.replace(/\d(?:[\s._/(),:|+*–-]{0,4}\d){9,}/g, '...'),
-        places: () => [...(kind === 'ticket' ? [] : [['web', view.found.status === 'ok']]), ...(view.answers.typed.length ? [['giá bạn nhập', true]] : [])],
-        remark: () => compared(view)?.sure === false ? 'Giá trên web do máy tự chọn, hãy xem lại ở dưới.' : '',
+        places: () => [...(kind === 'ticket' ? [] : [[onWeb(view), view.found.status === 'ok']]), ...(view.answers.typed.length ? [['giá bạn nhập', true]] : [])],
+        remark: () => compared(view)?.known === 0 ? 'Giá trên web do máy tự chọn, hãy xem lại ở dưới.' : '',
         sources: () => sources(view, ask),
         saved: () => saved(view)
       },
@@ -146,11 +151,13 @@ globalThis.ShieldPayPrice = (() => {
     };
   }
 
+  const onWeb = ({ found }) => found.posts.length ? `web (${found.posts.length} nơi có ghi giá)` : 'web';
+
   // Giá đã dùng để so và trang của các giá đó, để giữ lại khi người mua bấm Lưu hồ sơ.
   function saved(view) {
     const known = compared(view);
     return {
-      facts: known ? [['Giá tham khảo', money(known.middle)]] : [],
+      facts: known ? [['Giá thị trường', money(known.middle)]] : [],
       links: (known?.pages || []).map(({ url, title, price }) => ({ url, title: `${title} · ${money(price)}` }))
     };
   }
@@ -170,21 +177,24 @@ globalThis.ShieldPayPrice = (() => {
   }
 
   function comparison(view, known) {
-    if (!known) return place('Chưa có giá để so', 'Thêm một giá bạn thấy ở nơi khác thì máy chấm ngay.');
-    const { middle, percent, prices, sure } = known;
-    const said = percent > 0 ? `Người bán này rẻ hơn ${percent}%.` : percent < 0 ? `Người bán này đắt hơn ${-percent}%.` : 'Hai giá gần như bằng nhau.';
-    const doubts = [
-      sure ? '' : 'Giá nơi khác do máy tự chọn nên có thể nhầm món, hãy xem lại ở dưới.',
+    if (!known) return place('Chưa so được với giá thị trường', 'Thêm một giá bạn thấy ở nơi khác thì máy chấm ngay.');
+    const { middle, percent, prices, level, scattered } = known;
+    const others = prices.length > 1 ? 'giá thị trường' : 'giá nơi khác';
+    const said = scattered ? level ? 'Rẻ hơn hẳn mọi nơi tìm được.' : 'Không rẻ bất thường so với nơi nào.'
+      : Math.abs(percent) < ABOUT_EQUAL ? `Ngang ${others}.` : `${percent > 0 ? 'Rẻ' : 'Đắt'} hơn ${others} ${Math.abs(percent)}%.`;
+    const notes = [
+      prices.length > 1 ? `Các nơi khác ${scattered ? 'chênh nhau nhiều,' : 'bán'} từ ${money(prices[0])} đến ${money(prices.at(-1))}.` : '',
+      view.kind !== 'ticket' && HAS_SIZES.test(view.product) && !SIZE.test(view.product) ? 'Ghi thêm dung lượng vào tên, như 128GB, thì so sát hơn.' : '',
       percent >= 90 ? 'Rẻ đến mức này thì xem lại có gõ thiếu số 0 không, hay đây chỉ là tiền cọc.' : ''
     ].filter(Boolean);
     const bars = el('div', 'pricebars');
     const top = Math.max(view.price, middle);
-    for (const [label, amount] of [['Người bán', view.price], [prices.length > 1 ? `Giá giữa của ${prices.length} nơi khác` : 'Nơi khác', middle]]) {
+    for (const [label, amount] of [['Người bán này', view.price], [prices.length > 1 ? `Giá thị trường (theo ${prices.length} giá)` : 'Nơi khác', middle]]) {
       const bar = el('i');
       bar.style.width = Math.max(1, amount / top * 100) + '%';
       bars.append(el('span', '', label), el('b', '', money(amount)), bar);
     }
-    return place(said, doubts.join(' '), '', [bars]);
+    return place(said, notes.join(' '), '', [bars]);
   }
 
   // Thêm hay bỏ giá dưới kết quả thì ô ở màn hình nhập đổi theo, trừ khi người mua đã sửa màn hình đó cho lượt khác.
@@ -224,13 +234,35 @@ globalThis.ShieldPayPrice = (() => {
 
   function webPlace(view, known, ask) {
     const { status, posts } = view.found;
+    const used = known ? posts.filter(post => known.pages.includes(post)).length : 0;
     const text = WEB_PROBLEMS[status]
       || (!posts.length ? 'Không thấy trang nào ghi giá của món này.'
-        : known?.sure ? 'Đang so với giá bạn thêm hoặc đã bấm Đúng món. Trang chưa bấm thì không tính.'
-        : known ? 'Máy chỉ đọc đoạn trích. Mở xem rồi bấm Đúng món hoặc Sai món.'
-        : 'Mấy giá này còn ít hoặc chênh nhau quá nhiều nên máy chưa tự so. Hãy bấm Đúng món ở trang so được.');
-    return place('Tìm trên web', text, '', posts.map(post => postRow({ ...post, text: `${money(post.price)} · ${post.site}` },
-      view.verdicts[post.url], ask.judge, view.verdicts[post.url] ? '' : NOTES[post.note], '', PAGE_CHOICES)));
+        : used ? `Đang so với ${used} trong ${posts.length} nơi dưới đây. Thấy trang nào nhầm món thì bấm Sai món.`
+        : known ? 'Đang so với giá bạn thêm. Trang nào cũng đúng món thì bấm Đúng món để tính chung.'
+        : posts.length === 1 ? 'Mới tìm được một nơi có giá. Nếu đúng món bạn mua thì bấm Đúng món để so.'
+        : 'Chưa rõ trang nào bán đúng món bạn mua. Hãy mở xem rồi bấm Đúng món ở trang đúng.');
+    // Có dùng trang máy tự chọn thì nói rõ vì sao trang này không nằm trong đó.
+    const guessed = known?.pages.some(post => !view.verdicts[post.url]);
+    const row = post => postRow({ ...post, text: `${priceOf(post)} · ${post.site}` }, view.verdicts[post.url], ask.judge,
+      view.verdicts[post.url] || known?.pages.includes(post) ? '' : NOTES[post.note] || (guessed ? APART : ''), '', PAGE_CHOICES);
+    // Trang đang dùng để so đứng trước. Trang đã bấm thì ở yên chỗ cũ, để nút không chạy khỏi con trỏ.
+    view.order ||= [...posts].sort((a, b) => Boolean(known?.pages.includes(b)) - Boolean(known?.pages.includes(a)));
+    const rest = view.order.slice(SHOWN).map(row);
+    return place('Giá tìm được trên web', text, '', [...view.order.slice(0, SHOWN).map(row), ...(rest.length ? [folded(view, 'allPages', `Xem thêm ${rest.length} nơi`, rest)] : [])]);
+  }
+
+  // Một nơi hay có nhiều giá, như nhiều dung lượng hoặc nhiều người bán.
+  function priceOf({ price, low, high }) {
+    return high > low ? `${money(price)} (từ ${money(low)} đến ${money(high)})` : money(price);
+  }
+
+  // Mục mở thêm, nhớ đang mở hay đóng trong view[key] khi hộp được vẽ lại.
+  function folded(view, key, title, nodes) {
+    const box = el('details', 'moreslots');
+    box.open = Boolean(view[key]);
+    box.addEventListener('toggle', () => { view[key] = box.open; });
+    box.append(el('summary', '', title), ...nodes);
+    return box;
   }
 
   // Câu soạn sẵn: giá rẻ thì hỏi người bán, chưa có giá thì hỏi trong nhóm.
@@ -264,13 +296,9 @@ globalThis.ShieldPayPrice = (() => {
       used: [['Chợ Tốt', 'https://www.chotot.com/mua-ban?q=' + said], shopee, google(`${view.product} cũ giá`)],
       ticket: [google(`giá vé ${view.product}`)]
     }[view.kind];
-    const box = el('details', 'moreslots');
-    box.open = view.more;
-    box.addEventListener('toggle', () => { view.more = box.open; });
     const links = el('div', 'pricelinks');
     links.append(...pages.map(([name, url]) => link(url, name)));
-    box.append(el('summary', '', 'Tự xem giá ở nơi khác (không bắt buộc)'), links);
-    return box;
+    return folded(view, 'more', 'Tự xem giá ở nơi khác (không bắt buộc)', [links]);
   }
 
 

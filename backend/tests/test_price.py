@@ -102,24 +102,33 @@ class Comparing(unittest.TestCase):
 
 class Search(PriceTest):
     def test_found_prices_are_returned(self):
-        with mock.patch.object(websearch, "search", return_value=[page(1, "450.000"), page(2, "470.000")]) as search:
+        with mock.patch.object(websearch, "read_pages", return_value=[page(1, "450.000"), page(2, "470.000"), page(3, "480.000")]) as search:
             answer = self.search(product=f"{ITEM} 0900000001 https://facebook.com/x").json()
-        self.assertEqual((answer["status"], [p["price"] for p in answer["posts"]]), ("ok", [450_000, 470_000]))
+        self.assertEqual((answer["status"], [p["price"] for p in answer["posts"]]), ("ok", [450_000, 470_000, 480_000]))
         search.assert_called_once_with(f"{ITEM} giá")
 
     def test_shares_the_daily_searches(self):
-        with mock.patch.object(websearch, "search", return_value=[]):
+        enough = [page(i, "450.000") for i in range(3)]
+        with mock.patch.object(websearch, "search", return_value=[]), mock.patch.object(websearch, "read_pages", return_value=enough):
             self.web.post("/v1/phone/search", json={"digits": "0900000001", "foreign": False})
             self.assertEqual([self.search().json()["status"] for _ in range(2)], ["ok", "limit"])
+
+    def test_the_second_search_also_takes_a_turn(self):
+        with mock.patch.object(websearch, "search", return_value=[page(2, "470.000")]) as search, mock.patch.object(websearch, "read_pages", return_value=[page(1, "450.000")]):
+            self.assertEqual(len(self.search().json()["posts"]), 2)
+            self.assertEqual(self.search().json()["status"], "limit")
+        search.assert_called_once()
 
     def test_off_without_a_key_and_errors(self):
         with mock.patch.dict("os.environ", BRAVE_API_KEY=""):
             self.assertEqual(self.search().json(), {"status": "off", "posts": []})
-        with mock.patch.object(websearch, "search", side_effect=websearch.SearchError(500, "INTERNAL")):
+        broken = {"side_effect": websearch.SearchError(500, "INTERNAL")}
+        with mock.patch.object(websearch, "search", **broken), mock.patch.object(websearch, "read_pages", **broken):
             self.assertEqual(self.search().json(), {"status": "error", "posts": []})
 
     def test_item_and_price_are_not_logged_or_stored(self):
-        with mock.patch.object(websearch, "search", side_effect=[[page(1, "412.345")], websearch.SearchError(500, "INTERNAL")]), \
+        with mock.patch.object(websearch, "read_pages", side_effect=[[page(i, "412.345") for i in range(3)], websearch.SearchError(500, "INTERNAL")]), \
+                mock.patch.object(websearch, "search", side_effect=websearch.SearchError(500, "INTERNAL")), \
                 self.assertLogs(server.log, logging.INFO) as logs:
             self.search(), self.search()
         saved = Path(self.db).read_bytes().decode("latin-1")

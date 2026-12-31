@@ -9,7 +9,7 @@ const speaker = line => line.startsWith('>') ? { who: 'buyer', text: line.slice(
 const results = {};
 for (const chat of JSON.parse(readFileSync(process.argv[2], 'utf8'))) {
   const { messages, unsure } = chat.lines ? { messages: chat.lines.map(speaker) } : ShieldPayChatText.fromPaste(chat.text);
-  const { kind, enough, found } = ShieldPayChatSigns.read(messages, chat.paid);
-  results[chat.id] = { kind, enough, unsure, signs: Object.keys(found) };
+  const { kind, enough, found, later } = ShieldPayChatSigns.read(messages, chat.paid);
+  results[chat.id] = { kind, enough, unsure, signs: Object.keys(found), later: later.length > 0 };
 }
 console.log(JSON.stringify(results));

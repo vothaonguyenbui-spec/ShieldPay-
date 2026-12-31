@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-30.1",
+  "version": "2026-12-31.1",
   "thresholds": {
     "high": 45,
     "caution": 20,
@@ -20,7 +20,7 @@
   },
   "signals": {
     "far_below": {
-      "label": "Giá chỉ bằng một nửa giá tham khảo hoặc ít hơn",
+      "label": "Giá chỉ bằng một nửa giá thị trường hoặc ít hơn",
       "advice": {
         "title": "Rẻ bất thường",
         "text": "Hỏi vì sao rẻ, và xin video món hàng có ghi tên bạn và ngày hôm nay. Chưa rõ thì đừng cọc hay chuyển tiền."
@@ -34,7 +34,7 @@
       ]
     },
     "below": {
-      "label": "Giá thấp hơn giá tham khảo từ 30%",
+      "label": "Giá thấp hơn giá thị trường từ 30%",
       "advice": {
         "title": "Rẻ hơn nơi khác",
         "text": "Người bán thật cũng có khi bán rẻ như vậy. Hãy hỏi lý do, và xem câu trả lời có khớp với món đồ không."
@@ -55,12 +55,12 @@
       "verdict": "Giá này rẻ hơn hẳn nơi khác. Nên hỏi rõ trước khi chuyển tiền.",
       "advice": {
         "title": "Trước hết",
-        "text": "Xem lại giá tham khảo có đúng món, đúng tình trạng và đúng số lượng không."
+        "text": "Xem lại giá ở nơi khác có đúng món, đúng tình trạng và đúng số lượng không."
       }
     },
     "insufficient": {
       "label": "Chưa đủ dữ liệu",
-      "verdict": "Chưa có giá của món này ở nơi khác để so.",
+      "verdict": "Chưa đủ giá ở nơi khác để so.",
       "advice": {
         "title": "Trong lúc chờ",
         "text": "Chưa nên dựa vào kết quả này để chuyển tiền."

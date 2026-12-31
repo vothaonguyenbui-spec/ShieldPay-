@@ -1,6 +1,10 @@
+import json
+import time
 import unittest
 from datetime import date
+from unittest import mock
 
+from shieldpay.phone import websearch
 from shieldpay.price import lookup
 
 # Tên món, shop và giá đều là bịa. Cách viết giá thì chép theo các trang bán hàng Việt Nam thật.
@@ -150,7 +154,8 @@ def pick(*results, product="iPhone 13 128GB", kind="new"):
 
 class PickPrices(unittest.TestCase):
     def test_keeps_the_price_the_site_and_the_link(self):
-        self.assertEqual(pick(SHOP), [{"url": SHOP["url"], "site": "shop-a.vn", "title": SHOP["title"], "price": 11_290_000, "date": None, "note": None}])
+        self.assertEqual(pick(SHOP), [{"url": SHOP["url"], "site": "shop-a.vn", "title": SHOP["title"], "price": 11_290_000,
+                                       "low": 11_290_000, "high": 11_290_000, "date": None, "note": None}])
 
     def test_product_data_beats_the_text(self):
         offers = {"product": {"offers": [{"price": "10990000", "priceCurrency": "VND"}]}}
@@ -211,6 +216,118 @@ class PickPrices(unittest.TestCase):
         huge = {"product": {"offers": [{"price": "9" * 400, "priceCurrency": "VND"}]}}
         self.assertEqual(len(pick({**SHOP, "url": "https://[hong"}, {**SHOP, **huge, "url": "https://shop-b.vn/x"}, SHOP)), 1)
         self.assertEqual(pick({}, {"url": 3, "title": None}, {**SHOP, "product": "x", "extra_snippets": 5, "product_cluster": [None, {"offers": [None]}]})[0]["price"], 11_290_000)
+
+
+class ItemPrices(unittest.TestCase):
+    """Một trang hay ghi nhiều món, nên chỉ giữ giá đứng ngay sau đúng món."""
+
+    def check(self, product, text, expected, whole=True):
+        with self.subTest(text):
+            self.assertEqual([amount for amount, _ in lookup.item_prices(product, text, whole)], expected)
+
+    def test_a_list_of_models(self):
+        self.check("iPhone 11", "iPhone 11 64GB 3.500.000đ iPhone 11 Pro 64GB 5.200.000đ iPhone 11 Pro Max 6.900.000đ iPhone 12 64GB 6.100.000đ iPhone 11 128GB 3.900.000đ", [3_500_000, 3_900_000])
+        self.check("iPhone 11 Pro", "iPhone 11 3.500.000đ iPhone 11 Pro 5.200.000đ iPhone 11 Pro Max 6.900.000đ", [5_200_000])
+        self.check("iPhone 11", "iPhone 12 bản 64GB 5.000.000đ, bản 128GB 6.200.000đ", [])
+        self.check("iPhone 11", "Samsung Galaxy A52 4.200.000đ. iPhone 11 giá 3.600.000đ", [3_600_000])
+        self.check("Samsung S23 Ultra", "Galaxy S24 Ultra 21.000.000đ Galaxy S23 Ultra 13.000.000đ Galaxy S23 9.000.000đ", [13_000_000])
+        self.check("Album Sao Mai ver 2", "Album Sao Mai ver 1 giá 300k. Album Sao Mai ver 2 giá 450k", [450_000])
+
+    def test_sizes(self):
+        table = "iPhone 11 64GB cũ: 2,9 - 3,5 triệu\niPhone 11 128GB cũ: 3,4 - 4,1 triệu\niPhone 11 256GB cũ: 3,6 - 4,4 triệu"
+        self.check("iPhone 11 128GB", table, [3_400_000, 4_100_000])
+        self.check("iPhone 11", table, [2_900_000, 3_500_000, 3_400_000, 4_100_000, 3_600_000, 4_400_000])
+
+    def test_struck_out_prices(self):
+        for text in ("3.990.000đ 5.990.000đ", "5.990.000đ 3.990.000đ", "3.990.000₫ -33% 5.990.000₫"):
+            self.check("iPhone 11", "iPhone 11 64GB " + text, [3_990_000])
+        self.check("iPhone 11", "iPhone 12 5.990.000đ 7.990.000đ", [])
+        self.check("iPhone 11", "iPhone 11 64GB - Cũ đẹp: 5.690.000đ (9.990.000đ) iPhone 11 Pro: 8.890.000đ (32.000.000đ)", [5_690_000])
+        self.check("iPhone 11", "iPhone 11 Pro Max 64GB Trả góp 0% -3.500.000đ 5.490.000đ 8.990.000đ Giá lên đời: 4.990.000đ "
+                   "iPhone 11 64GB Trả góp 0% -2.400.000đ 4.590.000đ 6.990.000đ Giá lên đời: 4.090.000đ giảm thêm đến: 100.000đ", [4_590_000])
+        self.check("iPhone 11", "iPhone 11 5,85 triệu - 7,15 triệu", [5_850_000, 7_150_000])
+
+    def test_parts_and_services(self):
+        self.check("iPhone 11", "Ốp lưng iPhone 11 90.000đ. Thay pin iPhone 11 450.000đ. iPhone 11 pin 100% giá 3.900.000đ, tặng kèm ốp", [3_900_000])
+
+    def test_a_page_about_many_things_needs_the_name(self):
+        self.check("iPhone 11", "Bảng giá máy cũ. iPhone 11 3.500.000đ. Giá ưu đãi hôm nay trong toàn hệ thống cửa hàng trên cả nước chỉ có 1.900.000đ", [3_500_000], whole=False)
+        self.check("iPhone 11", "Giá 3.500.000đ", [], whole=False)
+
+    def test_long_strange_text_is_fast(self):
+        for text in ("1" * 65_000, "iphone 11 " * 6_500, "1.000.000đ " * 6_000, "giá " * 16_000, "9% " * 20_000, " " * 65_000 + "x"):
+            started = time.monotonic()
+            lookup.item_prices("iPhone 11", text, True)
+            self.assertLess(time.monotonic() - started, 1)
+
+
+class Pages(unittest.TestCase):
+    """Kết quả của lệnh lấy đoạn dài: mỗi trang có nhiều đoạn, đoạn thường hoặc JSON."""
+
+    def page(self, *snippets, title="iPhone 11 cũ giá rẻ", site="shop-a.vn", **more):
+        found = pick({"url": f"https://{site}/x", "title": title, "snippets": list(snippets), **more}, product="iPhone 11", kind="used")
+        return found and tuple(found[0][k] for k in ("price", "low", "high", "note"))
+
+    def test_the_usual_price_of_a_page(self):
+        self.assertEqual(self.page("iPhone 11 64GB 3.500.000đ\niPhone 11 128GB 3.900.000đ", "iPhone 11 256GB 4.400.000đ\nPhí ship 30.000đ\nỐp 90.000đ"), (3_900_000, 3_500_000, 4_400_000, None))
+        self.assertEqual(self.page("Trả trước từ 1.200.000đ\nMáy đẹp 1.500.000đ\niPhone 11 4.000.000đ\niPhone 11 4.200.000đ")[0], 4_000_000)
+
+    def test_the_size_asked_for_comes_first(self):
+        found = pick({"url": "https://shop-a.vn/x", "title": "iPhone 11 cũ", "snippets": ["iPhone 11 cũ 2,9 - 3,6 triệu\n64GB: 2,8 - 3,5 triệu\n128GB: 3,4 - 4,1 triệu"]}, product="iPhone 11 128GB", kind="used")
+        self.assertEqual((found[0]["low"], found[0]["high"]), (3_400_000, 4_100_000))
+
+    def test_product_data(self):
+        data = {"@type": "Product", "name": "iPhone 11 64GB cũ", "offers": {"@type": "AggregateOffer", "lowPrice": 3500000, "highPrice": "3900000", "priceCurrency": "VND"}}
+        self.assertEqual(self.page(json.dumps(data), "iPhone 11 9.900.000đ")[:3], (3_500_000, 3_500_000, 3_900_000))
+        self.assertEqual(self.page(json.dumps([{**data, "name": "iPhone 12 64GB cũ"}]), "iPhone 11 3.700.000đ")[0], 3_700_000)
+
+    def test_tables(self):
+        rows = [{"Máy": "iPhone 11 cũ", "Giá": "3.600.000đ"}, {"Máy": "iPhone 11 Pro cũ", "Giá": "5.600.000đ"}]
+        for table in (rows, [["Máy", "Giá"], *map(lambda r: list(r.values()), rows)], {"rows": rows}):
+            self.assertEqual(self.page(json.dumps(table, ensure_ascii=False)), (3_600_000, 3_600_000, 3_600_000, None))
+
+    def test_a_price_list_of_many_phones(self):
+        self.assertEqual(self.page("iPhone XR cũ 2.500.000đ\niPhone 11 cũ 3.600.000đ\niPhone 12 cũ 5.500.000đ", title="Bảng giá iPhone cũ")[0], 3_600_000)
+        self.assertEqual(self.page("iPhone 11 cũ 90.000đ", title="Ốp lưng iPhone 11"), [])
+
+    def test_new_and_used_on_one_page(self):
+        self.assertEqual(self.page("iPhone 11 nguyên seal 8.900.000đ\niPhone 11 like new 3.900.000đ", title="iPhone 11"), (3_900_000, 3_900_000, 3_900_000, None))
+        self.assertEqual(self.page("iPhone 11 nguyên seal 8.900.000đ", title="iPhone 11")[3], "new")
+
+    def test_strange_snippets(self):
+        for bad in (["{" * 50_000], ["[" * 5_000 + "]" * 5_000], [None, 5, {"a": 1}], ["[1, 2"], [json.dumps({"price": None, "offers": [None, 5]})]):
+            self.assertEqual(self.page(*bad, "iPhone 11 cũ 3.600.000đ")[0], 3_600_000)
+
+
+class FindPrices(unittest.TestCase):
+    def find(self, pages, web=(), turns=1):
+        def answer(said):
+            return {"side_effect": said} if isinstance(said, Exception) else {"return_value": list(said)}
+        left = [True] * turns
+        with mock.patch.object(websearch, "read_pages", **answer(pages)) as self.pages, mock.patch.object(websearch, "search", **answer(web)) as self.web:
+            return lookup.find_prices("iPhone 13 128GB", "new", lambda: bool(left) and left.pop())
+
+    def shops(self, *names):
+        return [{**SHOP, "url": f"https://{name}.vn/x"} for name in names]
+
+    def test_one_search_when_it_finds_enough(self):
+        self.assertEqual(len(self.find(self.shops("a", "b", "c"))), 3)
+        self.web.assert_not_called()
+
+    def test_a_second_search_when_it_does_not(self):
+        self.assertEqual(len(self.find(self.shops("a", "b"), self.shops("b", "c", "d"))), 4)
+        self.assertEqual(len(self.find(self.shops("a", "b"), self.shops("b", "c", "d"), turns=0)), 2)
+        self.assertEqual(len(self.find(self.shops("a"), websearch.SearchError(500))), 1)
+
+    def test_the_plain_search_takes_over_when_pages_cannot_be_read(self):
+        with self.assertLogs(lookup.log):
+            self.assertEqual(len(self.find(websearch.SearchError(403, "OPTION_NOT_IN_PLAN"), self.shops("a", "b"))), 2)
+            for web, turns in ((websearch.SearchError(500), 1), ((), 0)):
+                self.assertRaises(websearch.SearchError, self.find, websearch.SearchError(500), web, turns)
+
+    def test_no_second_search_when_the_month_is_used_up(self):
+        self.assertRaises(websearch.SearchError, self.find, websearch.SearchError(402, "QUOTA_LIMITED"))
+        self.web.assert_not_called()
 
 
 class CleanName(unittest.TestCase):

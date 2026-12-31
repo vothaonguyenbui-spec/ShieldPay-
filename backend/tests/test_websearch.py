@@ -89,6 +89,18 @@ class Ask(unittest.TestCase):
         self.assertNotIn("khoa-gia", request.full_url)
         self.assertEqual(urllib.parse.parse_qs(urllib.parse.urlsplit(request.full_url).query)["q"], ['"0900000001" lừa đảo'])
 
+    def test_reading_pages(self):
+        url = "https://shop-a.vn/x"
+        answer = {"grounding": {"generic": [{"url": url, "title": "Món A", "snippets": ["Giá 450.000đ"]}, None, {"url": None}], "map": []},
+                  "sources": {url: {"age": ["Monday, December 1, 2026", "2026-12-01", "30 days ago", None]}}}
+        with mock.patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(answer).encode())) as web:
+            pages = websearch.read_pages("Món A giá")
+        self.assertEqual([(p["url"], p["page_age"]) for p in pages], [(url, "2026-12-01"), (None, None)])
+        self.assertTrue(web.call_args.args[0].full_url.startswith(websearch.PAGES_URL + "?"))
+        for answer in ({}, [], {"grounding": None}, {"grounding": {"generic": None}, "sources": []}, {"grounding": {"generic": [{"url": url}]}, "sources": {url: {"age": None}}}):
+            with mock.patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(answer).encode())):
+                self.assertLessEqual(len(websearch.read_pages("x")), 1)
+
     def test_no_web_results_is_an_empty_list(self):
         for answer in ({}, {"web": None}, []):
             with mock.patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(answer).encode())):

@@ -126,8 +126,10 @@ class TestPhrases(unittest.TestCase):
                     self.assertEqual(case["kind"], got["kind"])
                 elif case["want"]:
                     self.assertIn(case["want"], got["signs"])
+                    self.assertFalse(case["want"] == "no_proof" and got["later"])
                 else:
                     self.assertEqual([case["false_alarm"]] if "false_alarm" in case else [], got["signs"])
+                    self.assertTrue(got["later"] or "later" not in case)
 
     def test_second_set_of_unseen_chats(self):
         """found là những gì máy thấy bây giờ, kể cả chỗ còn sót (khác want) và báo nhầm (truth là honest)."""

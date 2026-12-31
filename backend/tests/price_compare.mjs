@@ -35,7 +35,7 @@ same(money(1250000), '1.250.000 đ');
 
 for (const mock of JSON.parse(readFileSync(new URL('mock_prices.json', import.meta.url), 'utf8'))) {
   const found = (mock.found || []).map(([url, price, note]) => ({ url, price, note }));
-  const known = reference(mock.typed || [], found, mock.verdicts || {});
+  const known = reference(mock.price, mock.typed || [], found, mock.verdicts || {});
   same(Boolean(known), mock.level !== 'insufficient', `${mock.id}: có giá để so không`);
   if (!known) continue;
   const { middle, percent, level } = compare(mock.price, known);
@@ -43,6 +43,13 @@ for (const mock of JSON.parse(readFileSync(new URL('mock_prices.json', import.me
 }
 
 // Một trang rẻ do máy tự tìm chưa đủ để nhẹ đi một bậc, còn giá người mua xác nhận thì đủ.
-same(compare(2000000, { prices: [1900000, 4900000, 5000000, 5100000], sure: false }).level, 'far_below', 'một trang rẻ');
-same(compare(2000000, { prices: [1900000, 2000000, 5000000, 5100000, 5200000], sure: false }).level, 'below', 'hai trang rẻ');
-same(compare(2000000, { prices: [1900000, 4900000, 5000000, 5100000], sure: true }).level, 'below', 'giá đã xác nhận');
+const level = (prices, verdicts = {}) => compare(2000000, reference(2000000, [], prices.map(price => ({ url: String(price), price })), verdicts)).level;
+same(level([1900000, 4900000, 5000000, 5100000]), 'far_below', 'một trang rẻ');
+same(level([1900000, 2000000, 5000000, 5100000, 5200000]), 'below', 'hai trang rẻ');
+same(level([1900000, 4900000, 5000000, 5100000], { 1900000: 'yes', 4900000: 'yes', 5000000: 'yes', 5100000: 'yes' }), 'below', 'giá đã xác nhận');
+
+// Trang lệch hẳn không nằm trong các trang được dùng, dù rẻ hay đắt.
+const pages = [900000, 4500000, 4600000, 4700000, 20000000].map(price => ({ url: String(price), price }));
+same(reference(4500000, [], pages, {}).pages.map(page => page.price), [4500000, 4600000, 4700000], 'bỏ trang lệch');
+same(reference(4500000, [], [], {}), null, 'không có trang nào');
+same(reference(4500000, [], pages.slice(0, 1), {}), null, 'một trang');

@@ -36,7 +36,7 @@
   const FIELD_NAMES = {
     value: 'Thông tin', full: 'Đã kiểm tra', bank: 'Ngân hàng', bankAccount: 'Số tài khoản', phone: 'Số điện thoại',
     social: 'Link người bán', chat: 'Nội dung chat', product: 'Tên sản phẩm', price: 'Giá bán',
-    market: 'Giá tham khảo', productLink: 'Link ảnh/video',
+    market: 'Giá thị trường', productLink: 'Link ảnh/video',
     chatFile: 'Ảnh chat',
     fullChatFile: 'Ảnh chat', fullProductFile: 'Ảnh/video sản phẩm',
     media: 'Ảnh/video', imageFile: 'Ảnh/video'      // imageFile: hồ sơ lưu từ bản cũ
@@ -177,7 +177,8 @@
   // Màn hình kết quả
   // ---------------------------------------------------------------
 
-  // places do shared/review.js ghép sẵn: {count, done, undone, remark}
+  /* places do shared/review.js ghép sẵn: {count, done, undone, remark}. Có thêm hint thì màn hình kết quả chỉ hiện count và hint,
+   * vì hint chỉ việc cần làm ngay, còn done và undone để xem lại hoặc chia sẻ sau. */
   function placeLines(places) { return places ? [places.count, places.done, places.undone, places.remark].filter(Boolean) : []; }
 
   function factorRow(f) {
@@ -227,7 +228,7 @@
 
     // Đã tra được mấy nơi, là những nơi nào
     $('places').hidden = !r.places;
-    $('places').replaceChildren(...placeLines(r.places).map((line, i) => {
+    $('places').replaceChildren(...(r.places?.hint === undefined ? placeLines(r.places) : [r.places.count, r.places.hint].filter(Boolean)).map((line, i) => {
       const node = document.createElement(i ? 'span' : 'b');
       node.textContent = line;
       return node;

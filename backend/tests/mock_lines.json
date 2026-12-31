@@ -188,5 +188,13 @@
   {"id": "D187", "kind": "before", "lines": ["mình vừa nhận cọc món đó rồi b ơi, hết hàng"]},
   {"id": "D188", "kind": "before", "lines": ["cọc trước 100k, nhận hàng trả nốt"]},
   {"id": "D189", "kind": "before", "lines": [">mình cọc rồi nhận hàng trả sau được không"]},
-  {"id": "D190", "kind": "before", "lines": [">lần trước mình ck rồi mới bị lừa nên giờ sợ"]}
+  {"id": "D190", "kind": "before", "lines": [">lần trước mình ck rồi mới bị lừa nên giờ sợ"]},
+  {"id": "D191", "want": "", "lines": [">cho mình xin vid check", "Mình không có ở nhà á nên chưa quay vid check cho bạn đc"], "later": true},
+  {"id": "D192", "want": "", "lines": [">cho mình xin vid check", "mình đang đi làm nên ko quay video được b ơi"], "later": true},
+  {"id": "D193", "want": "", "lines": [">cho mình xin vid check", "giờ mình bận, tối về mình quay clip cho nha"], "later": true},
+  {"id": "D194", "want": "", "lines": [">cho mình xin vid check", "hôm nay k quay đc, mai mình quay video cho"], "later": true},
+  {"id": "D195", "want": "no_proof", "lines": [">cho mình xin vid check", "chưa cọc thì mình chưa quay video nha"]},
+  {"id": "D196", "want": "no_proof", "lines": [">cho mình xin vid check", "trước giờ mình chưa quay video cho ai hết"]},
+  {"id": "D197", "want": "no_proof", "lines": [">cho mình xin vid check", "mai ship rồi nên không quay video nữa"]},
+  {"id": "D198", "want": "no_proof", "lines": [">cho mình xin vid check", "đang ở ngoài ko quay video đâu"]}
 ]

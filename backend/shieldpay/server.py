@@ -310,7 +310,9 @@ async def search_price(request: Request) -> dict:
     product = prices.clean_name(sent["product"]) if isinstance(sent.get("product"), str) else ""
     if not product or sent.get("kind") not in prices.KINDS:
         raise HTTPException(400, "Cần tên sản phẩm và loại món")
-    return await find_on_web("price", code, prices.find_prices, product, sent["kind"])
+    # Lượt đầu ra quá ít giá thì tìm thêm một lượt, và lượt đó cũng trừ vào số lượt trong ngày.
+    return await find_on_web("price", code, prices.find_prices, product, sent["kind"],
+                             lambda: not store.take_turn(code, SEARCHES_PER_DAY, SEARCHES_PER_DAY, today(), kind="web:"))
 
 
 async def sent_pictures(request: Request) -> tuple:

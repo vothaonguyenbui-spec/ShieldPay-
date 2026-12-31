@@ -18,6 +18,9 @@ import urllib.parse
 import urllib.request
 
 URL = "https://api.search.brave.com/res/v1/web/search"
+# Cùng khóa và cùng giá một lượt với lệnh trên, nhưng trả về cả đoạn dài trong từng trang thay vì hai dòng mô tả.
+PAGES_URL = "https://api.search.brave.com/res/v1/llm/context"
+MAX_TOKENS = 16384
 TIMEOUT_SECONDS = 15
 MAX_POSTS = 8
 
@@ -60,18 +63,38 @@ def find_account_reports(digits: str) -> list:
 
 
 def search(query: str) -> list:
-    params = {"q": query, "count": 20, "search_lang": "vi", "country": "ALL", "spellcheck": "false", "text_decorations": "false"}
+    web = _ask(URL, {"q": query, "count": 20, "spellcheck": "false", "text_decorations": "false"}).get("web")
+    results = web.get("results") if isinstance(web, dict) else None
+    return [r for r in results or [] if isinstance(r, dict)]
+
+
+def read_pages(query: str) -> list:
+    """Tìm và lấy luôn các đoạn liên quan trong từng trang: [{url, title, snippets, page_age}]."""
+    answer = _ask(PAGES_URL, {"q": query, "count": 20, "spellcheck": "false", "maximum_number_of_tokens": MAX_TOKENS})
+    found, sources = answer.get("grounding"), answer.get("sources")
+    pages = found.get("generic") if isinstance(found, dict) else None
+    return [{**page, "page_age": _page_day(sources, page.get("url"))} for page in pages or [] if isinstance(page, dict)]
+
+
+def _page_day(sources, url) -> str | None:
+    """Ngày của trang nằm lẫn trong vài cách viết, chỉ lấy cách viết YYYY-MM-DD."""
+    source = sources.get(url) if isinstance(sources, dict) and isinstance(url, str) else None
+    ages = source.get("age") if isinstance(source, dict) else None
+    return next((a for a in ages if isinstance(a, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", a)), None) if isinstance(ages, list) else None
+
+
+def _ask(url: str, params: dict) -> dict:
     try:
-        return _get(params)
+        return _get(url, {**params, "search_lang": "vi", "country": "ALL"})
     except SearchError as error:
         if error.status != 422 or error.code == "SUBSCRIPTION_TOKEN_INVALID":
             raise
         # Tài liệu của Brave không liệt kê đủ mã nước và ngôn ngữ. Bị từ chối thì tìm không lọc.
-        return _get({k: v for k, v in params.items() if k not in ("search_lang", "country")})
+        return _get(url, params)
 
 
-def _get(params: dict) -> list:
-    request = urllib.request.Request(URL + "?" + urllib.parse.urlencode(params), headers={
+def _get(url: str, params: dict) -> dict:
+    request = urllib.request.Request(url + "?" + urllib.parse.urlencode(params), headers={
         "Accept": "application/json", "X-Subscription-Token": os.environ["BRAVE_API_KEY"]})
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
@@ -80,9 +103,7 @@ def _get(params: dict) -> list:
         raise SearchError(error.code, _error_code(error)) from None
     except (OSError, ValueError):
         raise SearchError(None) from None
-    web = answer.get("web") if isinstance(answer, dict) else None
-    results = web.get("results") if isinstance(web, dict) else None
-    return [r for r in results or [] if isinstance(r, dict)]
+    return answer if isinstance(answer, dict) else {}
 
 
 def _error_code(error: urllib.error.HTTPError) -> str:

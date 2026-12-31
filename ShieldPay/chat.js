@@ -23,8 +23,7 @@ globalThis.ShieldPayChat = (() => {
     words: {
       reading: 'Đang đọc đoạn chat', readingNote: 'Đọc ngay trên máy bạn, không gửi đi đâu.',
       found: 'Dấu hiệu tìm thấy', absent: '', closed: '',
-      privacy: 'Không lưu đoạn chat hay ảnh.', edit: 'Sửa đoạn chat đã nhập', sources: 'Kiểm tra đoạn chat này',
-      places: ['có', 'phần']
+      privacy: 'Không lưu đoạn chat hay ảnh.', edit: 'Sửa đoạn chat đã nhập', sources: 'Kiểm tra đoạn chat này'
     }
   };
 
@@ -95,7 +94,7 @@ globalThis.ShieldPayChat = (() => {
     const method = {
       ...METHOD,
       tag: 'đoạn chat ngày ' + day.replace('-', '/'),
-      places: ({ photos }) => [['đoạn chat có nói về tiền', photos.chat === 'ok' && photos.enough === 'ok'], ['câu trả lời trong danh sách dấu hiệu', photos.confirmed === 'ok']],
+      progress: ({ photos }) => progress(view, photos),
       sources: () => sources(view, method),
       quotes: id => quotes(view, id),
       // Số và link người bán gửi, để Nhập nhiều mục so với số người mua đã nhập. Chưa biết ai là người mua thì chưa nói được số của ai.
@@ -132,7 +131,7 @@ globalThis.ShieldPayChat = (() => {
 
   // ---------- Đổi đoạn chat và câu trả lời thành dấu hiệu, đúng tên trong rules.json của máy chủ ----------
 
-  const NOTHING = { kind: 'before', enough: false, found: {} };
+  const NOTHING = { kind: 'before', enough: false, found: {}, later: [] };
 
   const mustAskName = view => view.names.length > 0 && view.me === undefined;
 
@@ -173,6 +172,29 @@ globalThis.ShieldPayChat = (() => {
     const found = reading.found[id];
     if (found) return found.slice(0, 3).map(m => (m.who === 'note' ? '' : SPEAKERS[m.who] + ': ') + m.text);
     return view.ai[id] ? ['AI đọc được, bạn xem lại giúp: ' + view.ai[id]] : [];
+  }
+
+
+  // Lời dưới điểm: máy đã làm gì, và người mua cần làm gì tiếp. done và undone dùng khi lưu hoặc chia sẻ kết quả.
+  function progress(view, photos) {
+    if (photos.chat !== 'ok') {
+      return {
+        count: 'Bạn là ai trong đoạn chat?', hint: 'Kéo xuống phần "Kiểm tra đoạn chat này" và chọn tên của bạn, để máy biết đâu là lời người bán.',
+        done: '', undone: 'Chưa biết ai là người bán trong đoạn chat'
+      };
+    }
+    const isAnswered = photos.confirmed === 'ok', isEnough = photos.enough === 'ok';
+    const more = view.empty && !view.isEmptySeen ? 'Có ảnh máy không đọc được, xem ở phần "Kiểm tra đoạn chat này".' : 'Đoạn chat còn ngắn, hãy thêm phần nói về tiền và giao hàng.';
+    return {
+      count: isAnswered ? isEnough ? 'Đã kiểm tra xong đoạn chat.' : 'Cần thêm đoạn chat.' : `Máy cần bạn trả lời thêm ${view.paid ? 1 : 2} câu hỏi.`,
+      hint: [
+        isAnswered ? '' : 'Máy đã đọc đoạn chat nhưng có thể bỏ sót. Kéo xuống phần "Kiểm tra đoạn chat này" để trả lời, điểm sẽ được tính lại.',
+        isEnough ? '' : more,
+        promised(view, readingOf(view)).length ? 'Người bán hẹn cho xem hàng sau, hãy chờ có ảnh hoặc video rồi mới chuyển tiền.' : ''
+      ].filter(Boolean).join(' '),
+      done: 'Đã đọc đoạn chat',
+      undone: [isAnswered ? '' : 'Người mua chưa trả lời các câu hỏi thêm', isEnough ? '' : 'Đoạn chat chưa đủ để kết luận'].filter(Boolean).join('. ')
+    };
   }
 
 
@@ -242,6 +264,17 @@ globalThis.ShieldPayChat = (() => {
     const node = choice('Mấy ảnh đó không có tin nhắn', 'empty', view.isEmptySeen, () => change(view, () => ({ isEmptySeen: !view.isEmptySeen }), 'empty'));
     node.className = 'secondary';
     return [place(`Có ${view.empty} ảnh máy không đọc được tin nhắn nào`, 'Hãy bấm "Sửa đoạn chat đã nhập" rồi chụp gần hơn, hoặc dán chữ.', '', [node])];
+  }
+
+  // Người bán mới hẹn cho xem hàng: không tính điểm, chỉ nhắc chờ. Người mua đã nói họ không chịu cho xem thì thôi nhắc.
+  const promised = (view, reading) => stateOf(view, reading, 'no_proof') === 'yes' ? [] : reading.later.slice(-2);
+
+  function laterPlace(view, reading) {
+    const said = promised(view, reading);
+    if (!said.length) return [];
+    const wait = `Chưa có ảnh hay video thì đừng chuyển ${reading.kind === 'after' ? 'thêm ' : ''}tiền.`;
+    return [place('Người bán hẹn cho xem hàng sau', `Không tính điểm vì họ mới hẹn, chưa từ chối. ${wait} Nếu họ hẹn mãi mà không gửi, hãy chọn "Không chịu cho xem hàng thật" ở danh sách dưới.`, '',
+      said.map(m => el('blockquote', '', SPEAKERS[m.who] + ': ' + m.text)))];
   }
 
   function paidPlace(view, reading) {
@@ -396,6 +429,8 @@ globalThis.ShieldPayChat = (() => {
       const reading = readingOf(view);
       if (failure) return { aiNote: failure };
       if (view.messages !== messages || reading.kind !== kind) return { aiNote: 'Bạn vừa sửa đoạn chat nên phần AI đọc không còn khớp. Hãy gửi lại nếu cần.' };
+      // AI cũng có thể coi lời hẹn là lời từ chối.
+      if (got.found.no_proof && signs.isLater(got.found.no_proof)) delete got.found.no_proof;
       const added = Object.keys(got.found).filter(id => stateOf(view, reading, id) === 'no' && !view.ticks[id]).length;
       return {
         ai: got.found,
@@ -418,7 +453,7 @@ globalThis.ShieldPayChat = (() => {
     const reading = readingOf(view);
     const short = reading.enough ? [] : [place('Đoạn chat còn ngắn', 'Hãy bấm "Sửa đoạn chat đã nhập" và thêm phần nói về tiền, tài khoản và giao hàng.', '', [])];
     return [
-      ...namesPlace(view), ...emptyPlace(view), ...askedPlaces(view, reading), paidPlace(view, reading), checklist(view, reading), ...short,
+      ...namesPlace(view), ...emptyPlace(view), ...askedPlaces(view, reading), ...laterPlace(view, reading), paidPlace(view, reading), checklist(view, reading), ...short,
       ...contacts(view), transcript(view), assistant(view, method)
     ];
   }

@@ -13,6 +13,7 @@
  *   editInForm      true khi người mua sửa ở màn hình nhập, nên kết quả chỉ có nút quay lại đó
  *   sources()       (không bắt buộc) các phần tử cho hộp "Đã tra ở đâu", vẽ lại mỗi khi điểm đổi
  *   places(check)   [[tên nơi đã tra hoặc phần đã xem, true khi đã có kết quả]], hiện ngay dưới đèn; [] thì không hiện
+ *   progress(check) dùng thay places khi cần lời riêng: {count, hint, done, undone}, xem placeLines trong app.js
  *   remark()        (không bắt buộc) một câu đứng sau danh sách đó, ví dụ có tên chủ mà chưa so được
  *   labels          (không bắt buộc) {mã dấu hiệu: tên hiển thị thay cho tên trong rules.json}
  *   tag             tên gọi ngắn không lộ cả số, ví dụ "STK ...0004, MB Bank", dùng khi sao chép và khi hỏi kết cục
@@ -160,6 +161,7 @@ globalThis.ShieldPayReview = (() => {
   }
 
   function placesOf(method, check) {
+    if (method.progress) return { ...method.progress(check), remark: '' };
     const [verb, unit] = { ...WORDS, ...method.words }.places;
     const rows = method.places(check);
     if (!rows.length) return undefined;

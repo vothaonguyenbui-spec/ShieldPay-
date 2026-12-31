@@ -126,7 +126,7 @@ Khuôn câu tìm dấu hiệu nằm trong `ShieldPay/chat-signs.js`, vì lệnh 
 Riêng kiểm tra giá, trong `shieldpay/price/`:
 
 - `rules.json`, `scoring.py`: như phần số điện thoại. Điều kiện `reference` là đã có giá ở nơi khác để so.
-- `lookup.py`: tìm bằng Brave Search, đọc giá ghi trong từng kết quả, bỏ trang bán món khác. Tên món và giá chỉ nằm trong bộ nhớ khi đang tìm.
+- `lookup.py`: tìm bằng lệnh `llm/context` của Brave Search, vì lệnh này trả về cả đoạn dài trong từng trang (cùng khóa, cùng giá một lượt, không có AI nào đọc). Ra dưới ba nơi so được thì tìm thêm một lượt bằng lệnh tìm thường, nên một lần kiểm tra tốn một hoặc hai lượt. Máy đọc mọi giá trong trang và chỉ giữ giá đứng ngay sau đúng món. Tên món và giá chỉ nằm trong bộ nhớ khi đang tìm.
 
 Phần so giá nằm trong `ShieldPay/price-compare.js`, vì lệnh chấm điểm không nhận tên món hay số tiền. Tỷ giá đổi tiền có ở cả tệp đó và `lookup.py`, làm tròn theo Vietcombank tháng 12/2026.
 

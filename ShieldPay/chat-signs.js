@@ -27,10 +27,26 @@ globalThis.ShieldPayChatSigns = (() => {
   /* Lời dặn đừng làm. Chỉ tính trong cùng một vế câu với chỗ khớp, vì kẻ gian cũng dặn
    * "đọc mã OTP cho mình nha, đừng đưa cho ai khác". */
   const DONT = re('\\b(?:dunq|dung|tuyet doi khong|cam)(?: co)?(?: bao gio)? (?:chuyen|ck|gui|dua|cho|doc|cung cap|bam|nhap|tin|cai|vao|quet|nghe|lam)\\b|\\b', NO, ' (?:he |co |bao gio |can )*(?:yeu cau|hoi|xin|doi|duoc dua|duoc doc|duoc gui)\\b|\\b', NO, ' (?:can|phai) (?:\\w+ )?', PAY, '\\b');
+  /* Hẹn cho xem hàng sau thì chưa phải từ chối, nên không tính điểm, chỉ nhắc người mua chờ (Nora chốt 31/12/2026).
+   * Là lời hẹn khi nói "chưa", nói lúc nào sẽ quay, hoặc đang không ở chỗ để hàng.
+   * Không phải lời hẹn khi bắt trả tiền trước rồi mới cho xem, khi nói trước giờ chưa từng quay, hoặc khi nói thẳng là không. */
+  const SHOW = '(?:quay|chup|gui|goi|call)';
+  const NEVER = '(?:khong|ko|kh|k|kg|hk|hok|hong|hem|khum)';
+  const LATER = [
+    re('\\bchua (?:the |kip |tien |ranh )*(?:co |lam )?(?:de )?', SHOW, '\\b'),
+    re('\\bchua co .{0,12}\\b', PROOF, '\\b'),
+    re('\\b(?:toi nay|toi|chieu|mai|lat|lat nua|ti nua|cuoi tuan|hom sau|bua sau|hom khac|khi nao ve|ve nha|ve toi)\\b(?:(?!\\b', NO, '\\b).){0,30}\\b', SHOW, '\\b'),
+    re('\\b', NEVER, ' (?:co )?o nha\\b|\\bdang (?:o (?:ngoai|truong|cong ty|cty|cho lam|que)|di (?:lam|hoc|choi|cong tac))\\b|\\bchua ve\\b')
+  ];
+  const NOT_LATER = re('\\b(?:', PAY, '|coc|tra tien|tien)\\b|\\bchua (?:tung|bao gio)\\b|\\btruoc (?:gio|nay)\\b|\\b', NEVER, ' (?:thich|muon|can|bao gio)\\b|\\b', NEVER, ' ', SHOW, '.{0,20}\\b(?:dau|nua)\\b|\\b(?:ngai|luoi|phien)\\b');
+  const SHOWS = re('\\b(?:', PROOF, '|quay|chup)\\b');
+  const isLater = text => SHOWS.test(text) && LATER.some(shape => shape.test(text)) && !NOT_LATER.test(text);
+
   /* who     lời của ai, mặc định là người bán
    * any     có một khuôn khớp là đủ
    * not     khớp khuôn này thì bỏ qua câu đó
    * excuse  true thì lời kể và lời dặn đừng làm (STORY, DONT) không bị tính
+   * later   lời hẹn làm sau, cũng bỏ qua, nhưng được trả về riêng để nhắc người mua. firstOnly là số khuôn đầu mà lời hẹn được bỏ qua
    * span    2 là so cả trên hai tin liền nhau, vì nhiều người ngắt một câu thành nhiều tin
    */
   const SIGNS = {
@@ -135,7 +151,7 @@ globalThis.ShieldPayChatSigns = (() => {
         re('\\b(?:so|lo)\\b.{0,25}(?:lay|dem|xai).{0,20}(?:scam|lua|di ban|dang)'),
         re('\\b', NO, ' tin (?:thi|tuong thi)? ?(?:thoi|dung|', NO, ' mua|bo qua|ban khac|(?:mua|qua|di|kiem) (?:cho|shop|ban|nguoi) khac)')
       ],
-      not: /(^| )(ban|b|khach) (khong|ko|k) (quay|gui|co)|\b(chua|khong ranh|ko ranh|k ranh)\b.{0,30}\b(toi|chieu|mai|cuoi tuan|lat|de)\b.{0,20}\b(quay|gui|chup|nho)|(khong|ko|k) (cho|nhan) anh (tren mang|che)/, unless: offersProof
+      not: /(^| )(ban|b|khach) (khong|ko|k) (quay|gui|co)|\b(chua|khong ranh|ko ranh|k ranh)\b.{0,30}\b(toi|chieu|mai|cuoi tuan|lat|de)\b.{0,20}\b(quay|gui|chup|nho)|(khong|ko|k) (cho|nhan) anh (tren mang|che)/, unless: offersProof, later: isLater, firstOnly: 2
     },
     rush: {
       any: [
@@ -236,7 +252,7 @@ globalThis.ShieldPayChatSigns = (() => {
 
   /* messages  từ ShieldPayChatText
    * paid      'yes' | 'no' khi người mua đã trả lời câu "đã chuyển tiền chưa", bỏ trống thì đoán theo đoạn chat
-   * Trả về { kind, guessed, enough, sellerCount, found: {mã: [tin]} }. kind là 'before' hoặc 'after' (trước, sau khi chuyển tiền).
+   * Trả về { kind, guessed, enough, sellerCount, found: {mã: [tin]}, later: [tin hẹn cho xem hàng sau] }. kind là 'before' hoặc 'after' (trước, sau khi chuyển tiền).
    */
   function read(messages, paid) {
     const chat = messages.map(m => ({ ...m, plain: m.who === 'note' ? '' : plain(m.text).replace(/[“”"']/g, '') }));
@@ -252,7 +268,8 @@ globalThis.ShieldPayChatSigns = (() => {
       if (hits.length && !sign.unless?.(chat)) found[id] = hits.map(({ who, text }) => ({ who, text }));
     }
     const sellerCount = chat.filter(m => m.who === 'seller').length;
-    return { kind, guessed: at >= 0 ? 'after' : 'before', enough: sellerCount >= 3 && chat.some(m => MONEY.test(m.plain)), sellerCount, found };
+    const later = found.no_proof ? [] : chat.filter(m => m.who === 'seller' && isLater(m.plain)).map(({ who, text }) => ({ who, text }));
+    return { kind, guessed: at >= 0 ? 'after' : 'before', enough: sellerCount >= 3 && chat.some(m => MONEY.test(m.plain)), sellerCount, found, later };
   }
 
   // Vế câu chứa chỗ khớp, từ dấu câu trước tới dấu câu sau.
@@ -268,7 +285,8 @@ globalThis.ShieldPayChatSigns = (() => {
       const clause = clauseAt(text, match);
       return DONT.test(clause) || isStory(text) && (isStory(clause) || !ASK.test(clause.trim()));
     };
-    const fits = text => !sign.not?.test(text) && sign.any.some(shape => {
+    const fits = text => !sign.not?.test(text) && sign.any.some((shape, i) => {
+      if (i < sign.firstOnly && sign.later(text)) return false;
       const match = text.match(shape);
       return match && !(sign.excuse && isExcused(text, match));
     });
@@ -287,5 +305,5 @@ globalThis.ShieldPayChatSigns = (() => {
     return hits;
   }
 
-  return { read, ids: Object.keys(SIGNS) };
+  return { read, isLater: text => isLater(plain(text)), ids: Object.keys(SIGNS) };
 })();

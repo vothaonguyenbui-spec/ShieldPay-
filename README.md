@@ -66,11 +66,11 @@ Máy chủ chỉ nhận trạng thái có hay không của từng dấu hiệu. 
 1. Chạy máy chủ theo `backend/README.md`. Mục này không dùng AI.
 2. Chọn **Giá**, rồi chọn món này là **Mới, pre-order**, **Cũ, pass lại** hay **Vé**. Nhập tên sản phẩm và giá người bán đưa ra. Gõ được cả “450k”, “1tr2”, “5-6 triệu” hay “25.000 won”, máy ghi lại nó hiểu là bao nhiêu.
 3. Thấy giá ở nơi khác thì nhập thêm, một hoặc vài giá. Riêng vé thì cần giá gốc của đúng hạng vé, vì máy không tự tìm giá vé.
-4. Bấm **Kiểm tra**. Hộp **So giá** hiện giá người bán cạnh giá giữa của các nơi khác. Mở từng trang rồi bấm **Đúng món** hoặc **Sai món**, hoặc thêm giá khác, điểm và đèn đổi theo.
+4. Bấm **Kiểm tra**. Hộp **So giá** hiện giá người bán cạnh giá thị trường và khoảng giá của các nơi khác. Mở từng trang rồi bấm **Đúng món** hoặc **Sai món**, hoặc thêm giá khác, điểm và đèn đổi theo.
 
-**Cách chấm.** Giá bằng một nửa giá tham khảo hoặc ít hơn thì cộng 25 điểm, đèn vàng. Thấp hơn từ 30% thì cộng 10 điểm, đèn xanh. Đã có nơi khác bán rẻ bằng hoặc rẻ hơn thì nhẹ đi một bậc, riêng giá máy tự tìm thì cần hai nơi như vậy. Đây là điểm trong bảng, tính ra thành 23 và 11. Riêng giá không bao giờ làm đèn đỏ, và giá bình thường không được trừ điểm, vì nhiều vụ lừa vẫn bán đúng giá. Đắt hơn thì chỉ báo cho biết.
+**Cách chấm.** Giá bằng một nửa giá thị trường hoặc ít hơn thì cộng 25 điểm, đèn vàng. Thấp hơn từ 30% thì cộng 10 điểm, đèn xanh. Đã có nơi khác bán rẻ bằng hoặc rẻ hơn thì nhẹ đi một bậc, riêng giá máy tự tìm thì cần hai nơi như vậy. Đây là điểm trong bảng, tính ra thành 23 và 11. Riêng giá không bao giờ làm đèn đỏ, và giá bình thường không được trừ điểm, vì nhiều vụ lừa vẫn bán đúng giá. Đắt hơn thì chỉ báo cho biết.
 
-**Giá tham khảo.** Có giá người mua nhập hoặc bấm **Đúng món** thì chỉ dùng các giá đó. Chưa có thì máy tự dùng giá tìm trên web, khi có từ ba trang trở lên và trang đắt nhất không quá ba lần trang rẻ nhất. Hàng cũ chỉ so với hàng cũ. Giá trên mạng xã hội và giá đăng hơn một năm thì không tự tính. Không có giá để so thì đèn không sáng.
+**Giá thị trường (từ v0.15).** Máy đọc mọi giá ghi trong từng trang, chỉ giữ giá đứng cạnh đúng món và đúng dung lượng, rồi lấy giá thường gặp của trang đó. Mỗi nơi bán một giá, nên máy tìm nhóm đông nhất các nơi có giá không chênh nhau quá hai lần, lấy giá giữa của nhóm và bỏ riêng trang lệch hẳn. Nhóm phải có từ hai nơi và chiếm hơn nửa số nơi so được. Giá quá tản mát thì chỉ kết luận khi so với nơi rẻ nhất hay đắt nhất cũng ra một kết quả. Giá người mua nhập hoặc bấm **Đúng món** được tin hơn: khớp với nhóm có từ ba nơi thì tính chung, lệch thì chỉ dùng giá của người mua. Hàng cũ chỉ so với hàng cũ. Giá trên mạng xã hội và giá đăng hơn một năm thì không tự tính. Không đủ giá để so thì đèn không sáng.
 
 **Gửi gì đi.** Chỉ tên sản phẩm được gửi qua máy chủ ShieldPay tới Brave Search. Link, email và dãy số dài lỡ dán kèm được bỏ ra trước khi tìm. Giá được so ngay trên máy. Chưa đo được máy tìm đúng giá cho bao nhiêu món thật, và mức điểm chưa được kiểm chứng trên người bán thật.
 
@@ -167,7 +167,7 @@ Bảng màu và font giữ từ v0.2.
 - `chat-signs.js` — các khuôn câu tìm dấu hiệu
 - `chat-image.js`, `chat-ocr.js` — tìm bong bóng chat trong ảnh rồi đọc chữ bằng Tesseract
 - `price.js` — phần riêng của kiểm tra giá
-- `price-compare.js` — đọc số tiền, chọn giá tham khảo và so giá, chạy trên máy
+- `price-compare.js` — đọc số tiền, ước giá thị trường và so giá, chạy trên máy
 - `vendor/tesseract/` — bộ đọc chữ tiếng Việt chạy trên máy
 - `image.js` — phần riêng của kiểm tra ảnh, video
 - `image-signals.js` — đổi những gì đã tra và đã trả lời thành dấu hiệu

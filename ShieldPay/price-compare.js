@@ -1,11 +1,12 @@
 'use strict';
 
-/* Đọc số tiền người mua gõ, chọn giá tham khảo, rồi so với giá người bán đưa ra. Chỉ tính toán, không gửi gì đi.
+/* Đọc số tiền người mua gõ, ước giá thị trường, rồi so với giá người bán đưa ra. Chỉ tính toán, không gửi gì đi.
  */
 globalThis.ShieldPayPriceCompare = (() => {
 
-  const FAR_BELOW = 50, BELOW = 70;     // giá người bán bằng bao nhiêu phần trăm giá tham khảo thì tính là dấu hiệu
-  const ENOUGH = 3, SPREAD = 3;         // giá máy tự tìm chỉ dùng khi có từ 3 trang và trang đắt nhất không quá 3 lần trang rẻ nhất
+  const FAR_BELOW = 50, BELOW = 70;     // giá người bán bằng bao nhiêu phần trăm giá thị trường thì tính là dấu hiệu
+  const SPREAD = 2;                     // các nơi bán cùng một món ít khi chênh nhau quá 2 lần
+  const FEWEST = 2, ENOUGH = 3;         // số trang ít nhất để máy tự so, và để gộp với giá của người mua
 
   const FURTHEST = 20;
   const LONGEST = 2000;                 // ô nhập dài hơn thì không đọc
@@ -110,30 +111,53 @@ globalThis.ShieldPayPriceCompare = (() => {
 
   // ---------- So giá ----------
 
-  /* Giá người mua gõ hoặc bấm Đúng luôn thay cho giá máy đoán.
-   * typed là [số tiền], found là [{url, price, note}] từ máy chủ, verdicts là {url: 'yes' | 'no'}.
-   * Trả về {prices, pages, sure}, prices xếp từ thấp lên cao, pages là các trang có giá được dùng, hoặc null khi chưa đủ để so. */
-  function reference(typed, found, verdicts) {
-    const used = (pages, more, sure) => ({ prices: [...more, ...pages.map(page => page.price)].sort((a, b) => a - b), pages, sure });
-    const known = used(found.filter(page => verdicts[page.url] === 'yes'), typed, true);
-    if (known.prices.length) return known;
-    const guessed = used(found.filter(page => !page.note && !verdicts[page.url]), [], false);
-    return guessed.prices.length >= ENOUGH && guessed.prices.at(-1) <= SPREAD * guessed.prices[0] ? guessed : null;
+  const median = sorted => (sorted[sorted.length - 1 >> 1] + sorted[sorted.length >> 1]) / 2;
+  const share = (price, other) => price * 100 / other;
+  const steps = percent => percent <= FAR_BELOW ? 2 : percent <= BELOW ? 1 : 0;
+
+  // Nhóm đông nhất các trang có giá gần nhau. Bằng nhau thì lấy nhóm sát giá nhau hơn.
+  function closest(pages) {
+    const sorted = [...pages].sort((a, b) => a.price - b.price);
+    const groups = sorted.map((low, i) => sorted.slice(i).filter(page => page.price <= SPREAD * low.price));
+    const spread = group => group.at(-1).price / group[0].price;
+    return groups.sort((a, b) => b.length - a.length || spread(a) - spread(b))[0] || [];
+  }
+
+  /* Ước giá thị trường để so với price. typed là [số tiền], found là [{url, price, note}] từ máy chủ, verdicts là {url: 'yes' | 'no'}.
+   * Giá mỗi nơi mỗi khác, nên máy lấy nhóm đông nhất các nơi bán gần giá nhau và bỏ riêng trang lệch hẳn, thay vì bỏ cả lượt.
+   * Giá người mua gõ hoặc bấm Đúng (known) được tin hơn: lệch với nhóm đó thì chỉ dùng giá của người mua.
+   * Trả về {prices, pages, known, alsoCheap, scattered}, prices xếp từ thấp lên cao, known là số giá của người mua,
+   * scattered là các nơi chênh nhau quá nhiều nên giá giữa không nói lên gì. Chưa đủ để so thì trả về null.
+   * alsoCheap là nơi khác cũng bán rẻ bằng hoặc rẻ hơn: một giá của người mua là đủ, còn giá máy tự tìm thì cần hai nơi,
+   * vì một trang có thể là nhầm món hay chỉ ghi tiền trả trước. */
+  function reference(price, typed, found, verdicts) {
+    const chosen = found.filter(page => verdicts[page.url] === 'yes');
+    const usable = found.filter(page => !page.note && !verdicts[page.url]);
+    const known = [...typed, ...chosen.map(page => page.price)];
+    const use = pages => ({
+      prices: [...known, ...pages.map(page => page.price)].sort((a, b) => a - b), pages: [...chosen, ...pages], known: known.length,
+      alsoCheap: known.some(other => other <= price) || (known.length ? pages : usable).filter(page => page.price <= price).length >= 2
+    });
+    const group = closest(usable);
+    const agreed = group.length >= FEWEST && group.length * 2 > usable.length;
+    if (known.length) {
+      const all = [...known, ...group.map(page => page.price)];
+      return use(agreed && group.length >= ENOUGH && Math.max(...all) <= SPREAD * Math.min(...all) ? group : []);
+    }
+    if (agreed) return use(group);
+    // Giá quá tản mát mà so với nơi rẻ nhất hay đắt nhất cũng ra một kết quả, thì trang nào đúng món cũng vậy.
+    const prices = usable.map(page => page.price);
+    return prices.length >= FEWEST && steps(share(price, Math.min(...prices))) === steps(share(price, Math.max(...prices))) ? { ...use(usable), scattered: true } : null;
   }
 
   /* level là tên dấu hiệu trong rules.json, hoặc null. Nơi khác cũng bán rẻ như vậy thì nhẹ đi một bậc.
-   * Giá do máy tự tìm (sure là false) thì cần hai nơi, vì một trang có thể là nhầm món hay chỉ ghi tiền trả trước.
-   * percent là phần thấp hơn giá tham khảo, số âm là cao hơn. */
-  function compare(price, { prices, sure }) {
-    const half = prices.length >> 1;
-    const middle = prices.length % 2 ? prices[half] : Math.round((prices[half - 1] + prices[half]) / 2);
-    const share = price * 100 / middle;
-    const alsoCheap = prices.filter(other => other <= price).length >= (sure ? 1 : 2);
-    const steps = share <= FAR_BELOW ? 2 : share <= BELOW ? 1 : 0;
+   * percent là phần thấp hơn giá giữa, số âm là cao hơn. */
+  function compare(price, { prices, alsoCheap }) {
+    const middle = Math.round(median(prices));
     return {
       middle,
-      percent: Math.trunc(100 - share),
-      level: [null, 'below', 'far_below'][Math.max(0, steps - Number(alsoCheap))]
+      percent: Math.trunc(100 - share(price, middle)),
+      level: [null, 'below', 'far_below'][Math.max(0, steps(share(price, middle)) - Number(alsoCheap))]
     };
   }
 

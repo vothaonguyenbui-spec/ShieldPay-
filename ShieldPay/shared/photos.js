@@ -5,7 +5,7 @@
  */
 globalThis.ShieldPayPhotos = (() => {
 
-  const { $, el, button, thumbnail } = ShieldPayTools;
+  const { $, isWeb, el, button, thumbnail } = ShieldPayTools;
   const MAX_IMAGES = 12;
   const MAX_WIDTH = 1400;
   const MAX_HEIGHT = 12000;
@@ -165,6 +165,25 @@ globalThis.ShieldPayPhotos = (() => {
 
   // ---------- Các ô ảnh của một cách kiểm tra ----------
 
+  /* Nhập nhiều mục có thể mở cùng lúc ba khung nhận ảnh dán. Chỉ khung người mua vừa bấm vào được nhận, chưa bấm khung nào thì khung đầu.
+   * id là khung chứa các ô ảnh. */
+  const PASTE_SLOTS = ['requiredSlots', 'chatSlots', 'imageSlots'];
+  let touched = '';
+
+  function takesPaste(id) {
+    if (!isWeb) return id === 'imageSlots' && $(id).checkVisibility();
+    if (document.querySelector('dialog[open]')) return false;
+    const open = PASTE_SLOTS.filter(name => $(name).checkVisibility());
+    return id === (open.includes(touched) ? touched : open[0]);
+  }
+
+  // Nút chọn tệp. Trên trang web không có nút chụp nên đây là nút chính của ô.
+  function pickLabel(hasPhotos, input) {
+    const label = el('label', isWeb ? 'pick secondary' : 'pick', isWeb ? (hasPhotos ? 'Thêm ảnh' : 'Chọn ảnh') : 'Chọn tệp');
+    label.append(input);
+    return label;
+  }
+
   /* titles    {tên ảnh: [tên hiển thị, hướng dẫn]}
    * optional  [ảnh không bắt buộc]
    * boxes     id của các phần tử: { required, optional, count }, bỏ count khi không cần đếm
@@ -173,6 +192,7 @@ globalThis.ShieldPayPhotos = (() => {
   function create({ titles, optional, boxes, site, wrongSite }) {
     let required = [];
     let photos = {};              // {tên ảnh: [data URL]}
+    let chosen = null;            // ô người mua vừa bấm, để biết dán ảnh vào đâu
 
     function given() { return [...required, ...optional].filter(n => photos[n]?.length); }
 
@@ -214,7 +234,7 @@ globalThis.ShieldPayPhotos = (() => {
     function slot(name) {
       const [title, hint] = titles[name];
       const list = photos[name] || [];
-      const box = el('div', 'slot' + (list.length ? ' done' : ''));
+      const box = el('div', 'slot' + (list.length ? ' done' : '') + (isWeb && name === pasteTo() ? ' pasting' : ''));
       box.dataset.photo = name;
       box.append(el('b', '', title), el('p', '', hint));
 
@@ -241,11 +261,35 @@ globalThis.ShieldPayPhotos = (() => {
       input.multiple = true;
       input.accept = 'image/png,image/jpeg,image/webp';
       input.addEventListener('change', () => pickFiles(name, [...input.files]));
-      const pick = el('label', 'pick', 'Chọn tệp');
-      pick.append(input);
-      actions.append(button('secondary capture', list.length ? 'Chụp thêm' : 'Chụp màn hình này', () => capture(name)), pick);
+      const pick = pickLabel(list.length > 0, input);
+      actions.append(...(isWeb ? [] : [button('secondary capture', list.length ? 'Chụp thêm' : 'Chụp màn hình này', () => capture(name))]), pick);
       box.append(actions);
       return box;
+    }
+
+    // Trên trang web, ảnh vừa chụp dán được bằng ⌘V hoặc Ctrl+V: vào ô người mua vừa bấm, không thì vào ô còn trống đầu tiên.
+    function pasteTo() { return chosen || required.find(n => !photos[n]?.length) || required.at(-1); }
+
+    function bindPaste() {
+      const holders = [boxes.required, boxes.optional].map($);
+      for (const holder of holders) {
+        holder.addEventListener('pointerdown', event => {
+          const box = event.target.closest('[data-photo]');
+          if (!box) return;
+          chosen = box.dataset.photo;
+          // Chỉ đổi viền, không vẽ lại, để cú bấm vào nút trong ô vẫn tới nơi.
+          for (const node of holders.flatMap(h => [...h.children])) node.classList.toggle('pasting', node === box);
+        });
+      }
+      document.addEventListener('paste', async event => {
+        if (!takesPaste(boxes.required)) return;
+        const files = [...event.clipboardData.files].filter(file => file.type.startsWith('image/'));
+        if (!files.length) return;
+        event.preventDefault();
+        const name = pasteTo();
+        app.toast(`Đang dán vào ô “${titles[name][0]}”.`);
+        await pickFiles(name, files);
+      });
     }
 
     function render() {
@@ -259,11 +303,12 @@ globalThis.ShieldPayPhotos = (() => {
       render();
     }
 
-    function clear() { photos = {}; }
+    function clear() { photos = {}; chosen = null; }
 
     // Bản sao, để ảnh dùng khi đối chiếu vẫn là ảnh đã gửi dù người mua sửa ảnh sau đó.
     function copy() { return Object.fromEntries(given().map(n => [n, [...photos[n]]])); }
 
+    if (isWeb) bindPaste();
     return { count, missing, setRequired, clear, copy };
   }
 
@@ -274,8 +319,12 @@ globalThis.ShieldPayPhotos = (() => {
 
   function init(functions) {
     app = functions;
+    document.addEventListener('pointerdown', event => {
+      const panel = event.target.closest('#socialPanel, #chatPanel, #imagePanel');
+      if (panel) touched = PASTE_SLOTS.find(name => panel.contains($(name)));
+    });
     bindCover();
   }
 
-  return { create, toSend, init, loadImage, redraw, shoot, openCover, openCrop };
+  return { create, pickLabel, takesPaste, toSend, init, loadImage, redraw, shoot, openCover, openCrop };
 })();

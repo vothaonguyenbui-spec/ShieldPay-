@@ -1,0 +1,7 @@
+*
+!backend/requirements.txt
+!backend/requirements-cloud.txt
+!backend/shieldpay/
+!ShieldPay/
+**/__pycache__
+**/.DS_Store

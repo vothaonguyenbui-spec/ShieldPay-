@@ -79,6 +79,7 @@ globalThis.ShieldPayPhone = (() => {
       ...METHOD,
       tag: 'SĐT ...' + number.digits.slice(-4),
       places: () => [['checkscam.vn', isSeen(view, 'checkscam')], ['web', ['web', 'google', 'checkaduytin'].some(name => isSeen(view, name))]],
+      remark: () => lookup.nextStep(isSeen(view, 'checkscam')),
       sources: () => sources(view, ask),
       saved: () => ({ links: lookup.keptPosts(view) }),
       reports: () => lookup.sureReports(view),
@@ -154,7 +155,7 @@ globalThis.ShieldPayPhone = (() => {
     return [
       checkscam.status === 'ok'
         ? place('checkscam.vn', lookup.checkscamText(checkscam.posts), checkscamUrl, posts(checkscam))
-        : place('checkscam.vn', 'Chưa tra được. Hãy mở trang rồi chọn. ' + HOW_TO_COUNT, checkscamUrl, [ask.choices('checkscam', REPORTS)]),
+        : place('checkscam.vn', lookup.NO_CHECKSCAM + ' Hãy mở trang rồi chọn. ' + HOW_TO_COUNT, checkscamUrl, [ask.choices('checkscam', REPORTS)]),
       place('Tìm trên web', lookup.webText(web), '', posts(web)),
       ask.more(
         place('Google', 'Đọc vài kết quả đầu. ' + HOW_TO_COUNT, google, [ask.choices('google', REPORTS)]),

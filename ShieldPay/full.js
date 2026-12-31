@@ -6,7 +6,7 @@
  */
 globalThis.ShieldPayFull = (() => {
 
-  const { $, el, button } = ShieldPayTools;
+  const { $, isWeb, el, button } = ShieldPayTools;
   const review = ShieldPayReview;
   const { twoReports } = ShieldPayFullLinks;
 
@@ -23,7 +23,10 @@ globalThis.ShieldPayFull = (() => {
   const REASONS_SHOWN = 4;
 
   // Còn thiếu gì, nói ngắn hơn lời của từng mục.
+  const OPEN_CHECKSCAM = isWeb ? () => 'Bấm Xem và sửa, mở checkscam.vn rồi chọn điều bạn thấy.' : undefined;
   const MISSING = {
+    bank: OPEN_CHECKSCAM,
+    phone: OPEN_CHECKSCAM,
     chat: ({ chat, enough, confirmed }) => chat !== 'ok' ? 'Bấm Xem và sửa rồi trả lời câu "Bạn là ai trong đoạn chat?".' : [
       confirmed === 'ok' ? '' : 'Bấm Xem và sửa, trả lời câu "Bạn đã chuyển tiền chưa?" và xem hết danh sách dấu hiệu.',
       enough === 'ok' ? '' : 'Thêm phần chat nói về tiền, tài khoản và giao hàng, vì đoạn này còn ngắn hoặc có ảnh máy không đọc được.'

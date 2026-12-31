@@ -46,12 +46,13 @@ from shieldpay.price.scoring import read_answers as read_price_answers
 from shieldpay.price.scoring import score_price
 from shieldpay.shared.images import BadImage
 from shieldpay.shared.providers import AiError, used_up
-from shieldpay.shared.records import OUTCOMES, Store
+from shieldpay.shared.records import OUTCOMES, open_store
 from shieldpay.shared.scoring import InvalidCheck, blank_check, known_photos, questions
 from shieldpay.social.check import read_account
 from shieldpay.social.reading import username_from_link
 from shieldpay.social.scoring import RULES as SOCIAL_RULES
 from shieldpay.social.scoring import score_account
+from shieldpay.web import add_web
 
 # Mỗi cách kiểm tra có một hàm chấm điểm. Thêm vào đây thì có sẵn lệnh chấm lại và lưu bản ghi.
 SCORERS = {"social": score_account, "phone": score_phone, "bank": score_bank, "chat": score_chat, "price": score_price, "image": score_image,
@@ -72,13 +73,14 @@ SEARCHES_PER_DAY = int(os.environ.get("SHIELDPAY_SEARCHES_PER_DAY", "30"))
 # Casso cho cá nhân 500 lượt tra tên, chỉ cấp một lần.
 NAMES_PER_DAY = int(os.environ.get("SHIELDPAY_NAMES_PER_DAY", "20"))
 # Google Vision tặng 1.000 ảnh mỗi tháng rồi tính tiền vào thẻ, nên phải tự dừng trước mức đó.
+# Máy chạy thử và website mỗi nơi đếm riêng mà dùng chung một khóa: ở đây 350, website 600 (dua-len-mang.sh), cộng lại vẫn dưới 1.000.
 PICTURES_PER_DAY = int(os.environ.get("SHIELDPAY_PICTURES_PER_DAY", "30"))
-PICTURES_PER_MONTH = int(os.environ.get("SHIELDPAY_PICTURES_PER_MONTH", "900"))
+PICTURES_PER_MONTH = int(os.environ.get("SHIELDPAY_PICTURES_PER_MONTH", "350"))
 # Sightengine tặng 400 ảnh mỗi tháng, tối đa 100 ảnh mỗi ngày.
 AI_PICTURES_PER_DAY = int(os.environ.get("SHIELDPAY_AI_PICTURES_PER_DAY", "60"))
 AI_PICTURES_PER_MONTH = int(os.environ.get("SHIELDPAY_AI_PICTURES_PER_MONTH", "380"))
 MAX_PICTURES = 6
-store = Store(os.environ.get("SHIELDPAY_DB", "shieldpay.db"))
+store = open_store()
 
 log = logging.getLogger("uvicorn.error")
 if not INVITE_CODES:
@@ -144,7 +146,7 @@ def decode_photos(allowed: list, photos) -> dict:
 
 async def run_ai(name: str, code: str, images: int, reader, *args) -> tuple:
     """Trừ một lượt rồi chạy reader(*args). Trả về (kết quả, None) hoặc (None, lý do AI không đọc được)."""
-    full = store.take_turn(code, CHECKS_PER_CODE, CHECKS_PER_DAY, today())
+    full = await run_in_threadpool(store.take_turn, code, CHECKS_PER_CODE, CHECKS_PER_DAY, today())
     problem = {"code": "code_limit", "total": "daily_limit"}.get(full)
     check, started = None, time.monotonic()
     if not problem:
@@ -202,7 +204,7 @@ async def find_on_web(method: str, code: str, finder, *args) -> dict:
     posts, status = [], "ok"
     if not websearch.enabled():
         status = "off"
-    elif store.take_turn(code, SEARCHES_PER_DAY, SEARCHES_PER_DAY, today(), kind="web:"):
+    elif await run_in_threadpool(store.take_turn, code, SEARCHES_PER_DAY, SEARCHES_PER_DAY, today(), kind="web:"):
         status = "limit"
     else:
         try:
@@ -264,7 +266,7 @@ async def name_bank(request: Request) -> dict:
     name, status = None, "ok"
     if not names.enabled():
         status = "off"
-    elif store.take_turn(code, NAMES_PER_DAY, NAMES_PER_DAY, today(), kind="name:"):
+    elif await run_in_threadpool(store.take_turn, code, NAMES_PER_DAY, NAMES_PER_DAY, today(), kind="name:"):
         status = "limit"
     else:
         try:
@@ -336,7 +338,7 @@ async def ask_per_picture(name: str, service, run, pictures: list, day_limit: in
     if not service.enabled():
         status = "off"
     else:
-        given = store.take_units(name + ":", len(pictures), day_limit, month_limit, today())
+        given = await run_in_threadpool(store.take_units, name + ":", len(pictures), day_limit, month_limit, today())
         if given:
             try:
                 answers = await run_in_threadpool(run, pictures[:given])
@@ -400,7 +402,7 @@ async def add_record(method: str, request: Request) -> dict:
     result = score_method(check)  # chấm lại, không tin điểm do bên gửi khai
     if method == "full":
         check = flat(check)
-    return {"id": store.add({"photos": check.get("photos", {}), "signals": check.get("signals", {})}, result, edited, today())}
+    return {"id": await run_in_threadpool(store.add, {"photos": check.get("photos", {}), "signals": check.get("signals", {})}, result, edited, today())}
 
 
 @app.patch("/v1/{method}/records/{record_id}")
@@ -410,7 +412,7 @@ async def set_outcome(method: str, record_id: str, request: Request) -> dict:
     outcome = (await body(request, MAX_SMALL_BYTES)).get("outcome")
     if outcome not in OUTCOMES:
         raise HTTPException(400, "Kết cục không hợp lệ")
-    if not store.set_outcome(record_id, outcome):
+    if not await run_in_threadpool(store.set_outcome, record_id, outcome):
         raise HTTPException(404, "Không tìm thấy bản ghi")
     return {"ok": True}
 
@@ -419,5 +421,8 @@ async def set_outcome(method: str, record_id: str, request: Request) -> dict:
 async def delete_record(method: str, record_id: str, request: Request) -> dict:
     scorer(method)
     invite_code(request)
-    store.delete(record_id)  # đã hết hạn hay đã xóa thì kết quả vẫn là không còn bản ghi
+    await run_in_threadpool(store.delete, record_id)  # đã hết hạn hay đã xóa thì kết quả vẫn là không còn bản ghi
     return {"ok": True}
+
+
+add_web(app)

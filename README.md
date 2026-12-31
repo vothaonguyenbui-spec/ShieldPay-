@@ -2,6 +2,8 @@
 
 **Bản thử nghiệm.** Mục **Link Facebook** kiểm tra tài khoản Facebook bằng máy chủ ShieldPay trong thư mục `backend`. Mục **SĐT** tự tra số trên checkscam.vn và trên web rồi chấm điểm. Mục **STK ngân hàng** tự tìm bài tố số tài khoản và lấy tên chủ tài khoản để so. Mục **Tin nhắn** đọc đoạn chat ngay trên máy và tìm dấu hiệu. Mục **Giá** tìm giá của món hàng trên web để so. Mục **Ảnh/Video** tìm ảnh trùng trên mạng và dò ảnh do AI tạo. Mục **Nhập nhiều mục** chạy cùng lúc những mục người mua có, rồi gộp thành một kết quả. Không còn mục mô phỏng.
 
+Từ v0.16, giao diện này cũng chạy thành **trang web**, mở link là dùng được, không cần cài. Cách xem trên máy và đưa lên mạng: phần **Trang web** trong `backend/README.md`.
+
 ## Kiểm tra tài khoản Facebook (từ v0.4)
 
 1. Chạy máy chủ theo `backend/README.md`. Địa chỉ máy chủ nằm trong `config.js`.

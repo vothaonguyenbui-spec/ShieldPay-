@@ -169,6 +169,7 @@ def serve() -> None:
     try_casso()
     say_image_keys()
     print(f"\nXONG. Máy chủ đang chạy. Mã mời: {os.environ['SHIELDPAY_INVITE_CODES']}")
+    print(f"Xem bản trang web trên máy này: http://localhost:{PORT}/#ma={os.environ['SHIELDPAY_INVITE_CODES'].split(',')[0]}")
     print("Giữ cửa sổ này mở khi dùng. Muốn dừng thì đóng cửa sổ.\n", flush=True)
     uvicorn.run("shieldpay.server:app", port=PORT, access_log=False)
 

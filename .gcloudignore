@@ -1,0 +1,12 @@
+# Chỉ gửi lên Google Cloud những gì máy chủ cần. Không bao giờ gửi tệp cơ sở dữ liệu hay khóa.
+/*
+!/Dockerfile
+!/.dockerignore
+!/backend/
+!/ShieldPay/
+/backend/*
+!/backend/requirements.txt
+!/backend/requirements-cloud.txt
+!/backend/shieldpay/
+**/__pycache__
+**/.DS_Store

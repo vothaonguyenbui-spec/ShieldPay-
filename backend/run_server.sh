@@ -144,6 +144,7 @@ fi
 
 echo
 echo "XONG. Máy chủ đang chạy. Mã mời: $SHIELDPAY_INVITE_CODES"
+echo "Xem bản trang web trên máy này: http://localhost:8000/#ma=${SHIELDPAY_INVITE_CODES%%,*}"
 echo "Giữ cửa sổ này mở khi dùng. Muốn dừng thì nhấn Control + C."
 echo
 exec .venv/bin/python -m uvicorn shieldpay.server:app --port 8000 --no-access-log

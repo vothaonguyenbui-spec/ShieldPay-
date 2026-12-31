@@ -49,6 +49,10 @@ body {
 
 [hidden] { display: none !important; }
 
+/* Phần chỉ có ở tiện ích hoặc chỉ có ở trang web, xem isWeb trong shared/tools.js */
+html:not([data-platform="web"]) [data-only="web"],
+html[data-platform="web"] [data-only="extension"] { display: none !important; }
+
 button, input, textarea, select { font: inherit; }
 
 button { cursor: pointer; color: inherit; -webkit-tap-highlight-color: transparent; }
@@ -1365,3 +1369,27 @@ a.secondary { display: flex; align-items: center; justify-content: center; text-
 .matchpage img { flex: none; width: 72px; height: 72px; border-radius: 7px; object-fit: contain; background: #122946; }
 
 .verdicts { margin: 8px 0; padding-left: 18px; font-size: 13px; line-height: 1.55; }
+
+
+/* ---------- Chỉ dành cho trang web ---------- */
+
+.trialnote { margin: 10px 0 14px; padding: 9px 12px; border: 1px solid #f6a93a80; border-radius: 10px; background: #f6a93a17; font-size: 13px; }
+
+.howshot ul { margin: 0; padding-left: 18px; }
+.howshot li { margin: 4px 0; }
+
+[data-platform="web"] .pick.secondary { flex: 1; display: grid; place-items: center; min-height: 40px; padding: 8px; color: var(--txt); font-size: inherit; }
+[data-platform="web"] .slot.pasting { border: 1px solid var(--primrose); }
+
+/* Màn hình rộng: khung cố định ở giữa, vừa tầm mắt. Điện thoại thì dùng hết chiều ngang như thanh bên. */
+@media (min-width: 640px) {
+  [data-platform="web"] body { background: #0a1d39; }
+  [data-platform="web"] .app {
+    width: 540px;
+    margin: 0 auto;
+    border-inline: 1px solid var(--line);
+    box-shadow: 0 0 60px #04112499;
+  }
+  [data-platform="web"] main { padding: 24px 28px 32px; }
+  [data-platform="web"] .head { padding: 14px 28px; }
+}

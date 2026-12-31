@@ -1,12 +1,13 @@
 """Lưu phần chấm điểm khi người mua đồng ý, và đếm lượt theo mã mời.
 
-Bản chạy thử dùng một tệp SQLite. Không có ảnh, tên, link hay câu trích nào ở đây,
+Trên máy thì dùng một tệp SQLite. Trên mạng thì dùng CloudStore trong cloud_records.py, có cùng các lệnh. Không có ảnh, tên, link hay câu trích nào ở đây,
 và bản ghi không cho biết mã mời nào đã tạo ra nó.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import sqlite3
 from contextlib import closing
@@ -23,6 +24,23 @@ CREATE TABLE IF NOT EXISTS counts (day TEXT, code TEXT, used INTEGER NOT NULL, P
 """
 
 
+def kept_fields(check: dict, result: dict, edited: list, today: date) -> str:
+    """check đã được chấm ra result. Chỉ chép ra những trường được phép lưu."""
+    return json.dumps({
+        "method": result["method"],
+        "account_type": result.get("account_type"),
+        "read_by": result["read_by"],
+        "rules_version": result["rules_version"],
+        "month": today.strftime("%Y-%m"),
+        "level": result["level"],
+        "score": result["score"],
+        "photos": check["photos"],
+        "signals": {k: s["state"] for k, s in check["signals"].items()},
+        "confirmed": sorted(k for k, s in check["signals"].items() if s.get("confirmed_by_buyer") is True),
+        "edited": sorted(set(edited) & set(check["signals"])),
+    })
+
+
 class Store:
     def __init__(self, path: str):
         self.path = path
@@ -37,25 +55,11 @@ class Store:
         db.execute("DELETE FROM counts WHERE day < ?", ((today - timedelta(days=KEEP_COUNTS_DAYS)).isoformat(),))
 
     def add(self, check: dict, result: dict, edited: list, today: date) -> str:
-        """check đã được chấm ra result. Chỉ chép ra những trường được phép lưu."""
         record_id = secrets.token_urlsafe(24)
-        data = {
-            "method": result["method"],
-            "account_type": result.get("account_type"),
-            "read_by": result["read_by"],
-            "rules_version": result["rules_version"],
-            "month": today.strftime("%Y-%m"),
-            "level": result["level"],
-            "score": result["score"],
-            "photos": check["photos"],
-            "signals": {k: s["state"] for k, s in check["signals"].items()},
-            "confirmed": sorted(k for k, s in check["signals"].items() if s.get("confirmed_by_buyer") is True),
-            "edited": sorted(set(edited) & set(check["signals"])),
-        }
         with closing(self._open()) as db:
             self._clear_old(db, today)
             db.execute("INSERT INTO records VALUES (?, ?, ?, NULL)",
-                       (record_id, (today + timedelta(days=KEEP_RECORDS_DAYS)).isoformat(), json.dumps(data)))
+                       (record_id, (today + timedelta(days=KEEP_RECORDS_DAYS)).isoformat(), kept_fields(check, result, edited, today)))
         return record_id
 
     def set_outcome(self, record_id: str, outcome: str) -> bool:
@@ -95,3 +99,11 @@ class Store:
                 db.execute("INSERT INTO counts VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET used = used + excluded.used", (day, name, given))
             db.execute("COMMIT")
         return given
+
+
+def open_store():
+    """SHIELDPAY_STORE=firestore khi chạy trên Google Cloud, vì tệp trên máy chủ đó mất mỗi lần máy ngủ."""
+    if os.environ.get("SHIELDPAY_STORE") == "firestore":
+        from shieldpay.shared.cloud_records import CloudStore
+        return CloudStore()
+    return Store(os.environ.get("SHIELDPAY_DB", "shieldpay.db"))

@@ -12,7 +12,7 @@
  */
 globalThis.ShieldPayPhoneLookup = (() => {
 
-  const { call } = ShieldPayTools;
+  const { call, isWeb } = ShieldPayTools;
   const TIMEOUT_MS = 15000;
   const RECENT_MONTHS = 12;
   const DATE = /(?<!\d)(\d{2})\/(\d{2})\/(20\d{2})/;
@@ -20,6 +20,7 @@ globalThis.ShieldPayPhoneLookup = (() => {
   function checkscamUrl(digits) { return 'https://checkscam.vn/?qh_ss=' + encodeURIComponent(digits); }
 
   async function askCheckscam(digits, signal) {
+    if (isWeb) return { status: 'error', posts: [] };   // checkscam.vn không cho trang web khác đọc, nên người mua tự mở
     try {
       const response = await fetch(checkscamUrl(digits), {
         credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store',
@@ -174,6 +175,11 @@ globalThis.ShieldPayPhoneLookup = (() => {
 
   function checkscamText(posts) { return posts.length ? `Có ${posts.length} cảnh báo về số này.` : 'Chưa có cảnh báo nào về số này.'; }
 
+  // Khi không tra được checkscam.vn: vì sao, và ở trang web thì nhắc bước còn lại ngay dưới điểm.
+  const NO_CHECKSCAM = isWeb ? 'Trang này chỉ cho bạn tự tra.' : 'Chưa tra được.';
+
+  function nextStep(isSeen) { return isWeb && !isSeen ? 'Còn một bước: mở checkscam.vn ở phần “Đã tra ở đâu” rồi chọn điều bạn thấy.' : ''; }
+
   function webText({ status, posts }) {
     if (status === 'off') return 'Chưa tìm được trên web.';
     if (status === 'limit') return 'Chưa tìm được trên web, vì đã hết lượt tìm hôm nay.';
@@ -204,5 +210,5 @@ globalThis.ShieldPayPhoneLookup = (() => {
     return { ...web, posts: web.posts.filter(p => new URL(p.url).hostname.replace(/^www\./, '') !== 'checkscam.vn') };
   }
 
-  return { askCheckscam, askServer, readCheckscam, withoutRepeats, countReports, isReport, keptPosts, sureReports, adoptDisputes, ownVerdicts, checkscamText, webText, whyNotCounted, checkscamUrl };
+  return { askCheckscam, askServer, readCheckscam, withoutRepeats, countReports, isReport, keptPosts, sureReports, adoptDisputes, ownVerdicts, checkscamText, NO_CHECKSCAM, nextStep, webText, whyNotCounted, checkscamUrl };
 })();

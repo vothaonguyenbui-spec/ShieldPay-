@@ -28,7 +28,7 @@
  */
 globalThis.ShieldPayReview = (() => {
 
-  const { $, el, button, stored, keep, call, thumbnail } = ShieldPayTools;
+  const { $, isWeb, el, button, stored, keep, call, thumbnail } = ShieldPayTools;
   const ASK_AFTER_DAYS = 14;
   const KEEP_DAYS = 365;
 
@@ -72,6 +72,7 @@ globalThis.ShieldPayReview = (() => {
     } catch (e) {
       if (e.status !== 404) throw e;   // máy chủ trước khi có lệnh này trả về 404
     }
+    if (isWeb && version !== SHIELDPAY_SERVER_VERSION) throw new Error('ShieldPay vừa có bản mới. Hãy tải lại trang rồi kiểm tra lại.');
     if (version < SHIELDPAY_SERVER_VERSION) {
       throw new Error('Máy chủ ShieldPay còn chạy bản cũ. Hãy đóng cửa sổ đang chạy máy chủ, mở lại máy chủ, đợi hiện Uvicorn running rồi kiểm tra lại.');
     }

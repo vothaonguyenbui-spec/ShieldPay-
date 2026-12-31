@@ -60,6 +60,7 @@
 
         <h1>Kiểm tra người bán</h1>
         <p class="sub">Bạn đang có gì của người bán? Chọn một mục rồi bấm Kiểm tra.</p>
+        <p class="trialnote" data-only="web">Đây là bản thử. Hãy dùng ảnh và đoạn chat bịa, đừng đưa ảnh hay tin nhắn của người thật vào.</p>
 
         <!-- Chọn cách kiểm tra -->
         <div class="methods" role="group" aria-label="Chọn loại thông tin">
@@ -167,7 +168,7 @@
                 <div class="segment" data-ask="athome" role="group" aria-label="Người bán có nói đang bán hàng ở Việt Nam không?"><button type="button" value="yes" aria-pressed="false">Có</button><button type="button" value="no" aria-pressed="false">Không</button></div>
               </div>
 
-              <p id="phoneHint" class="microhint">Bấm Kiểm tra, ShieldPay tự tìm bài tố số này trên checkscam.vn và trên web.</p>
+              <p id="phoneHint" class="microhint">Bấm Kiểm tra, ShieldPay tự tìm bài tố số này <span data-only="extension">trên checkscam.vn và </span>trên web.<span data-only="web"> Riêng checkscam.vn thì bạn bấm mở rồi chọn kết quả.</span></p>
 
             </div>
 
@@ -180,7 +181,7 @@
                 <input id="socialLink" type="text" placeholder="https://facebook.com/..." autocomplete="off" spellcheck="false">
                 <button type="button" class="pastebtn" data-paste="socialLink">Dán</button>
               </div>
-              <button type="button" class="textbtn" data-tab="socialLink">Dùng link trang đang mở</button>
+              <button type="button" class="textbtn" data-tab="socialLink" data-only="extension">Dùng link trang đang mở</button>
               <p id="linkHint" class="error" role="alert" hidden></p>
 
               <span class="label">Đây là</span>
@@ -190,7 +191,17 @@
               </div>
 
               <div class="slothead"><span class="label">Ảnh cần chụp</span><span id="photoCount"></span></div>
-              <p class="microhint">Mở từng phần trên Facebook rồi bấm chụp. Cần thì bấm Che, nhưng đừng che tên người bán và tên người bình luận.</p>
+              <p class="microhint" data-only="extension">Mở từng phần trên Facebook rồi bấm chụp. Cần thì bấm Che, nhưng đừng che tên người bán và tên người bình luận.</p>
+              <p class="microhint" data-only="web">Mở từng phần trên Facebook, chụp màn hình rồi thêm ảnh vào đúng ô. Cần thì bấm Che, nhưng đừng che tên người bán và tên người bình luận.</p>
+              <details class="moreslots howshot" data-only="web">
+                <summary>Cách chụp màn hình</summary>
+                <ul class="microhint">
+                  <li><b>Mac:</b> nhấn ⌘ + Control + Shift + 4, kéo khung quanh phần cần chụp, rồi về đây nhấn ⌘ + V.</li>
+                  <li><b>Windows:</b> nhấn Windows + Shift + S, kéo khung, rồi về đây nhấn Ctrl + V.</li>
+                  <li><b>Điện thoại:</b> chụp màn hình như bình thường, rồi bấm Chọn ảnh.</li>
+                </ul>
+                <p class="microhint">Ảnh dán vào ô có viền vàng. Bấm vào ô khác để đổi.</p>
+              </details>
               <div id="requiredSlots" class="slots"></div>
 
               <details class="moreslots">
@@ -583,8 +594,8 @@
 
   <dialog data-consent="phone" aria-label="Tra số này trên mạng?" class="modal">
     <div class="modalheading">Tra số này trên mạng?</div>
-    <p>Số điện thoại gửi tới checkscam.vn, và qua máy chủ ShieldPay tới Brave Search ở Mỹ, để tìm bài tố.</p>
-    <p>ShieldPay không lưu số. Brave giữ câu tìm tối đa 90 ngày, checkscam.vn có đếm lượt tra.</p>
+    <p>Số điện thoại gửi <span data-only="extension">tới checkscam.vn, và </span>qua máy chủ ShieldPay tới Brave Search ở Mỹ, để tìm bài tố.</p>
+    <p>ShieldPay không lưu số. Brave giữ câu tìm tối đa 90 ngày, checkscam.vn có đếm lượt tra<span data-only="web"> khi bạn mở trang đó</span>.</p>
     <p>Số tổng đài chính thức có sẵn trong danh sách thì không gửi đi đâu.</p>
     <div class="modalbuttons">
       <button type="button" class="secondary">Quay lại</button>
@@ -595,8 +606,8 @@
   <dialog data-consent="bank" aria-label="Tra tài khoản này trên mạng?" class="modal">
     <div class="modalheading">Tra tài khoản này trên mạng?</div>
     <p>Số tài khoản và ngân hàng gửi tới VietQR của công ty Casso, để lấy tên chủ.</p>
-    <p>Số tài khoản gửi tới checkscam.vn, và qua máy chủ ShieldPay tới Brave Search ở Mỹ, để tìm bài tố.</p>
-    <p>ShieldPay không lưu số hay tên. Brave giữ câu tìm tối đa 90 ngày, checkscam.vn có đếm lượt tra.</p>
+    <p>Số tài khoản gửi <span data-only="extension">tới checkscam.vn, và </span>qua máy chủ ShieldPay tới Brave Search ở Mỹ, để tìm bài tố.</p>
+    <p>ShieldPay không lưu số hay tên. Brave giữ câu tìm tối đa 90 ngày, checkscam.vn có đếm lượt tra<span data-only="web"> khi bạn mở trang đó</span>.</p>
     <div class="modalbuttons">
       <button type="button" class="secondary">Quay lại</button>
       <button type="button" class="primary"><span>Đồng ý, tra tài khoản</span></button>

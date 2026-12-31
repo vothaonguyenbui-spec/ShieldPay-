@@ -6,6 +6,10 @@ globalThis.ShieldPayTools = (() => {
 
   const $ = id => document.getElementById(id);
   const API = globalThis.SHIELDPAY_API;
+  // Cùng một mã chạy ở hai nơi: tiện ích Chrome và trang web. Trang web không chụp được thẻ khác, không đọc được trang khác.
+  // Phần tử nào chỉ dành cho một nơi thì ghi data-only="web" hoặc data-only="extension" trong sidepanel.html.
+  const isWeb = globalThis.SHIELDPAY_WEB === true;
+  document.documentElement.dataset.platform = isWeb ? 'web' : 'extension';
   // Mỗi hộp hỏi đồng ý trong sidepanel.html có một tên để nhớ. Đổi nơi nhận dữ liệu thì đổi tên để hỏi lại người dùng.
   const CONSENTS = { image: 'sp-consent-image-vision-sightengine-gemini', photos: 'sp-consent-google', phone: 'sp-consent-checkscam-brave', bank: 'sp-consent-bank-checkscam-brave-casso-2' };
 
@@ -124,7 +128,24 @@ globalThis.ShieldPayTools = (() => {
 
   function dialogOf(kind) { return document.querySelector(`[data-consent=${kind}]`); }
 
+  // Link mời có dạng .../#ma=<mã mời>. Phần sau dấu # không được gửi tới máy chủ. Lấy xong thì bỏ khỏi thanh địa chỉ.
+  function takeInvite() {
+    const code = new URLSearchParams(location.hash.slice(1)).get('ma')?.trim();
+    if (!code) return;
+    keep('sp-code', code);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+
   function init() {
+    if (isWeb) {
+      takeInvite();
+      // Mở link mời khi trang đang mở sẵn thì trình duyệt không tải lại trang.
+      addEventListener('hashchange', () => {
+        takeInvite();
+        $('inviteCode').value = stored('sp-code', '');
+        showCode();
+      });
+    }
     $('inviteCode').value = stored('sp-code', '');
     showCode();
     $('codeChange').addEventListener('click', () => {
@@ -162,5 +183,5 @@ globalThis.ShieldPayTools = (() => {
     ].join('\n');
   }
 
-  return { $, el, explainScore, button, stored, keep, inviteCode, keepCode, call, thumbnail, hasConsent, withConsent, withConsents, orAborted, init };
+  return { $, isWeb, el, explainScore, button, stored, keep, inviteCode, keepCode, call, thumbnail, hasConsent, withConsent, withConsents, orAborted, init };
 })();

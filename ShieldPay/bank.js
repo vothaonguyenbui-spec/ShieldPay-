@@ -295,7 +295,7 @@ globalThis.ShieldPayBank = (() => {
         ['app ngân hàng', check.photos.bank_app === 'ok'], ['tên chủ', ownerOf(view)],
         ['checkscam.vn', check.photos.checkscam === 'ok'], ['web', [check.photos.web, check.photos.google].includes('ok')]
       ],
-      remark: () => ownerOf(view) && !comparedNames(view) ? `Có tên chủ tài khoản nhưng chưa so được với tên ${shop ? 'chủ shop' : 'người bán'}.` : '',
+      remark: () => lookup.nextStep(toCheck(view).photos.checkscam === 'ok') || (ownerOf(view) && !comparedNames(view) ? `Có tên chủ tài khoản nhưng chưa so được với tên ${shop ? 'chủ shop' : 'người bán'}.` : ''),
       sources: () => sources(view, ask),
       saved: () => ({
         facts: [['Tên chủ tài khoản', ownerOf(view)], [shop ? 'Tên chủ shop' : 'Tên người bán', sellerOf(view)]].filter(([, text]) => text),
@@ -330,7 +330,7 @@ globalThis.ShieldPayBank = (() => {
       namePlace(view, ask),
       checkscam.status === 'ok'
         ? place('checkscam.vn', lookup.checkscamText(checkscam.posts), checkscamUrl, posts(checkscam))
-        : place('checkscam.vn', 'Chưa tra được. Hãy mở trang, xem có mấy bài tố đúng số và ngân hàng này rồi chọn.', checkscamUrl, [ask.choices('checkscam', REPORTS)]),
+        : place('checkscam.vn', lookup.NO_CHECKSCAM + ' Hãy mở trang, xem có mấy bài tố đúng số và ngân hàng này rồi chọn.', checkscamUrl, [ask.choices('checkscam', REPORTS)]),
       place('Tìm trên web', lookup.webText(web), '', posts(web)),
       ask.more(
         place('Google', 'Đọc vài kết quả đầu, đếm bài tố có đúng số và ngân hàng này.', google, [ask.choices('google', REPORTS)]),

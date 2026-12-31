@@ -34,17 +34,33 @@ Nếu tự gõ lệnh `uvicorn`, hãy giữ `--no-access-log`, vì nhật ký m�
 
 Các giới hạn đổi được bằng biến môi trường: `SHIELDPAY_CHECKS_PER_CODE` (20 lượt một mã mỗi ngày) và `SHIELDPAY_CHECKS_PER_DAY` (120 lượt mỗi ngày cho tất cả). `SHIELDPAY_SEARCHES_PER_DAY` là số lần tìm trên web mỗi ngày (30), vì Brave tặng khoảng 1.000 lượt mỗi tháng. SĐT, STK ngân hàng và Giá dùng chung số này. `SHIELDPAY_NAMES_PER_DAY` là số lần lấy tên chủ tài khoản mỗi ngày (20), vì Casso cho cá nhân 500 lượt và chỉ cấp một lần. Khi hết lượt hoặc AI lỗi, người mua tự chọn dấu hiệu.
 
-**Lượt của mục Ảnh/Video.** Google Vision tặng 1.000 ảnh mỗi tháng, quá mức đó thì tính tiền vào thẻ. Máy chủ tự dừng trước: `SHIELDPAY_PICTURES_PER_DAY` (30 ảnh mỗi ngày) và `SHIELDPAY_PICTURES_PER_MONTH` (900 ảnh trong 31 ngày). Sightengine miễn phí khoảng 400 ảnh mỗi tháng, giới hạn là `SHIELDPAY_AI_PICTURES_PER_DAY` (60) và `SHIELDPAY_AI_PICTURES_PER_MONTH` (380). Mỗi khung hình video tính là một ảnh. Lượt được trừ trước khi gọi.
+**Lượt của mục Ảnh/Video.** Google Vision tặng 1.000 ảnh mỗi tháng, quá mức đó thì tính tiền vào thẻ. Máy chủ tự dừng trước: `SHIELDPAY_PICTURES_PER_DAY` (30 ảnh mỗi ngày) và `SHIELDPAY_PICTURES_PER_MONTH` (350 ảnh trong 31 ngày, website thì 600). Sightengine miễn phí khoảng 400 ảnh mỗi tháng, giới hạn là `SHIELDPAY_AI_PICTURES_PER_DAY` (60) và `SHIELDPAY_AI_PICTURES_PER_MONTH` (380). Mỗi khung hình video tính là một ảnh. Lượt được trừ trước khi gọi.
 
-Số lượt đã dùng nằm trong `shieldpay.db`. Xóa tệp này, tải thư mục về máy khác, hoặc chạy trên Cloud Run thì đếm lại từ 0 trong khi Google vẫn đếm tiếp. Vì vậy chỉ chạy một máy chủ cho một khóa Vision, và nên hạ thêm hạn mức trong trang Quotas của Google Cloud.
+Số lượt đã dùng nằm trong `shieldpay.db`. Xóa tệp này hoặc tải thư mục về máy khác thì đếm lại từ 0 trong khi Google vẫn đếm tiếp. Vì vậy một khóa Vision chỉ dùng cho một máy và một website, và nên hạ thêm hạn mức trong trang Quotas của Google Cloud.
 
 Tạo khóa Vision trong **một dự án Google Cloud riêng**. Bật thanh toán trên dự án đang giữ khóa Gemini thì Gemini cũng chuyển sang tính tiền.
 
-Phần chấm điểm được đồng ý lưu nằm trong tệp `shieldpay.db`, không đưa lên GitHub. Khi lên Cloud Run, phần này phải đổi sang Firestore vì tệp trên Cloud Run mất khi máy khởi động lại.
+Phần chấm điểm được đồng ý lưu nằm trong tệp `shieldpay.db`, không đưa lên GitHub.
 
 Nếu tự gõ lệnh `uvicorn`, đặt khóa trong biến `GEMINI_API_KEY`, `BRAVE_API_KEY`, `CASSO_APP_ID`, `CASSO_APP_SECRET`, `GOOGLE_VISION_KEY`, `SIGHTENGINE_USER` và `SIGHTENGINE_SECRET`. AI đang dùng là Gemini 3.5 Flash-Lite, chưa được đo trên bộ ảnh giả lập.
 
 Bản miễn phí của Google cấm gửi thông tin cá nhân, và Google có thể dùng ảnh để cải thiện sản phẩm. Trước khi cho người khác dùng thử cần xem lại điều này ([điều khoản](https://ai.google.dev/gemini-api/terms)).
+
+## Trang web
+
+Máy chủ này phát luôn trang web, dùng chính các tệp giao diện trong `ShieldPay/`. Chạy trên máy thì xem ở `http://localhost:8000/#ma=thu-nghiem`. Phần sau `#ma=` là mã mời, trang tự điền rồi xóa khỏi thanh địa chỉ. Sửa giao diện một lần là đổi cả tiện ích và trang web. Phần chỉ dành cho một nơi thì ghi `data-only="web"` hoặc `data-only="extension"` trong `sidepanel.html`, hoặc xem `isWeb` trong `shared/tools.js`.
+
+Trang web khác tiện ích ở ba điểm: ảnh do người dùng tự chọn hoặc dán vào, không lấy được link của trang đang mở, và người dùng tự mở checkscam.vn rồi chọn kết quả, vì trang đó không cho website khác đọc.
+
+**Đưa lên mạng.** Push mã lên GitHub trước. Mở [Cloud Shell](https://shell.cloud.google.com), dán lệnh này, rồi làm theo lời nhắc. Muốn cập nhật thì chạy lại đúng lệnh đó, link không đổi.
+
+```
+rm -rf sp && git clone --depth 1 https://github.com/vothaonguyenbui-spec/ShieldPay-.git sp && bash sp/dua-len-mang.sh
+```
+
+Website chạy trên Google Cloud Run, nhiều nhất một máy, không ai dùng thì tự ngủ và lần mở sau chờ vài giây. Khóa nằm trong Secret Manager. Số lượt đã dùng và phần chấm điểm được đồng ý lưu nằm trong Firestore (`shared/cloud_records.py`), nên không mất khi máy ngủ. Nhật ký của Google Cloud có ghi địa chỉ mạng của người dùng và lệnh được gọi, không có nội dung họ nhập.
+
+Tắt website: mở Cloud Run trong Google Cloud, chọn `shieldpay`, bấm Delete.
 
 ## Thử AI đọc ảnh
 
@@ -74,6 +90,8 @@ Hai công tắc `USE_SECOND_READING` và `USE_AVATAR_HASH` nằm ở đầu `shi
 
 ## Các tệp
 
+- `../dua-len-mang.sh`, `../Dockerfile`, `requirements-cloud.txt`, `shieldpay/cloud_start.py`, `shieldpay/shared/cloud_records.py`: đưa website lên Google Cloud.
+- `shieldpay/web.py`: phát trang web.
 - `shieldpay/server.py`: nhận yêu cầu, kiểm tra mã mời, giới hạn lượt và ảnh. Lệnh chấm lại và lưu bản ghi dùng chung cho mọi cách kiểm tra có trong `SCORERS`.
 
 Dùng chung cho mọi cách kiểm tra, trong `shieldpay/shared/`:
@@ -147,7 +165,7 @@ Công cụ và kiểm tra:
 - `tests/mock_prices.json`: món và giá bịa, kèm kết quả tính tay. `price_compare.mjs` thử phần so giá của tiện ích trên các ca này, cần có Node.
 - `tests/mock_images.json`: tình huống giả về ảnh, video và kết quả tính tay.
 - `tests/mock_full.json`: tình huống bịa có nhiều mục, kèm kết quả tính tay.
-- `tests/test_full.py`, `tests/test_image.py`, `tests/test_price.py`, `tests/test_price_lookup.py`, `tests/test_chat.py`, `tests/test_phone.py`, `tests/test_bank.py`, `tests/test_websearch.py`, `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_providers.py`, `tests/test_server.py`: kiểm tra tự động.
+- `tests/test_full.py`, `tests/test_image.py`, `tests/test_price.py`, `tests/test_price_lookup.py`, `tests/test_chat.py`, `tests/test_phone.py`, `tests/test_bank.py`, `tests/test_websearch.py`, `tests/test_scoring.py`, `tests/test_reading.py`, `tests/test_providers.py`, `tests/test_server.py`, `tests/test_web.py`, `tests/test_cloud_records.py`: kiểm tra tự động. Tệp cuối cần Firestore giả lập, xem đầu tệp.
 
 ## Cách chọn kết quả
 

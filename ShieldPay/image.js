@@ -170,9 +170,8 @@ globalThis.ShieldPayImage = (() => {
     input.multiple = true;
     input.accept = 'image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime';
     input.addEventListener('change', () => add(slot, [...input.files]));
-    const pick = el('label', 'pick', 'Chọn tệp');
-    pick.append(input);
-    actions.append(button('secondary capture', 'Chụp màn hình này', () => capture(slot)), pick, el('span', 'thumbname', `${list.length}/${max}`));
+    const pick = photos.pickLabel(list.length > 0, input);
+    actions.append(...(ShieldPayTools.isWeb ? [] : [button('secondary capture', 'Chụp màn hình này', () => capture(slot))]), pick, el('span', 'thumbname', `${list.length}/${max}`));
     box.append(actions);
     return box;
   }
@@ -503,7 +502,7 @@ globalThis.ShieldPayImage = (() => {
     for (const node of $('imageKind').children) node.addEventListener('click', () => chooseKind(node.value));
     document.addEventListener('paste', event => {
       // Ở Nhập nhiều mục thì khung này còn nằm trong một nhóm đang gấp hay mở.
-      if (!$('imageSlots').checkVisibility()) return;
+      if (!photos.takesPaste('imageSlots')) return;
       const files = [...event.clipboardData.files].filter(f => f.type.startsWith('image/') || isVideo(f));
       if (!files.length) return;
       event.preventDefault();
